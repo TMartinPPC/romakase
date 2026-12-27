@@ -63,7 +63,10 @@ fn Side.mix(a: Side, b: Side, k: f32) -> Side { Side { bank: rk.mix(a.bank, b.ba
 /// The height at `e` metres behind the edge.
 fn Side.height(s: Side, e: f32) -> f32 {
     if e <= 0.0 { return 0.0 }
-    s.bank * rk.smooth(rk.min(e / 7.0, 1.0)) + rk.max(-90.0, s.rise * rk.max(e - 3.0, 0.0))
+    // A slope gets flat again at some height: steep sides are cliffs with snow on top.
+    let far = s.rise * rk.max(e - 3.0, 0.0)
+    let top: f32 = 26.0 + 9.0 / (0.3 + std.f32.abs(s.rise))
+    s.bank * rk.smooth(rk.min(e / 7.0, 1.0)) + (if far > 0.0 { top * (1.0 - std.f32.exp(-far / top)) } else { rk.max(-90.0, far) })
 }
 
 fn Course.new(m: Map) -> Course {

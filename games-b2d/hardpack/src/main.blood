@@ -63,7 +63,10 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         let g = b2d.open(b2d.Setup { title: "Hardpack", width: 1280, height: 720, depth: true, samples: 4, background: map.low })?
         defer g.close()
         if scene == "measure" { g.save("log.txt", measure(c))?; return }
-        let view = Scenery.new(mut g, c, map)
+        let view = Scenery.new(mut g, c, map)?
+        let tracks: Vec<Track> = []
+        for _ in 0..4u32 { tracks.push(Track.new(mut g, map)) }
+        let spray = Spray.new()
         let dolls: Vec<Figure> = []
         for i in 0..4u64 { dolls.push(Figure.new(mut g, DRESSES[i])) }
         let riders = start(c, 4)
@@ -81,19 +84,33 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
             let steer = Steer { x: -h.x, y: h.y, jump: h.a, slow: h.b, grab: if h.c { if h.y < 0.0 { 3 } else if h.y > 0.0 { 2 } else { 1 } } else { 0 } }
             for i in 0..riders.len() {
                 let s = if i == 0 && !bot { steer } else { riders[i].mind(c) }
+                let (was, fast) = (riders[i].air, -riders[i].v.y)
                 for _ in 0..2u32 { riders[i].step(c, s, dt * 0.5) }
+                if was && !riders[i].air { spray.burst(riders[i].at, riders[i].v, rk.clamp(fast / 9.0, 0.2, 1.5)) }
+                tracks[i].add(riders[i], c)
+                spray.from(riders[i], dt)
             }
+            spray.update(dt)
             let r = riders[0]
             eye.follow(r, c, dt)
             if scene == "look" { eye.at = r.at.add(way(r.yaw + 2.4).mul(2.6)).add(b2d.v3(0.0, 1.1, 0.0)); eye.look = r.at.add(b2d.v3(0.0, 0.7, 0.0)); eye.fov = 0.9 }
-            g.begin_3d(b2d.Camera3 { eye: eye.at, target: eye.look, fov: eye.fov, near: 0.3, far: 1600.0 })
-            g.sun(b2d.Sun { way: map.sun.unit(), color: map.light, sky: map.air, ground: map.air.mix(map.shade, 0.3).with_alpha(1.0), soft: 0.25 })
+            let lens = b2d.Camera3 { eye: eye.at, target: eye.look, fov: eye.fov, near: 0.3, far: 1600.0 }
+            // The sky comes first, without fog.
+            g.begin_3d(lens)
             g.mesh(view.sky, b2d.Place3 { at: eye.at, size: 1500.0 })
-            g.fog(b2d.Fog { color: map.low, start: 60.0, end: map.fog_end })
+            g.end_3d()
+            g.begin_3d(lens)
+            g.sun(b2d.Sun { way: map.sun.unit(), color: map.light, sky: map.air, ground: map.air.mix(map.shade, 0.3), soft: 0.25 })
+            g.fog(b2d.Fog { color: map.low, start: 60.0, end: map.fog_end, most: 0.96 })
             g.ground(view.hill)
             g.mesh(view.ramps, b2d.Place3 {})
-            for m in view.groups { g.mesh(m, b2d.Place3 {}) }
-            for i in 0..riders.len() { dolls[i].draw(mut g, riders[i], time) }
+            for f in view.flocks { g.copies(f) }
+            for i in 0..riders.len() {
+                tracks[i].draw(mut g)
+                shade_under(mut g, view.blob, riders[i], c)
+                dolls[i].draw(mut g, riders[i], time)
+            }
+            spray.draw(mut g, view.puff, map)
             g.end_3d()
             g.text("${(r.speed() * 3.6).to_i32()} km/h   ${r.points.to_i32()}   ${g.stats().triangles} triangles, ${g.stats().draws_3d} draws", 20.0, 20.0)
         }
