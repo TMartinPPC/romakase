@@ -302,7 +302,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 .Maps => { ui.maps(mut g, v, rec, want) }
                 .Riders => { ui.riders(mut g, v, rec.who) }
                 .Play => {
-                    ui.ride(mut g, v, w.run, w.c, if w.run.best.len() > 0 { w.run.best[w.run.best.len() - 1] } else { 0.0 })
+                    if !(w.run.over && w.run.age > 0.8) { ui.ride(mut g, v, w.run, w.c, if w.run.best.len() > 0 { w.run.best[w.run.best.len() - 1] } else { 0.0 }) }
                     if w.run.over && w.run.age > 0.8 { ui.result(mut g, v, w.run, w.c, rec, fresh); if w.run.age > 1.2 { ui.lines(mut g, menu, ["AGAIN", "OTHER MOUNTAIN", "HOME"], 60.0, v.h - 240.0) } }
                     if paused {
                         g.color(INKY.with_alpha(0.55))
