@@ -59,7 +59,7 @@ fn World.new(mut g: b2d.Game, n: u32, mode: Mode, who: u32, move best: Vec<f32>)
     let c = Course.new(map)
     let view = Scenery.new(mut g, c, map)?
     let tracks: Vec<Track> = []
-    for _ in 0..4u32 { tracks.push(Track.new(mut g, map)) }
+    for _ in 0..4u32 { tracks.push(Track.new(mut g)) }
     let run = Run.new(c, mode, n, who, move best)
     let r = run.riders[0]
     let eye = Eye { at: r.at.plus(way(r.yaw), -5.0).add(b2d.v3(0.0, 2.2, 0.0)), yaw: r.yaw, look: r.at, fov: 1.0 }

@@ -1,7 +1,486 @@
 /// Iron Pass: the old railway and its tunnels.
 namespace game
 
-const CARD_6: Card = Card { name: "IRON PASS", place: "The old railway and its tunnels", top: b2d.hex(0x3D7CC9), low: b2d.hex(0xCFE3F5), snow: b2d.hex(0xF2F6FF), shade: b2d.hex(0xC2D2EE) }
+const CARD_6: Card = Card { name: "IRON PASS", place: "The old railway and its tunnels", top: b2d.hex(0x1B7C98), low: b2d.hex(0xFFC890), snow: b2d.hex(0xE8F6F0), shade: b2d.hex(0xB4482E) }
 
-fn map_6() -> Map { map_0() }
-fn map_6_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {}
+const RUST_6: b2d.Color = b2d.hex(0xB4462C)
+const SOOT_6: b2d.Color = b2d.hex(0x2A2E38)
+const BLOCK_6: b2d.Color = b2d.hex(0x7C6A66)
+const BRICK_6: b2d.Color = b2d.hex(0xA04A38)
+
+// The railway. It goes down beside the track, over it, and through the same tunnels.
+
+/// The way of the railway: metres down, the side of the track with 1 for left, metres behind the edge, and its height.
+const LINE_6: [(f32, f32, f32, f32); 15] = [
+    (0.0, 1.0, 5.0, 0.9), (165.0, 1.0, 5.0, 0.9), (186.0, 1.0, 1.9, 0.45), (324.0, 1.0, 1.9, 0.45), (350.0, 1.0, 5.0, 1.0), (408.0, 1.0, 6.0, 2.0), (500.0, 1.0, 6.0, 13.0), (590.0, -1.0, 6.0, 13.0)
+    (675.0, -1.0, 6.0, 3.4), (800.0, -1.0, 6.0, 2.6), (900.0, -1.0, 5.0, 0.9), (924.0, -1.0, 1.9, 0.45), (1036.0, -1.0, 1.9, 0.45), (1062.0, -1.0, 5.0, 0.9), (1500.0, -1.0, 5.0, 0.9)
+]
+/// The place of the railway beside one node, and how far it is from the edge. Below 0, it is over the track.
+fn sleeper_6(c: Course, node: u64) -> (b2d.V3, f32) {
+    let k = std.num.min(node, c.line.len() - 1)
+    let n = c.line[k]
+    let far = k.to_f32() * STEP
+    let i: u64 = 0
+    while i < 13 && LINE_6[i + 1].0 < far { i += 1 }
+    let (a, b) = (LINE_6[i], LINE_6[i + 1])
+    let q = rk.smooth(rk.clamp((far - a.0) / (b.0 - a.0), 0.0, 1.0))
+    let side = rk.mix(a.1, b.1, q) * (n.wide + rk.mix(a.2, b.2, q))
+    let p = n.at.plus(left_of(n.yaw), side)
+    p.y += rk.mix(a.3, b.3, q)
+    (p, std.f32.abs(side) - n.wide)
+}
+fn rail_6(c: Course, far: f32) -> b2d.V3 {
+    let k = rk.max(far, 0.0) / STEP
+    let i = k.to_u64()
+    let ((a, _), (b, _)) = (sleeper_6(c, i), sleeper_6(c, i + 1))
+    a.mix(b, k - i.to_f32())
+}
+/// The place of a thing on the railway. Its front looks down the way.
+fn on_rail_6(c: Course, far: f32, long: f32) -> b2d.Place3 {
+    let (a, b) = (rail_6(c, far - long * 0.5), rail_6(c, far + long * 0.5))
+    b2d.Place3 { at: a.mix(b, 0.5), turn: b2d.Turn.facing(b.sub(a).unit(), b2d.v3(0.0, 1.0, 0.0)) }
+}
+/// Six metres of the railway, on the ground or as a bridge.
+fn rails_6(bridge: bool) -> Model {
+    let s = b2d.Shape3 {}
+    for q in [1.0f32, -1.0] { box_1(mut s, q * 0.8, 0.12, 0.0, 0.14, 0.2, 6.1, b2d.hex(0xA8B4BC)) }
+    for i in 0..5u32 { box_1(mut s, 0.0, -0.04, -2.4 + 1.2 * i.to_f32(), 2.7, 0.16, 0.42, b2d.hex(0x5C4238)) }
+    if !bridge {
+        pull_1(mut s, [(-3.0, -2.2), (3.0, -2.2), (1.7, -0.1), (-1.7, -0.1)], -3.05, 3.05, b2d.hex(0xA8B8BC), b2d.hex(0xA8B8BC))
+        return Model { near: s, end: 330.0 }
+    }
+    for q in [1.0f32, -1.0] {
+        box_1(mut s, q * 1.5, -0.25, 0.0, 0.34, 0.4, 6.1, RUST_6)
+        box_1(mut s, q * 1.5, -2.5, 0.0, 0.3, 0.3, 6.1, RUST_6)
+        beam_1(mut s, b2d.v3(q * 1.5, -0.3, -3.0), b2d.v3(q * 1.5, -2.5, 0.0), 0.2, RUST_6)
+        beam_1(mut s, b2d.v3(q * 1.5, -2.5, 0.0), b2d.v3(q * 1.5, -0.3, 3.0), 0.2, RUST_6)
+        box_1(mut s, q * 1.5, -1.4, 3.0, 0.22, 2.2, 0.22, RUST_6)
+        // A rail for the people who once walked here.
+        box_1(mut s, q * 1.75, 0.95, 0.0, 0.07, 0.07, 6.1, RUST_6)
+        box_1(mut s, q * 1.75, 0.4, 3.0, 0.07, 1.1, 0.07, RUST_6)
+    }
+    box_1(mut s, 0.0, -0.16, 0.0, 3.4, 0.08, 6.1, b2d.hex(0x6E3426))
+    Model { near: s, end: 520.0 }
+}
+/// A pier of iron, one metre high. The game stretches it to its place.
+fn pier_6() -> Model {
+    let s = b2d.Shape3 {}
+    for q in [1.0f32, -1.0] { for z in [1.0f32, -1.0] { beam_1(mut s, b2d.v3(q * 2.6, 0.0, z * 0.9), b2d.v3(q * 1.3, 1.0, z * 0.6), 0.34, RUST_6) } }
+    for z in [0.8f32, -0.8] {
+        for i in 0..4u32 {
+            let (a, b) = (i.to_f32() * 0.25, (i + 1).to_f32() * 0.25)
+            let (wa, wb) = (2.6 - 1.3 * a, 2.6 - 1.3 * b)
+            let q: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+            // The braces are flat plates, so that they look right when the pier is high.
+            for back in [false, true] {
+                let (p0, p1) = (b2d.v3(-q * wa, a, z), b2d.v3(q * wb, b, z))
+                let (p2, p3) = (p1.add(b2d.v3(0.0, 0.03, 0.0)), p0.add(b2d.v3(0.0, 0.03, 0.0)))
+                if (q > 0.0) != back { s.quad(p0, p1, p2, p3, RUST_6.bits()) } else { s.quad(p1, p0, p3, p2, RUST_6.bits()) }
+            }
+        }
+    }
+    Model { near: s, end: 520.0 }
+}
+
+// The train.
+
+fn wheels_6(mut s: b2d.Shape3, z: f32, r: f32, c: b2d.Color) {
+    for q in [1.0f32, -1.0] {
+        s.add(b2d.Shape3.cylinder(r, r, 0.18, 10).painted(c), b2d.Place3 { at: b2d.v3(q * 0.85, r + 0.2, z), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), PI * 0.5) })
+        s.add(b2d.Shape3.cylinder(r * 0.35, r * 0.35, 0.24, 6).painted(b2d.hex(0xE0B048)), b2d.Place3 { at: b2d.v3(q * 0.87, r + 0.2, z), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), PI * 0.5) })
+    }
+}
+fn engine_6(lit: bool) -> Model {
+    let s = b2d.Shape3 {}
+    if lit {
+        for (x, y, r) in [(0.0f32, 3.1f32, 0.34f32), (-0.8f32, 1.35f32, 0.2f32), (0.8f32, 1.35f32, 0.2f32)] { s.add(b2d.Shape3.ball(r, 8).painted(b2d.hex(0xFFF2B0)), b2d.Place3 { at: b2d.v3(x, y, 4.7), stretch: b2d.v3(1.0, 1.0, 0.5) }) }
+        // The fire behind the driver.
+        for q in [1.0f32, -1.0] { let x = q * 1.36; if q > 0.0 { s.quad(b2d.v3(x, 2.6, -2.4), b2d.v3(x, 2.6, -3.6), b2d.v3(x, 3.5, -3.6), b2d.v3(x, 3.5, -2.4), b2d.hex(0xFF9A3C).bits()) } else { s.quad(b2d.v3(x, 2.6, -3.6), b2d.v3(x, 2.6, -2.4), b2d.v3(x, 3.5, -2.4), b2d.v3(x, 3.5, -3.6), b2d.hex(0xFF9A3C).bits()) } }
+        return Model { near: s, glow: 1.0, end: 600.0 }
+    }
+    let green = b2d.hex(0x1F5C4C)
+    let gold = b2d.hex(0xE0B048)
+    let lying = b2d.Turn.around(b2d.v3(1.0, 0.0, 0.0), PI * 0.5)
+    box_1(mut s, 0.0, 1.35, 0.0, 2.2, 0.35, 9.0, SOOT_6)
+    s.add(b2d.Shape3.cylinder(1.05, 1.05, 6.0, 12).painted(green), b2d.Place3 { at: b2d.v3(0.0, 2.55, 1.2), turn: lying })
+    s.add(b2d.Shape3.cylinder(1.12, 1.12, 0.9, 12).painted(SOOT_6), b2d.Place3 { at: b2d.v3(0.0, 2.55, 4.0), turn: lying })
+    for z in [-0.6f32, 1.0, 2.6] { s.add(b2d.Shape3.cylinder(1.09, 1.09, 0.14, 12).painted(gold), b2d.Place3 { at: b2d.v3(0.0, 2.55, z), turn: lying }) }
+    s.add(b2d.Shape3.cylinder(0.26, 0.5, 1.5, 8).painted(SOOT_6), b2d.Place3 { at: b2d.v3(0.0, 4.3, 3.6) })
+    s.add(b2d.Shape3.cylinder(0.55, 0.55, 0.16, 8).painted(gold), b2d.Place3 { at: b2d.v3(0.0, 5.05, 3.6) })
+    s.add(b2d.Shape3.ball(0.5, 8).painted(gold), b2d.Place3 { at: b2d.v3(0.0, 3.65, 1.3) })
+    // The room of the driver.
+    box_1(mut s, 0.0, 2.35, -3.0, 2.6, 1.9, 2.4, green)
+    for q in [1.0f32, -1.0] { for z in [-1.9f32, -4.1] { box_1(mut s, q * 1.2, 3.6, z, 0.16, 1.0, 0.16, green) } }
+    box_1(mut s, 0.0, 4.2, -3.0, 3.0, 0.22, 3.2, SOOT_6)
+    box_1(mut s, 0.0, 4.36, -3.0, 2.8, 0.16, 3.0, b2d.hex(0xE8F6F0))
+    // The plough in front.
+    let (p0, p1, p2) = (b2d.v3(-1.4, 0.15, 4.5), b2d.v3(1.4, 0.15, 4.5), b2d.v3(0.0, 0.15, 6.0))
+    let (u0, u1) = (b2d.v3(-1.2, 1.6, 4.5), b2d.v3(1.2, 1.6, 4.5))
+    s.triangle(p2, p1, u1, RUST_6.bits()); s.triangle(p0, p2, u0, RUST_6.bits()); s.triangle(p2, u1, u0, RUST_6.mix(PAPER, 0.15).bits())
+    for z in [-1.4f32, 0.2, 1.8] { wheels_6(mut s, z, 0.72, b2d.hex(0xC8382C)) }
+    wheels_6(mut s, 3.5, 0.42, b2d.hex(0xC8382C))
+    wheels_6(mut s, -3.4, 0.42, b2d.hex(0xC8382C))
+    for q in [1.0f32, -1.0] { box_1(mut s, q * 1.02, 0.95, 0.2, 0.1, 0.14, 3.6, b2d.hex(0xD8DEE8)) }
+    Model { near: s, end: 600.0 }
+}
+/// A coach of the train. `lit` gives its windows.
+fn coach_6(lit: bool) -> Model {
+    let s = b2d.Shape3 {}
+    if lit {
+        for i in 0..6u32 { for q in [1.0f32, -1.0] {
+            let (x, z) = (q * 1.32, -3.4 + 1.36 * i.to_f32())
+            let (a, b) = if q > 0.0 { (z + 0.45, z - 0.45) } else { (z - 0.45, z + 0.45) }
+            s.quad(b2d.v3(x, 2.2, a), b2d.v3(x, 2.2, b), b2d.v3(x, 3.1, b), b2d.v3(x, 3.1, a), b2d.hex(0xFFD884).bits())
+        } }
+        return Model { near: s, glow: 1.0, end: 600.0 }
+    }
+    let red = b2d.hex(0xA83A44)
+    box_1(mut s, 0.0, 1.1, 0.0, 2.2, 0.35, 9.0, SOOT_6)
+    box_1(mut s, 0.0, 1.7, 0.0, 2.6, 0.95, 8.8, red)
+    box_1(mut s, 0.0, 2.75, 0.0, 2.56, 1.3, 8.7, b2d.hex(0xE8D8B0))
+    box_1(mut s, 0.0, 3.45, 0.0, 2.8, 0.18, 9.1, SOOT_6)
+    pull_1(mut s, [(-1.4, 3.5), (1.4, 3.5), (0.8, 3.95), (-0.8, 3.95)], -4.5, 4.5, b2d.hex(0xE8F6F0), b2d.hex(0xB8CCD0))
+    for z in [-3.0f32, 3.0] { wheels_6(mut s, z, 0.45, SOOT_6) }
+    Model { near: s, end: 600.0 }
+}
+
+// Things that stand still.
+
+/// An old wagon that the railway left here. It stands deep in the snow.
+fn wagon_6(c: b2d.Color, snow: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    box_1(mut s, 0.0, 0.75, 0.0, 2.7, 0.3, 8.2, SOOT_6)
+    box_1(mut s, 0.0, 2.1, 0.0, 2.7, 2.5, 8.0, c)
+    for q in [1.0f32, -1.0] {
+        for i in 0..5u32 { box_1(mut s, q * 1.38, 2.1, -3.8 + 1.9 * i.to_f32(), 0.12, 2.5, 0.16, c.mix(SOOT_6, 0.45)) }
+        box_1(mut s, q * 1.4, 2.0, 0.1, 0.12, 2.1, 2.2, c.mix(b2d.hex(0xE8C878), 0.3))
+        box_1(mut s, q * 1.42, 3.1, 0.0, 0.1, 0.12, 5.2, SOOT_6)
+    }
+    pull_1(mut s, [(-1.55, 3.35), (1.55, 3.35), (0.9, 3.95), (-0.9, 3.95)], -4.3, 4.3, snow, snow.mix(b2d.hex(0x5888A0), 0.3))
+    for z in [-2.7f32, 2.7] { wheels_6(mut s, z, 0.45, RUST_6) }
+    let far = b2d.Shape3 {}
+    box_1(mut far, 0.0, 2.0, 0.0, 2.7, 2.7, 8.0, c)
+    box_1(mut far, 0.0, 3.55, 0.0, 2.9, 0.4, 8.4, snow)
+    Model { near: s, far: .Some(far), from: 90.0, end: 420.0, r: 1.9, high: 3.6, shade: 4.2, shade_long: 5.0 }
+}
+/// A wagon of a row that stands along the way. It follows the slope, and a rail goes over its roof.
+fn row_wagon_6(c: b2d.Color, drop: f32, snow: b2d.Color) -> Model {
+    let m = wagon_6(c, snow)
+    slope_1(mut m.near, drop)
+    let low = b2d.Shape3 {}
+    if m.far is .Some(s) { low.add(s, b2d.Place3 {}) }
+    slope_1(mut low, drop)
+    m.far = .Some(low)
+    m.r = 1.25
+    m.high = 2.5
+    m
+}
+/// An engine that fell on its side many winters ago.
+fn wreck_6(snow: b2d.Color) -> Model {
+    let e = engine_6(false)
+    let s = b2d.Shape3 {}
+    s.add(e.near, b2d.Place3 { at: b2d.v3(1.0, 0.6, 0.0), turn: b2d.Turn.angles(0.2, 0.12, 0.85), tint: b2d.hex(0xD89878).bits() })
+    s.add(rock(snow, snow), b2d.Place3 { at: b2d.v3(-0.4, 1.6, 0.4), stretch: b2d.v3(1.5, 0.9, 2.8) })
+    s.add(rock(snow, snow), b2d.Place3 { at: b2d.v3(1.4, 0.0, -3.0), stretch: b2d.v3(2.6, 1.0, 2.6) })
+    Model { near: s, end: 420.0, r: 2.6, high: 3.0, shade: 6.0, shade_long: 5.0 }
+}
+/// The shed for the engines: a long roof of brick and glass, open to the way.
+fn shed_6(lit: bool, snow: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    if lit {
+        for i in 0..6u32 { window_1(mut s, b2d.v3(-13.0 + 5.2 * i.to_f32(), 6.9, 7.0), b2d.v3(1.0, 0.0, 0.0), 2.6, 1.2, b2d.hex(0xFFC468)) }
+        for i in 0..3u32 { let x = -10.4 + 10.4 * i.to_f32(); s.quad(b2d.v3(x - 2.2, -2.0, 6.9), b2d.v3(x + 2.2, -2.0, 6.9), b2d.v3(x + 2.2, 4.9, 6.9), b2d.v3(x - 2.2, 4.9, 6.9), b2d.hex(0xE88A3C).bits()) }
+        return Model { near: s, end: 460.0, glow: 1.0, lamp: b2d.hex(0xD88030), lamp_high: 3.0, lamp_reach: 24.0 }
+    }
+    for i in 0..3u32 {
+        let x = -10.4 + 10.4 * i.to_f32()
+        pull_1(mut s, [(x - 5.2, 6.0), (x + 5.2, 6.0), (x + 5.2, 8.2), (x, 11.0), (x - 5.2, 8.2)], -7.0, 7.0, BRICK_6, BRICK_6)
+        let cap = b2d.Shape3 {}
+        roof_1(mut cap, 4.4, 8.4, 2.6, -7.5, 7.5, SOOT_6, snow)
+        s.add(cap, b2d.Place3 { at: b2d.v3(x, 0.0, 0.0) })
+        for q in [1.0f32, -1.0] { box_1(mut s, x + q * 3.7, 1.5, 6.4, 3.0, 9.4, 1.2, BRICK_6) }
+        box_1(mut s, x, 5.5, 6.4, 4.6, 1.2, 1.2, BLOCK_6)
+    }
+    box_1(mut s, 0.0, 1.0, -0.4, 31.0, 10.4, 12.6, BRICK_6.mix(SOOT_6, 0.45))
+    Model { near: s, end: 520.0, r: 8.0, high: 9.0 }
+}
+/// An open wagon with coal, half in the snow. A jump goes over it.
+fn cart_6(snow: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    pull_1(mut s, [(-1.0, -1.0), (1.0, -1.0), (1.4, 1.0), (-1.4, 1.0)], -2.6, 2.6, RUST_6, RUST_6.mix(SOOT_6, 0.3))
+    for q in [1.0f32, -1.0] { box_1(mut s, q * 1.38, 1.0, 0.0, 0.18, 0.18, 5.4, SOOT_6); box_1(mut s, 0.0, 1.0, q * 2.6, 2.9, 0.18, 0.18, SOOT_6) }
+    s.add(rock(snow, b2d.hex(0x30343E)), b2d.Place3 { at: b2d.v3(0.0, 0.85, 0.0), stretch: b2d.v3(1.2, 0.7, 2.3) })
+    Model { near: flat(s), end: 300.0, shade: 3.6, shade_long: 2.6 }
+}
+/// A signal with two lamps. One of them is on.
+fn signal_6(go: bool) -> Model {
+    let s = b2d.Shape3 {}
+    let dark = b2d.hex(0x1C2430)
+    box_1(mut s, 0.0, 2.6, 0.0, 0.18, 7.4, 0.18, dark)
+    box_1(mut s, 0.0, 5.7, 0.0, 0.9, 2.0, 0.3, dark)
+    for z in [0.24f32, -0.24] {
+        s.add(b2d.Shape3.ball(0.36, 8).painted(if go { b2d.hex(0x401818) } else { b2d.hex(0xFF3A2A) }), b2d.Place3 { at: b2d.v3(0.0, 6.2, z), stretch: b2d.v3(1.0, 1.0, 0.5) })
+        s.add(b2d.Shape3.ball(0.36, 8).painted(if go { b2d.hex(0x3CFF88) } else { b2d.hex(0x184028) }), b2d.Place3 { at: b2d.v3(0.0, 5.2, z), stretch: b2d.v3(1.0, 1.0, 0.5) })
+    }
+    // The arm: up for go, and level for stop.
+    s.add(b2d.Shape3.box(2.0, 0.34, 0.1).painted(b2d.hex(0xE8402C)), b2d.Place3 { at: b2d.v3(1.0, if go { 7.0 } else { 6.6 }, 0.0), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), if go { 0.7 } else { 0.0 }) })
+    Model { near: s, end: 420.0, glow: 0.9, lamp: if go { b2d.hex(0x108848) } else { b2d.hex(0xC03020) }, lamp_high: 4.2, lamp_reach: 9.0 }
+}
+/// The station with its clock. `lit` gives the windows, the lamps and the clock.
+fn station_6(lit: bool, snow: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    if lit {
+        for i in 0..7u32 { if i == 3 { continue }; for y in [2.6f32, 6.0] { window_1(mut s, b2d.v3(-10.2 + 3.4 * i.to_f32(), y, 4.0), b2d.v3(1.0, 0.0, 0.0), 1.3, if y < 3.0 { 1.9 } else { 1.5 }, b2d.hex(0xFFCE78)) } }
+        for i in 0..5u32 { s.add(b2d.Shape3.ball(0.24, 6).painted(b2d.hex(0xFFE0A0)), b2d.Place3 { at: b2d.v3(-10.0 + 5.0 * i.to_f32(), 3.7, 6.8) }) }
+        for (out, side) in [(b2d.v3(0.0, 0.0, 1.0), b2d.v3(1.0, 0.0, 0.0)), (b2d.v3(1.0, 0.0, 0.0), b2d.v3(0.0, 0.0, -1.0)), (b2d.v3(-1.0, 0.0, 0.0), b2d.v3(0.0, 0.0, 1.0))] {
+            let mid = b2d.v3(0.0, 12.6, 2.6).plus(out, 2.12)
+            for (r, more, c) in [(1.75f32, 0.0f32, SOOT_6), (1.5f32, 0.05f32, b2d.hex(0xFFF4D0))] { for i in 0..16u32 {
+                let (s0, c0) = std.f32.sin_cos(i.to_f32() * PI / 8.0)
+                let (s1, c1) = std.f32.sin_cos((i + 1).to_f32() * PI / 8.0)
+                let p = mid.plus(out, more)
+                s.triangle(p, p.plus(side, c0 * r).add(b2d.v3(0.0, s0 * r, 0.0)), p.plus(side, c1 * r).add(b2d.v3(0.0, s1 * r, 0.0)), c.bits())
+            } }
+            beam_1(mut s, mid.plus(out, 0.12), mid.plus(out, 0.12).plus(side, 0.7).add(b2d.v3(0.0, 0.4, 0.0)), 0.16, SOOT_6)
+            beam_1(mut s, mid.plus(out, 0.14), mid.plus(out, 0.14).add(b2d.v3(0.0, 1.25, 0.0)), 0.11, SOOT_6)
+        }
+        return Model { near: s, end: 520.0, glow: 1.0, lamp: b2d.hex(0xD89040), lamp_high: 3.4, lamp_reach: 24.0 }
+    }
+    let line: Vec<(f32, f32)> = [(-4.0, -5.0), (4.0, -5.0), (4.0, 7.6), (0.0, 10.2), (-4.0, 7.6)]
+    let hall = b2d.Shape3 {}
+    pull_1(mut hall, line, -12.6, 12.6, BRICK_6, BRICK_6)
+    roof_1(mut hall, 4.0, 7.6, 2.7, -13.2, 13.2, SOOT_6, snow)
+    s.add(hall, b2d.Place3 { turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), PI * 0.5) })
+    box_1(mut s, 0.0, -1.2, 0.0, 26.0, 4.4, 8.6, BLOCK_6)
+    box_1(mut s, 0.0, 4.4, 4.0, 25.4, 0.4, 0.3, b2d.hex(0xE8D8B0))
+    // The tower in the middle, with a door below.
+    box_1(mut s, 0.0, 6.0, 2.6, 4.2, 18.0, 4.2, BRICK_6.mix(PAPER, 0.08))
+    box_1(mut s, 0.0, 15.2, 2.6, 5.0, 0.5, 5.0, b2d.hex(0xE8D8B0))
+    let turn = b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), PI * 0.25)
+    s.add(b2d.Shape3.cylinder(3.7, 0.0, 4.6, 4).painted(b2d.hex(0x2E7468)), b2d.Place3 { at: b2d.v3(0.0, 17.6, 2.6), turn })
+    s.add(b2d.Shape3.cylinder(3.8, 2.4, 1.6, 4).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 16.3, 2.6), turn })
+    box_1(mut s, 0.0, 2.4, 4.75, 2.2, 3.0, 0.2, b2d.hex(0x2E7468))
+    // A roof on iron posts over the platform.
+    s.quad(b2d.v3(-12.6, 4.1, 7.6), b2d.v3(12.6, 4.1, 7.6), b2d.v3(12.6, 5.0, 4.0), b2d.v3(-12.6, 5.0, 4.0), snow.bits())
+    s.quad(b2d.v3(12.6, 3.95, 7.6), b2d.v3(-12.6, 3.95, 7.6), b2d.v3(-12.6, 4.85, 4.0), b2d.v3(12.6, 4.85, 4.0), b2d.hex(0x2E7468).bits())
+    box_1(mut s, 0.0, 4.0, 7.6, 25.4, 0.35, 0.12, b2d.hex(0x2E7468))
+    for i in 0..6u32 { box_1(mut s, -12.0 + 4.8 * i.to_f32(), 1.0, 7.2, 0.2, 6.2, 0.2, b2d.hex(0x2E7468)) }
+    box_1(mut s, 0.0, -1.7, 6.2, 26.0, 4.2, 4.0, BLOCK_6.mix(snow, 0.25))
+    for i in 0..3u32 { box_1(mut s, -8.0 + 8.0 * i.to_f32(), 9.6, -1.0, 1.0, 3.0, 1.0, BRICK_6) }
+    Model { near: s, end: 560.0, r: 6.0, high: 9.0 }
+}
+/// The front of a tunnel: large stones in an arch, with a wall around it. `half` and `high` are the inner sizes.
+fn portal_6(half: f32, high: f32, snow: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    let n: u32 = 15
+    let top = high + 5.0
+    for i in 0..n {
+        let (a, b) = (i.to_f32() / n.to_f32() * PI, (i + 1).to_f32() / n.to_f32() * PI)
+        let (s0, c0) = std.f32.sin_cos(a)
+        let (s1, c1) = std.f32.sin_cos(b)
+        let key = i == n / 2
+        let more: f32 = if key { 3.0 } else if i % 2 == 0 { 2.2 } else { 1.9 }
+        let z: f32 = if key { -1.5 } else if i % 2 == 0 { -1.2 } else { -1.05 }
+        let (p0, p1) = (b2d.v3(c0 * half, s0 * high - 1.0, z), b2d.v3(c1 * half, s1 * high - 1.0, z))
+        let (q0, q1) = (b2d.v3(c0 * (half + more), s0 * (high + more) - 1.0, z), b2d.v3(c1 * (half + more), s1 * (high + more) - 1.0, z))
+        let tone = BLOCK_6.mix(b2d.hex(0xD8C0A0), 0.12 + 0.3 * std.f32.fract(i.to_f32() * 0.37))
+        // Its front looks up the slope, at the riders.
+        s.quad(p0, p1, q1, q0, tone.bits())
+        let deep = b2d.v3(0.0, 0.0, 4.5)
+        s.quad(p1, p0, p0.add(deep), p1.add(deep), tone.mix(SOOT_6, 0.35).bits())
+        s.quad(q0, q1, q1.add(deep), q0.add(deep), tone.mix(SOOT_6, 0.2).bits())
+        // The wall between the arch and its top.
+        let (w0, w1) = (b2d.v3(c0 * (half + 10.0), top, -0.6), b2d.v3(c1 * (half + 10.0), top, -0.6))
+        let (r0, r1) = (b2d.v3(q0.x, q0.y, -0.6), b2d.v3(q1.x, q1.y, -0.6))
+        s.quad(r0, r1, w1, w0, BLOCK_6.mix(SOOT_6, 0.12 + 0.1 * (i % 2).to_f32()).bits())
+    }
+    for q in [1.0f32, -1.0] { box_1(mut s, q * (half + 11.0), top * 0.5 - 2.0, 0.0, 4.0, top + 5.0, 3.0, BLOCK_6); box_1(mut s, q * (half + 11.0), top + 0.9, 0.0, 4.6, 0.8, 3.6, snow) }
+    box_1(mut s, 0.0, top + 0.2, 0.4, half * 2.0 + 24.0, 1.0, 3.0, BLOCK_6.mix(PAPER, 0.15))
+    box_1(mut s, 0.0, top + 0.95, 0.4, half * 2.0 + 23.0, 0.7, 3.2, snow)
+    // The rock over it, up to the top of the hill. Snow lies on its steps.
+    let (wide, deep): (u32, u32) = (12, 6)
+    for j in 0..deep { for i in 0..wide {
+        let a = crag_6(i, j, half, top)
+        let (b, c, d) = (crag_6(i + 1, j, half, top), crag_6(i + 1, j + 1, half, top), crag_6(i, j + 1, half, top))
+        let tone = b2d.hex(0x8A5044).mix(b2d.hex(0x54404C), 0.7 * b2d.noise(i.to_f32() * 0.9, j.to_f32() * 1.3, 8))
+        // x goes to the left, and the front looks up the slope.
+        for (p, q, r) in [(b, a, d), (b, d, c)] {
+            let n = q.sub(p).cross(r.sub(p)).unit()
+            s.triangle(p, q, r, (if n.y > 0.42 { snow } else { tone }).bits())
+        }
+    } }
+    Model { near: s, end: 620.0 }
+}
+/// A corner of the rock over a tunnel: `i` from right to left, and `j` from the wall to the top.
+fn crag_6(i: u32, j: u32, half: f32, top: f32) -> b2d.V3 {
+    let (x, y) = (i.to_f32() / 12.0 * 2.0 - 1.0, j.to_f32() / 6.0)
+    let (p, q) = (i.to_f32() * 1.31, j.to_f32() * 1.73)
+    if j == 0 { return b2d.v3(x * (half + 16.0), top + 0.6, -0.5) }
+    let up = if j == 6 { 5.0 * b2d.noise(p * 0.7, 4.0, 7) } else { 4.5 * (b2d.noise(p, q + 40.0, 5) - 0.5) }
+    b2d.v3(x * (half + 16.0) + 3.4 * (b2d.noise(p + 9.0, q, 5) - 0.5), top + 0.6 + y * (35.0 - top) + up, -1.0 - 6.5 * b2d.noise(p, q + 20.0, 6) * (1.0 - 0.5 * y))
+}
+/// A ring of stone inside a tunnel.
+fn ring_6(half: f32, high: f32) -> Model {
+    let s = b2d.Shape3 {}
+    let n: u32 = 12
+    for i in 0..n {
+        let (s0, c0) = std.f32.sin_cos(i.to_f32() / n.to_f32() * PI)
+        let (s1, c1) = std.f32.sin_cos((i + 1).to_f32() / n.to_f32() * PI)
+        let tone = BLOCK_6.mix(b2d.hex(0xD8C0A0), 0.25 * std.f32.fract(i.to_f32() * 0.37))
+        let (p0, p1) = (b2d.v3(c0 * half, s0 * high - 1.0, -0.6), b2d.v3(c1 * half, s1 * high - 1.0, -0.6))
+        let (q0, q1) = (b2d.v3(c0 * (half + 2.6), s0 * (high + 2.6) - 1.0, -0.6), b2d.v3(c1 * (half + 2.6), s1 * (high + 2.6) - 1.0, -0.6))
+        s.quad(p0, p1, q1, q0, tone.bits())
+        s.quad(p1, p0, p0.add(b2d.v3(0.0, 0.0, 1.2)), p1.add(b2d.v3(0.0, 0.0, 1.2)), tone.mix(SOOT_6, 0.3).bits())
+    }
+    Model { near: s, end: 260.0 }
+}
+/// A lamp that hangs in a tunnel.
+fn bulb_6(c: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    box_1(mut s, 0.0, 0.9, 0.0, 0.06, 1.6, 0.06, SOOT_6)
+    s.add(b2d.Shape3.cylinder(0.75, 0.15, 0.4, 8).painted(SOOT_6), b2d.Place3 { at: b2d.v3(0.0, 0.25, 0.0) })
+    s.add(b2d.Shape3.ball(0.38, 8).painted(c.mix(PAPER, 0.5)), b2d.Place3 {})
+    Model { near: s, end: 300.0, glow: 1.0, lamp: c, lamp_high: -0.6, lamp_reach: 21.0 }
+}
+/// The tower with water for the engines.
+fn tank_6(snow: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    for i in 0..6u32 { let a = i.to_f32() * PI / 3.0; beam_1(mut s, way(a).mul(3.0).add(b2d.v3(0.0, -2.0, 0.0)), way(a).mul(2.3).add(b2d.v3(0.0, 6.6, 0.0)), 0.34, SOOT_6) }
+    s.add(b2d.Shape3.cylinder(2.9, 2.9, 0.4, 12).painted(SOOT_6), b2d.Place3 { at: b2d.v3(0.0, 6.7, 0.0) })
+    s.add(b2d.Shape3.cylinder(2.7, 2.6, 4.2, 12).painted(b2d.hex(0x8C5038)), b2d.Place3 { at: b2d.v3(0.0, 8.9, 0.0) })
+    for y in [7.6f32, 9.0, 10.4] { s.add(b2d.Shape3.cylinder(2.76, 2.74, 0.18, 12).painted(SOOT_6), b2d.Place3 { at: b2d.v3(0.0, y, 0.0) }) }
+    s.add(b2d.Shape3.cylinder(3.1, 0.2, 1.8, 12).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 11.9, 0.0) })
+    beam_1(mut s, b2d.v3(2.4, 7.0, 0.0), b2d.v3(5.4, 5.6, 0.0), 0.36, RUST_6)
+    beam_1(mut s, b2d.v3(5.3, 5.7, 0.0), b2d.v3(5.3, 4.2, 0.0), 0.3, SOOT_6)
+    Model { near: s, end: 520.0, r: 3.0, high: 6.0, shade: 7.0, shade_long: 6.0 }
+}
+/// The gate of the start and of the finish: two signals and a bridge of iron.
+fn arch_6(half: f32) -> Model {
+    let s = b2d.Shape3 {}
+    for q in [1.0f32, -1.0] {
+        for x in [0.0f32, 1.6] { box_1(mut s, q * (half + x), 3.0, 0.0, 0.34, 12.0, 0.34, RUST_6) }
+        for i in 0..5u32 { beam_1(mut s, b2d.v3(q * half, i.to_f32() * 1.8, 0.0), b2d.v3(q * (half + 1.6), (i + 1).to_f32() * 1.8, 0.0), 0.16, RUST_6) }
+    }
+    for y in [7.2f32, 9.2] { box_1(mut s, 0.0, y, 0.0, half * 2.0 + 3.6, 0.3, 0.5, RUST_6) }
+    let n = (half * 0.5).to_u32() * 2
+    for i in 0..n {
+        let (a, b) = (-half + 2.0 * half * i.to_f32() / n.to_f32(), -half + 2.0 * half * (i + 1).to_f32() / n.to_f32())
+        beam_1(mut s, b2d.v3(a, if i % 2 == 0 { 7.2 } else { 9.2 }, 0.0), b2d.v3(b, if i % 2 == 0 { 9.2 } else { 7.2 }, 0.0), 0.18, RUST_6)
+    }
+    box_1(mut s, 0.0, 9.5, 0.0, half * 2.0 + 3.8, 0.35, 0.9, b2d.hex(0xE8F6F0))
+    for i in 0..(half * 1.4).to_u32() { for j in 0..2u32 { box_1(mut s, i.to_f32() - half * 0.7 + 0.5, 6.7 - 0.5 * j.to_f32(), 0.0, 1.0, 0.5, 0.3, if (i + j) % 2 == 0 { PAPER } else { INKY }) } }
+    for q in [1.0f32, -1.0] { for z in [0.4f32, -0.4] { s.add(b2d.Shape3.ball(0.5, 8).painted(b2d.hex(0x3CFF88)), b2d.Place3 { at: b2d.v3(q * half * 0.84, 6.4, z), stretch: b2d.v3(1.0, 1.0, 0.4) }) } }
+    Model { near: s, end: 520.0, glow: 0.3, lamp: b2d.hex(0xC08040), lamp_high: 5.5, lamp_reach: 20.0 }
+}
+/// A pole with wires. One metre of the wire is a mesh of its own.
+fn pole_6(wire: bool) -> Model {
+    let s = b2d.Shape3 {}
+    if wire { box_1(mut s, 0.0, 0.0, 0.5, 0.05, 0.05, 1.0, SOOT_6); return Model { near: s, end: 200.0 } }
+    box_1(mut s, 0.0, 3.4, 0.0, 0.24, 9.0, 0.24, b2d.hex(0x5C4238))
+    for y in [7.2f32, 6.4] { box_1(mut s, 0.0, y, 0.0, 2.2, 0.16, 0.16, b2d.hex(0x5C4238)); for q in [1.0f32, -1.0] { box_1(mut s, q * 0.95, y + 0.2, 0.0, 0.14, 0.26, 0.14, b2d.hex(0xD8F0F0)) } }
+    Model { near: s, end: 360.0 }
+}
+
+fn map_6() -> Map {
+    let snow = b2d.hex(0xF6F4F2)
+    let lamp = b2d.hex(0xF0963C)
+    let models: Vec<Model> = [
+        rails_6(false), rails_6(true), pier_6(), engine_6(false), engine_6(true), coach_6(false), coach_6(true), pole_6(false), pole_6(true)
+        pine_model(snow), rock_model(snow, b2d.hex(0x74504A)), wagon_6(b2d.hex(0xB4562E), snow), wagon_6(b2d.hex(0x2E7468), snow), cart_6(snow)
+        signal_6(true), signal_6(false), station_6(false, snow), station_6(true, snow), tank_6(snow)
+        portal_6(15.2, 9.8, snow), ring_6(15.0, 9.6), portal_6(12.6, 8.8, snow), ring_6(12.4, 8.6), bulb_6(lamp), bulb_6(b2d.hex(0xF04A30)), arch_6(12.8), arch_6(19.5)
+        row_wagon_6(b2d.hex(0xB4562E), 0.27, snow), row_wagon_6(b2d.hex(0x2E7468), 0.27, snow), row_wagon_6(b2d.hex(0xD8A03C), 0.27, snow), wreck_6(snow), shed_6(false, snow), shed_6(true, snow)
+    ]
+    let spots: Vec<Spot> = [
+        Spot { model: 25, far: 30.0, side: 0.0 }, Spot { model: 26, far: 1365.0, side: 0.0 }
+        Spot { model: 16, far: 54.0, side: -9.5, edge: true, turn: PI * 0.5 }, Spot { model: 17, far: 54.0, side: -9.5, edge: true, turn: PI * 0.5 }
+        Spot { model: 16, far: 1352.0, side: 16.5, edge: true, turn: -PI * 0.5 }, Spot { model: 17, far: 1352.0, side: 16.5, edge: true, turn: -PI * 0.5 }
+        Spot { model: 18, far: 96.0, side: 12.0, edge: true, turn: PI }, Spot { model: 18, far: 1262.0, side: 8.0, edge: true, turn: PI }
+        Spot { model: 30, far: 806.0, side: 5.0, edge: true, turn: 0.5 }, Spot { model: 31, far: 1208.0, side: 17.0, edge: true, turn: -PI * 0.5 }, Spot { model: 32, far: 1208.0, side: 17.0, edge: true, turn: -PI * 0.5 }
+        Spot { model: 19, far: 180.0, side: 0.0 }, Spot { model: 21, far: 921.0, side: 0.0 }
+        // Wagons under the jump behind the second tunnel, and the row with a rail on its roofs.
+        Spot { model: 13, far: 1098.0, side: 0.0, turn: PI * 0.5 }, Spot { model: 13, far: 1098.5, side: -6.5, turn: PI * 0.42 }
+    ]
+    for i in 0..6u32 { let far = 198.0 + i.to_f32() * 24.0; spots.push(Spot { model: 20, far, side: 0.0 }); spots.push(Spot { model: 23, far: far + 6.0, side: -5.0, lift: 6.4 }) }
+    for i in 0..5u32 { let far = 936.0 + i.to_f32() * 21.0; spots.push(Spot { model: 22, far, side: 0.0 }); spots.push(Spot { model: if i % 2 == 0 { 24 } else { 23 }, far: far + 6.0, side: 3.0, lift: 5.8 }) }
+    // Old wagons beside the way, some of them on their side of the hill.
+    for (m, far, side, turn, lift) in [(11u32, 84.0f32, -4.6f32, 0.1f32, -0.5f32), (12, 95.0, -5.4, -0.35, -0.6), (11, 128.0, -5.0, 0.5, -0.9), (12, 345.0, -5.5, 0.9, -0.8), (11, 430.0, -5.0, 0.2, -0.6), (12, 441.0, -5.6, -0.2, -0.7), (11, 620.0, 5.0, 0.25, -0.6), (12, 631.0, 5.6, -0.1, -0.5), (11, 645.0, 6.4, 1.1, -1.0)
+        (12, 790.0, 5.0, 0.3, -0.6), (12, 840.0, 4.8, 0.1, -0.5), (11, 850.0, 4.9, 0.05, -0.5), (11, 1160.0, 8.0, 0.7, -0.9), (12, 1290.0, 6.0, 0.3, -0.5), (11, 1300.0, 6.0, -0.25, -0.5)] { spots.push(Spot { model: m, far, side, edge: true, turn, lift }) }
+    // Two rows of wagons in the lower yard. One row has a rail on its roofs.
+    for i in 0..4u32 { spots.push(Spot { model: 27 + i % 3, far: 1112.0 + 8.8 * i.to_f32(), side: 6.4, lift: -0.75 }) }
+    for i in 0..12u32 { if i != 5 { spots.push(Spot { model: 27 + (i * 5 + 1) % 3, far: 1172.0 + 8.8 * i.to_f32(), side: if i < 5 { 3.6 } else { -13.0 }, edge: true, lift: -0.4 }) } }
+    // Signals: green ones on the way, and red ones at the dangerous places.
+    for (far, side, go) in [(72.0f32, 1.4f32, true), (120.0, -1.4, true), (171.0, -2.2, false), (342.0, 1.6, true), (366.0, -1.4, true), (396.0, 1.4, true), (460.0, -1.4, true), (520.0, 1.4, true), (570.0, -1.4, true), (610.0, 1.4, true), (690.0, 1.4, false), (690.0, -1.6, false), (745.0, 1.4, true), (800.0, 1.4, true), (860.0, 1.4, true), (912.0, 2.0, false), (1056.0, 1.6, true), (1110.0, 1.4, true), (1170.0, -1.4, true), (1215.0, 1.4, true), (1265.0, -1.4, true), (1310.0, 1.4, true)] { spots.push(Spot { model: if go { 14 } else { 15 }, far, side, edge: true, turn: if side > 0.0 { PI } else { 0.0 } }) }
+    let (iron, hill, bore) = (Side { bank: 0.5, rise: 0.10 }, Side { bank: 2.4, rise: 0.42 }, Side { bank: 0.35, rise: 2.6 })
+    let mouth = Side { bank: 0.8, rise: 1.5 }
+    Map {
+        seed: 61, bumps: 0.45, rough: 0.55
+        legs: [
+            Leg { long: 60.0, drop: 0.16, wide: 12.0, left: iron, right: iron, trees: 0.4 }
+            Leg { long: 120.0, turn: 24.0, drop: 0.3, wide: 11.0, left: mouth, right: mouth, trees: 1.6 }
+            Leg { long: 150.0, turn: -32.0, drop: 0.28, wide: 11.5, left: bore, right: bore, roof: 11.0, cover: .Ice, trees: 0.0 }
+            Leg { long: 81.0, drop: 0.32, wide: 13.0, ramp: 2.6, left: iron, right: DROP, trees: 0.6 }
+            Leg { long: 150.0, turn: 54.0, drop: 0.27, wide: 12.0, left: iron, right: hill, trees: 1.6 }
+            Leg { long: 120.0, turn: -12.0, drop: 0.31, wide: 11.0, left: hill, right: iron, trees: 1.4 }
+            Leg { long: 90.0, drop: 0.3, wide: 13.0, ramp: 2.6, gap: 12.0, left: HILL, right: DROP, trees: 0.5 }
+            Leg { long: 150.0, turn: -56.0, drop: 0.28, wide: 11.0, left: mouth, right: mouth, trees: 1.0 }
+            Leg { long: 120.0, turn: 22.0, drop: 0.3, wide: 9.2, left: bore, right: bore, roof: 9.6, cover: .Ice, trees: 0.0 }
+            Leg { long: 81.0, drop: 0.32, wide: 13.0, ramp: 2.4, left: hill, right: iron, trees: 0.6 }
+            Leg { long: 150.0, turn: 34.0, drop: 0.27, wide: 16.0, left: iron, right: iron, trees: 1.0 }
+            Leg { long: 120.0, drop: 0.1, wide: 18.0, left: iron, right: iron, trees: 0.3 }
+        ]
+        models: move models
+        grows: [Grow { model: 9, share: 0.86 }, Grow { model: 10, share: 1.0, small: 0.7, large: 2.4 }]
+        spots: move spots
+        rails: [RailSpot { far: 132.0, side: -5.0, long: 22.0, high: 0.75 }, RailSpot { far: 600.0, side: 4.5, long: 26.0, high: 0.8 }, RailSpot { far: 830.0, side: 5.0, long: 24.0, high: 0.8 }, RailSpot { far: 1107.0, side: 6.4, long: 36.0, high: 3.3 }, RailSpot { far: 1210.0, side: 7.0, long: 26.0, high: 0.8 }]
+        snow, shade: b2d.hex(0xA4BCE0), rock: b2d.hex(0x8A4E44), ice: b2d.hex(0x34485C), cave: b2d.hex(0x94685A)
+        top: b2d.hex(0x1B7C98), low: b2d.hex(0xFFC890), disc: 0.075, disc_color: b2d.hex(0xFFF6D0)
+        sun: b2d.V3 { x: -0.5, y: 0.42, z: 0.75 }, light: b2d.hex(0xF0A468), air: b2d.hex(0x6890B8)
+        fog_start: 45.0, fog_end: 430.0, song: 4
+    }
+}
+/// How far the train is after some seconds: it starts softly, and then goes about as fast as a rider.
+fn train_6(t: f32) -> f32 { 50.0 + 26.5 * (t - 6.0 * (1.0 - std.f32.exp(-t / 6.0))) }
+fn map_6_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
+    let up = b2d.v3(0.0, 1.0, 0.0)
+    // The railway around the camera: on the ground, or as a bridge with piers where the ground is far below.
+    let first = if w.run.riders[0].node > 10 { w.run.riders[0].node.to_u64() / 2 * 2 - 8 } else { 0 }
+    let i = first
+    while i < first + 120 && i + 3 < w.c.line.len() {
+        let ((a, _), (b, e)) = (sleeper_6(w.c, i), sleeper_6(w.c, i + 2))
+        let ground = w.c.ground.height(b.x, b.z)
+        let high = b.y - ground
+        let line = b.sub(a)
+        let place = b2d.Place3 { at: a.mix(b, 0.5), turn: b2d.Turn.facing(line.unit(), up), stretch: b2d.v3(1.0, 1.0, line.len() / 6.0) }
+        g.mesh(w.view.kinds[if high > 2.4 { 1u64 } else { 0u64 }], place)
+        if high > 3.2 && e > 2.0 && i % 4 == 0 { g.mesh(w.view.kinds[2], b2d.Place3 { at: b2d.v3(b.x, ground - 0.6, b.z), turn: b2d.Turn.facing(b2d.v3(line.x, 0.0, line.z).unit(), up), stretch: b2d.v3(1.0, high - 1.9, 1.0) }) }
+        // Poles with wires, not in the tunnels and not over the track.
+        if i % 12 == 0 && w.c.line[i].roof <= 0.0 && e > 2.5 {
+            let (p, _) = sleeper_6(w.c, i)
+            let out = left_of(w.c.line[i].yaw).mul(if i < 180 { 2.8 } else { -2.8 })
+            let p = p.add(out)
+            p.y = w.c.ground.height(p.x, p.z)
+            if a.y - p.y < 4.0 { g.mesh(w.view.kinds[7], b2d.Place3 { at: p, turn: b2d.Turn.facing(way(w.c.line[i].yaw), up) }) }
+        }
+        i += 2
+    }
+    // The train, its lights and its smoke.
+    let t = w.run.clock
+    let end = w.c.long() - 60.0
+    let at = rk.min(train_6(t), end)
+    for q in 0..5u32 {
+        let far = at - 9.6 * q.to_f32() - (if q > 0 { 0.4 } else { 0.0 })
+        if far < 5.0 { continue }
+        let place = on_rail_6(w.c, far, 6.0)
+        for k in 0..2u64 { g.mesh(w.view.kinds[(if q == 0 { 3u64 } else { 5 }) + k], place) }
+    }
+    let speed = (train_6(t) - train_6(rk.max(t - 0.2, 0.0))) * 5.0
+    let puffs: Vec<b2d.Spot3> = []
+    for q in 0..30u32 {
+        let age = std.f32.fract(time * 0.42 + q.to_f32() / 30.0)
+        let old = age * 2.4
+        let from = rail_6(w.c, at + 3.6 - rk.min(speed, 23.0) * old)
+        let k = q.to_f32()
+        puffs.push(b2d.Spot3 { at: from.add(b2d.v3(std.f32.sin(k * 2.3) * age * 1.6 + 1.5 * age, 5.3 + 7.0 * age - 2.0 * age * age, std.f32.cos(k * 1.7) * age * 1.6)), size: 1.1 + 5.0 * age, angle: k, tint: b2d.hex(0xF4ECE4).mix(b2d.hex(0x8C98A0), 0.5 * (1.0 - age)).with_alpha(0.72 * (1.0 - age) * rk.min(1.0, age * 12.0)).bits() })
+    }
+    g.sprites(b2d.Look { image: .Some(w.view.puff), cover: .Clear, glow: 1.0 }, .Camera, puffs)
+}

@@ -316,7 +316,7 @@ fn attic_1(lit: bool, drop: f32, snow: b2d.Color) -> Model {
     }
     slope_1(mut s, drop)
     if lit { return Model { near: s, end: 300.0, glow: 1.0 } }
-    Model { near: s, end: 420.0 }
+    Model { near: s, end: 420.0, r: 1.9, high: 1.5 }
 }
 
 /// The covered bridge over the gorge. It is open at both ends.
@@ -398,12 +398,12 @@ fn gate_1(lit: bool, half: f32, snow: b2d.Color) -> Model {
 /// Wide steps of stone beside a rail.
 fn stairs_1(drop: f32, snow: b2d.Color) -> Model {
     let s = b2d.Shape3 {}
-    for i in 0..16u32 {
+    for i in 0..11u32 {
         let z = i.to_f32() * 1.2 + 0.6
-        box_1(mut s, 0.0, 0.0 - z * drop, z, 3.4, 0.5, 1.2, STONE_1)
-        box_1(mut s, 0.0, 0.26 - z * drop, z - 0.12, 3.2, 0.06, 0.8, snow)
+        box_1(mut s, 0.0, -0.1 - z * drop, z, 3.4, 0.5, 1.2, STONE_1)
+        box_1(mut s, 0.0, 0.16 - z * drop, z - 0.12, 3.2, 0.06, 0.8, snow)
     }
-    for q in [1.0f32, -1.0] { let side = b2d.Shape3.box(0.4, 1.3, 19.4).painted(STONE_1.mix(NIGHT_1, 0.2)); let long = b2d.Shape3 {}; long.add(side, b2d.Place3 { at: b2d.v3(q * 1.9, -0.1, 9.7) }); slope_1(mut long, drop); s.add(long, b2d.Place3 {}) }
+    for q in [1.0f32, -1.0] { let side = b2d.Shape3.box(0.4, 1.0, 13.4).painted(STONE_1.mix(NIGHT_1, 0.2)); let long = b2d.Shape3 {}; long.add(side, b2d.Place3 { at: b2d.v3(q * 1.9, -0.25, 6.6) }); slope_1(mut long, drop); s.add(long, b2d.Place3 {}) }
     Model { near: s, end: 220.0 }
 }
 /// The gate of the start or of the finish, with a row of lanterns.
@@ -466,7 +466,7 @@ fn map_1() -> Map {
         Spot { model: 25, far: 720.0, side: 0.0 }, Spot { model: 26, far: 720.0, side: 0.0 }
         Spot { model: 23, far: 861.0, side: 5.2 }, Spot { model: 24, far: 861.0, side: 5.2 }, Spot { model: 23, far: 876.0, side: 5.2 }, Spot { model: 24, far: 876.0, side: 5.2 }
         Spot { model: 27, far: 1065.0, side: 0.0 }, Spot { model: 28, far: 1065.0, side: 0.0 }
-        Spot { model: 29, far: 924.0, side: -5.6 }, Spot { model: 29, far: 978.0, side: 5.6 }
+        Spot { model: 29, far: 912.0, side: -6.4, turn: -0.05 }, Spot { model: 29, far: 984.0, side: 6.4, turn: -0.04 }
     ]
     for i in 0..8u32 {
         let k = i.to_f32()
@@ -503,7 +503,7 @@ fn map_1() -> Map {
         }
     }
     // The lanterns show the way.
-    for far in [78.0f32, 99.0, 120.0, 141.0, 162.0, 183.0, 291.0, 309.0, 327.0, 345.0, 363.0, 381.0, 399.0, 417.0, 567.0, 588.0, 609.0, 630.0, 651.0, 906.0, 927.0, 948.0, 969.0, 990.0, 1011.0] { spots.push(Spot { model: 12, far, side: 0.0 }) }
+    for far in [45.0f32, 62.0, 78.0, 99.0, 120.0, 141.0, 162.0, 183.0, 291.0, 309.0, 327.0, 345.0, 363.0, 381.0, 399.0, 417.0, 567.0, 588.0, 609.0, 630.0, 651.0, 906.0, 927.0, 948.0, 969.0, 990.0, 1011.0] { spots.push(Spot { model: 12, far, side: 0.0 }) }
     for far in [207.0f32, 276.0, 790.0, 811.0, 1032.0] { spots.push(Spot { model: 13, far, side: 0.0 }) }
     for far in [444.0f32, 465.0, 510.0, 531.0] { spots.push(Spot { model: 33, far, side: 0.0 }) }
     for i in 0..19u32 { for q in [1.0f32, -1.0] { spots.push(Spot { model: 32, far: 1128.0 + i.to_f32() * 15.0, side: q * 0.8, edge: true, turn: -q * PI * 0.5 }) } }
@@ -517,6 +517,7 @@ fn map_1() -> Map {
     for far in [1290.0f32, 1335.0, 1380.0] { spots.push(Spot { model: 33, far, side: 0.0 }) }
     let lane = Side { bank: 0.9, rise: 0.24 }
     let far = Side { bank: 1.0, rise: 0.16 }
+    let low = Side { bank: 0.9, rise: 0.1 }
     Map {
         seed: 23, bumps: 0.4, rough: 0.3
         legs: [
@@ -528,15 +529,15 @@ fn map_1() -> Map {
             Leg { long: 129.0, turn: 48.0, drop: 0.27, wide: 9.4, left: lane, right: lane, trees: 0.0 }
             Leg { long: 102.0, drop: 0.2, wide: 7.4, left: DROP, right: DROP, trees: 0.0 }
             Leg { long: 120.0, drop: 0.28, wide: 12.8, ramp: 2.4, left: lane, right: lane, trees: 0.0 }
-            Leg { long: 141.0, turn: -62.0, drop: 0.3, wide: 9.4, left: lane, right: lane, trees: 0.0 }
-            Leg { long: 111.0, drop: 0.3, wide: 11.4, ramp: 2.4, gap: 11.0, left: lane, right: lane, trees: 0.0 }
+            Leg { long: 141.0, turn: -62.0, drop: 0.3, wide: 9.4, left: lane, right: low, trees: 0.0 }
+            Leg { long: 111.0, drop: 0.3, wide: 11.4, ramp: 2.4, gap: 11.0, left: low, right: low, trees: 0.0 }
             Leg { long: 171.0, turn: 46.0, drop: 0.29, wide: 17.0, left: far, right: far, trees: 1.0 }
             Leg { long: 120.0, drop: 0.1, wide: 18.0, left: far, right: far, trees: 0.8, cover: .Snow }
         ]
         models: move models
         grows: [Grow { model: 10, share: 0.92 }, Grow { model: 11, share: 1.0, small: 0.6, large: 1.6 }]
         spots: move spots
-        rails: [RailSpot { far: 852.0, side: 5.2, long: 32.0, high: 2.45 }, RailSpot { far: 924.0, side: -5.6, long: 19.0, high: 0.85 }, RailSpot { far: 978.0, side: 5.6, long: 19.0, high: 0.85 }, RailSpot { far: 330.0, side: 5.0, long: 15.0, high: 0.8 }, RailSpot { far: 1180.0, side: -6.0, long: 20.0 }]
+        rails: [RailSpot { far: 852.0, side: 5.2, long: 32.0, high: 2.45 }, RailSpot { far: 912.0, side: -6.4, long: 16.0, high: 0.8 }, RailSpot { far: 984.0, side: 6.4, long: 16.0, high: 0.8 }, RailSpot { far: 330.0, side: 5.0, long: 15.0, high: 0.8 }, RailSpot { far: 1180.0, side: -6.0, long: 20.0 }]
         snow, shade: b2d.hex(0xA8B0EC), rock: b2d.hex(0x4A4870), ice: b2d.hex(0x7C9CF0)
         top: b2d.hex(0x0C1038), low: b2d.hex(0x4A3C74), stars: true, disc: 0.055, disc_color: b2d.hex(0xFFF0C8)
         sun: b2d.V3 { x: -0.35, y: 0.42, z: 0.8 }, light: b2d.hex(0x5C6AA8), air: b2d.hex(0x5058A0)

@@ -5,10 +5,10 @@ namespace game
 struct Track { at: Vec<(b2d.V3, b2d.V3, f32)>, last: b2d.V3, mesh: b2d.Mesh }
 const TRACK: u64 = 90
 
-fn Track.new(mut g: b2d.Game, m: Map) -> Track needs { b2d.Host } {
+fn Track.new(mut g: b2d.Game) -> Track needs { b2d.Host } {
     let s = b2d.Shape3 {}
     s.quad(b2d.V3 {}, b2d.V3 {}, b2d.V3 {}, b2d.V3 {}, 0)
-    Track { at: [], last: b2d.V3 {}, mesh: g.make_mesh(s, b2d.Look { cover: .Clear, on_ground: true, color: m.shade.mix(m.rock, 0.3) }) }
+    Track { at: [], last: b2d.V3 {}, mesh: g.make_mesh(s, b2d.Look { cover: .Clear, on_ground: true, color: b2d.hex(0x0E1A38) }) }
 }
 fn Track.add(mut t: Track, r: Rider, c: Course) {
     if r.state == .Wait || r.at.far(t.last) < 0.55 { return }
@@ -27,7 +27,7 @@ fn Track.draw(t: Track, mut g: b2d.Game) needs { b2d.Host } {
     let s = b2d.Shape3 {}
     for i in 0..t.at.len() {
         let (a, b, k) = t.at[i]
-        let c = b2d.hex(0xFFFFFF).with_alpha(k * rk.min(1.0, i.to_f32() / 25.0)).bits()
+        let c = b2d.hex(0xFFFFFF).with_alpha(0.42 * k * rk.min(1.0, i.to_f32() / 25.0)).bits()
         for p in [a, b] { let _ = s.point(b2d.Vertex { x: p.x, y: p.y, z: p.z, color: c }) }
         let k = i.to_u32() * 2
         if i > 0 { s.face(k - 2, k + 1, k); s.face(k - 2, k - 1, k + 1) }

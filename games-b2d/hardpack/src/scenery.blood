@@ -61,7 +61,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host }
     let roofs: Option<b2d.Mesh> = if cave.order.len() > 0 { .Some(g.make_mesh(cave, b2d.Look { image: .Some(snow) })) } else { .None }
     meshes.push(blob)
     meshes.push(under)
-    Scenery { kinds: move kinds, hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?, lights: move lights }
+    Scenery { kinds: move kinds, hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?.anchored(0.5, 0.5), lights: move lights }
 }
 /// Give the memory of a mountain back.
 fn Scenery.free(move s: Scenery, mut g: b2d.Game) needs { b2d.Host } {

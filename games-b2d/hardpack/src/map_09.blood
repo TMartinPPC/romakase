@@ -1,7 +1,375 @@
-/// Whiteout: the storm on the high ridge.
+/// Whiteout: the storm on the high ridge. It uses the building parts of `map_02.blood` and the lantern of `map_05.blood`.
 namespace game
 
-const CARD_9: Card = Card { name: "WHITEOUT", place: "The storm on the high ridge", top: b2d.hex(0x3D7CC9), low: b2d.hex(0xCFE3F5), snow: b2d.hex(0xF2F6FF), shade: b2d.hex(0xC2D2EE) }
+const CARD_9: Card = Card { name: "WHITEOUT", place: "The storm on the high ridge", top: b2d.hex(0x141C38), low: b2d.hex(0x62769E), snow: b2d.hex(0xC8D4EC), shade: b2d.hex(0x46568A) }
 
-fn map_9() -> Map { map_0() }
-fn map_9_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {}
+const STORM_9: b2d.Color = b2d.hex(0x4C5E88)
+const GOLD_9: b2d.Color = b2d.hex(0xFFD2AE)
+const RED_9: b2d.Color = b2d.hex(0xFF3A28)
+const AMBER_9: b2d.Color = b2d.hex(0xFF9A3C)
+const IRON_9: b2d.Color = b2d.hex(0x3A4460)
+const PLANK_9: b2d.Color = b2d.hex(0x8A5E44)
+const FROST_9: b2d.Color = b2d.hex(0xD4DEF2)
+
+/// Metres of the way: the station, the bridge, and where the clouds open and close.
+const STATION_9: f32 = 378.0
+const BRIDGE_9: f32 = 567.0
+const BRIDGE_END_9: f32 = 738.0
+const OPEN_9: f32 = 800.0
+const CLOSE_9: f32 = 1100.0
+
+/// How far the clouds are open at a place of the way, from 0 to 1.
+fn open_9(far: f32) -> f32 { rk.smooth(rk.clamp((far - OPEN_9) / 75.0, 0.0, 1.0)) * (1.0 - rk.smooth(rk.clamp((far - CLOSE_9) / 70.0, 0.0, 1.0))) }
+
+/// A piece of a snow fence, 5 metres long, along z. The storm broke it.
+fn fence_9(seed: u64) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let dice = b2d.Random.new(seed)
+    for i in 0..3u32 { let lean = dice.range(-0.25, 0.25); beam_2(mut s, b2d.v3(0.0, -1.0, -2.4 + 2.4 * i.to_f32()), b2d.v3(lean, 1.75, -2.4 + 2.4 * i.to_f32() + dice.range(-0.2, 0.2)), 0.14, IRON_9) }
+    for i in 0..9u32 {
+        if dice.chance(0.28) { continue }
+        let z = -2.3 + 0.57 * i.to_f32()
+        let high = dice.range(0.9, 1.65)
+        beam_2(mut s, b2d.v3(0.05, 0.05, z), b2d.v3(0.05 + dice.range(-0.12, 0.12), high, z + dice.range(-0.25, 0.25)), 0.16, PLANK_9.mix(FROST_9, dice.range(0.0, 0.5)))
+    }
+    beam_2(mut s, b2d.v3(0.0, 0.5, -2.5), b2d.v3(0.0, 0.55, 2.5), 0.09, AMBER_9)
+    beam_2(mut s, b2d.v3(0.0, 1.15, -2.5), b2d.v3(0.0, 1.0, 1.6), 0.09, AMBER_9)
+    s
+}
+/// A hut of steel on legs, 9 metres wide. `light` gives only its windows.
+fn cabin_9(light: bool) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let none = b2d.Turn {}
+    if light {
+        for i in 0..3u32 { box_2(mut s, 1.5, 1.1, 4.7, b2d.v3(-2.9 + 2.3 * i.to_f32(), 2.7, 0.0), none, b2d.hex(0xFFC060)) }
+        box_2(mut s, 9.2, 0.9, 1.6, b2d.v3(0.0, 2.8, 0.0), none, b2d.hex(0xFFA848))
+        return s
+    }
+    for x in [-3.8f32, 0.0, 3.8] { for z in [-1.8f32, 1.8] { box_2(mut s, 0.35, 3.4, 0.35, b2d.v3(x, -0.6, z), none, IRON_9) } }
+    box_2(mut s, 9.0, 3.2, 4.5, b2d.v3(0.0, 2.6, 0.0), none, b2d.hex(0xC8502E))
+    for i in 0..10u32 { box_2(mut s, 0.12, 3.2, 4.64, b2d.v3(-4.4 + 0.98 * i.to_f32(), 2.6, 0.0), none, b2d.hex(0x8E3422)) }
+    box_2(mut s, 9.5, 0.5, 5.0, b2d.v3(0.0, 4.4, 0.0), none, FROST_9)
+    box_2(mut s, 1.0, 2.1, 4.7, b2d.v3(3.6, 2.2, 0.0), none, IRON_9)
+    s.add(b2d.Shape3.cylinder(0.16, 0.16, 2.4, 6).painted(IRON_9), b2d.Place3 { at: b2d.v3(-3.4, 5.6, 1.2) })
+    for (x, y) in [(2.0f32, 5.2f32), (3.0f32, 5.0f32)] { box_2(mut s, 0.08, 1.6, 0.08, b2d.v3(x, y, -1.0), none, IRON_9) }
+    s
+}
+/// The white ball of the old radar on its round house.
+fn radar_9() -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    s.add(flat(b2d.Shape3.cylinder(3.0, 2.7, 6.0, 10).painted(b2d.hex(0x7A86A8))), b2d.Place3 { at: b2d.v3(0.0, 2.0, 0.0) })
+    s.add(b2d.Shape3.cylinder(3.9, 3.9, 0.4, 12).painted(IRON_9), b2d.Place3 { at: b2d.v3(0.0, 5.0, 0.0) })
+    s.add(flat(b2d.Shape3.ball(3.5, 12).painted(b2d.hex(0xE8EEFC))), b2d.Place3 { at: b2d.v3(0.0, 7.6, 0.0) })
+    for i in 0..8u32 { let p = way(i.to_f32() * PI * 0.25).mul(3.7); beam_2(mut s, p.add(b2d.v3(0.0, 5.0, 0.0)), p.add(b2d.v3(0.0, 6.1, 0.0)), 0.09, AMBER_9) }
+    s
+}
+/// The tower that carries the turning light. Its lamp is 17 metres high.
+fn tower_9() -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    for i in 0..4u32 {
+        let q = i.to_f32() * PI * 0.5 + PI * 0.25
+        let p = q + PI * 0.5
+        beam_2(mut s, way(q).mul(2.6).add(b2d.v3(0.0, -3.0, 0.0)), way(q).mul(1.1).add(b2d.v3(0.0, 15.5, 0.0)), 0.24, IRON_9)
+        for j in 0..4u32 {
+            let (y0, y1) = (j.to_f32() * 3.9, j.to_f32() * 3.9 + 3.9)
+            beam_2(mut s, way(q).mul(2.4 - y0 * 0.083).add(b2d.v3(0.0, y0, 0.0)), way(p).mul(2.4 - y1 * 0.083).add(b2d.v3(0.0, y1, 0.0)), 0.13, if j % 2 == 0 { RED_9.mix(IRON_9, 0.4) } else { FROST_9 })
+        }
+    }
+    s.add(b2d.Shape3.cylinder(1.9, 1.9, 0.35, 10).painted(IRON_9), b2d.Place3 { at: b2d.v3(0.0, 15.7, 0.0) })
+    s.add(b2d.Shape3.cylinder(0.5, 0.5, 1.0, 8).painted(IRON_9), b2d.Place3 { at: b2d.v3(0.0, 16.3, 0.0) })
+    s
+}
+/// The light of the tower: two beams that get wide and pale. Its lamp is at (0, 0, 0).
+fn beams_9() -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let n: u32 = 9
+    for way in [1.0f32, -1.0] { for (long, wide, k) in [(70.0f32, 8.0f32, 0.42f32), (46.0f32, 3.2f32, 0.5f32)] { for i in 0..n {
+        let (a, b) = (i.to_f32() / n.to_f32() * 2.0 * PI, (i + 1).to_f32() / n.to_f32() * 2.0 * PI)
+        let first = s.points.len().to_u32()
+        for (q, z, r, light) in [(a, 0.3f32, 0.25f32, k), (b, 0.3f32, 0.25f32, k), (b, long, wide, 0.0f32), (a, long, wide, 0.0f32)] {
+            let (sin, cos) = std.f32.sin_cos(q)
+            let _ = s.point(b2d.Vertex { x: cos * r, y: sin * r, z: way * z, color: b2d.hex(0x000000).mix(b2d.hex(0xFF4A34), light).bits() })
+        }
+        s.face(first, first + 1, first + 2)
+        s.face(first, first + 2, first + 3)
+    } } }
+    s.add(b2d.Shape3.ball(0.75, 8).painted(b2d.hex(0xFF8A70)), b2d.Place3 {})
+    s
+}
+/// A frame of steel over the way, with dishes and a line of lamps.
+fn frame_9() -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    for way in [1.0f32, -1.0] {
+        for z in [-1.0f32, 1.0] { beam_2(mut s, b2d.v3(way * 15.5, -3.0, z), b2d.v3(way * 14.5, 10.0, z), 0.4, IRON_9) }
+        for j in 0..4u32 { let y = j.to_f32() * 2.5; beam_2(mut s, b2d.v3(way * (15.3 - y * 0.08), y, -1.0), b2d.v3(way * (15.1 - y * 0.08), y + 2.5, 1.0), 0.16, IRON_9) }
+        s.add(b2d.Shape3.cylinder(0.2, 1.7, 0.8, 10).painted(FROST_9), b2d.Place3 { at: b2d.v3(way * 8.0, 11.6, 1.4), turn: b2d.Turn.angles(way * 0.5, 1.1, 0.0) })
+    }
+    for z in [-1.0f32, 1.0] { for y in [8.6f32, 10.2] { beam_2(mut s, b2d.v3(-14.8, y, z), b2d.v3(14.8, y, z), 0.24, IRON_9) } }
+    for i in 0..12u32 { let x = -14.4 + 2.4 * i.to_f32(); beam_2(mut s, b2d.v3(x, 8.6, 1.0), b2d.v3(x + 2.4, 10.2, 1.0), 0.13, AMBER_9); beam_2(mut s, b2d.v3(x + 2.4, 8.6, -1.0), b2d.v3(x, 10.2, -1.0), 0.13, AMBER_9) }
+    box_2(mut s, 29.6, 0.3, 2.6, b2d.v3(0.0, 10.5, 0.0), b2d.Turn {}, FROST_9)
+    s
+}
+/// A thin mast that the wind moves. The cups at its top come on their own.
+fn needle_9() -> b2d.Shape3 {
+    let s = mast_2(14.0, b2d.hex(0xE0503A), FROST_9)
+    beam_2(mut s, b2d.v3(-1.6, 11.0, 0.0), b2d.v3(1.6, 11.0, 0.0), 0.12, IRON_9)
+    beam_2(mut s, b2d.v3(-1.2, 8.0, 0.0), b2d.v3(1.2, 8.0, 0.0), 0.12, IRON_9)
+    s
+}
+fn cups_9() -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    for i in 0..3u32 { let p = way(i.to_f32() * 2.094).mul(1.0); beam_2(mut s, b2d.V3 {}, p, 0.07, IRON_9); s.add(b2d.Shape3.ball(0.28, 6).painted(AMBER_9), b2d.Place3 { at: p }) }
+    s
+}
+/// A tooth of black rock with snow on one side.
+fn tooth_9(seed: u64) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    s.add(peak_2(seed, b2d.hex(0x2C3248), FROST_9, 0.66), b2d.Place3 { at: b2d.v3(0.0, -0.6, 0.0), stretch: b2d.v3(1.0, 2.7, 0.8) })
+    s
+}
+/// Half of a dome that covers the sky while the storm is there. It looks to z.
+fn veil_9() -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let n: u32 = 20
+    let rows = [(-0.6f32, STORM_9), (0.06f32, STORM_9), (0.45f32, STORM_9.mix(b2d.hex(0x1A2340), 0.6)), (1.0f32, b2d.hex(0x1A2340)), (1.57f32, b2d.hex(0x141B34))]
+    for (y, c) in rows { for i in 0..n + 1 {
+        let (sin, cos) = std.f32.sin_cos(y)
+        let p = way(-1.75 + 3.5 * i.to_f32() / n.to_f32()).mul(cos)
+        let _ = s.point(b2d.Vertex { x: p.x, y: sin, z: p.z, color: c.bits() })
+    } }
+    for j in 0..4u32 { for i in 0..n { let a = j * (n + 1) + i; s.face(a, a + n + 1, a + n + 2); s.face(a, a + n + 2, a + 1) } }
+    s
+}
+/// The parts of the bridge that stand up: posts, ropes, and the legs of wood below it.
+fn bridge_9(c: Course) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    for k in (BRIDGE_9 / STEP).to_u64()..(BRIDGE_END_9 / STEP).to_u64() {
+        let (n, m) = (c.line[k], c.line[k + 1])
+        if n.hole { continue }
+        for way in [1.0f32, -1.0] {
+            let e = way * (n.wide + 0.5)
+            let f = way * (m.wide + 0.5)
+            let (a, b) = (n.at.plus(left_of(n.yaw), e), m.at.plus(left_of(m.yaw), f))
+            beam_2(mut s, a.add(b2d.v3(0.0, -0.5, 0.0)), a.add(b2d.v3(0.0, 1.45, 0.0)), 0.2, PLANK_9.mix(IRON_9, 0.4))
+            if m.hole {
+                // Here it is broken: boards hang down.
+                for i in 0..4u32 { let p = a.mix(n.at, i.to_f32() * 0.28); beam_2(mut s, p, p.plus(way_of(n), 2.4).add(b2d.v3(0.0, -1.4 - 0.5 * (i % 3).to_f32(), 0.0)), 0.3, PLANK_9) }
+                continue
+            }
+            beam_2(mut s, a.add(b2d.v3(0.0, -0.35, 0.0)), b.add(b2d.v3(0.0, -0.35, 0.0)), 0.6, PLANK_9.mix(IRON_9, 0.3))
+            for y in [0.75f32, 1.35] {
+                // The ropes hang a little.
+                let low = a.mix(b, 0.5).add(b2d.v3(0.0, y - 0.13, 0.0))
+                beam_2(mut s, a.add(b2d.v3(0.0, y, 0.0)), low, 0.07, AMBER_9.mix(PLANK_9, 0.4))
+                beam_2(mut s, low, b.add(b2d.v3(0.0, y, 0.0)), 0.07, AMBER_9.mix(PLANK_9, 0.4))
+            }
+            if k % 3 != 0 { continue }
+            // Legs of wood go down into the storm.
+            let l = left_of(n.yaw).mul(way)
+            let (q, r) = (a.plus(l, 7.5).add(b2d.v3(0.0, -40.0, 0.0)), n.at.plus(way_of(n), 9.0).plus(l, n.wide + 8.0).add(b2d.v3(0.0, -40.0, 0.0)))
+            beam_2(mut s, a, q, 0.5, PLANK_9.mix(IRON_9, 0.35))
+            for i in 0..3u32 { let t = i.to_f32() * 0.28 + 0.06; let line = r.sub(q); beam_2(mut s, a.mix(q, t), a.mix(q, t + 0.28).add(line), 0.26, PLANK_9.mix(IRON_9, 0.5)); beam_2(mut s, a.mix(q, t).add(line), a.mix(q, t + 0.28), 0.26, PLANK_9.mix(IRON_9, 0.5)) }
+        }
+    }
+    s
+}
+/// The boards of the bridge, as marks on the ground.
+fn boards_9(c: Course) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let dice = b2d.Random.new(31)
+    let far = BRIDGE_9
+    while far < BRIDGE_END_9 {
+        let n = c.line[(far / STEP).to_u64()]
+        let m = c.line[(far / STEP).to_u64() + 1]
+        if !n.hole && !m.hole {
+            let tone = PLANK_9.mix(IRON_9, dice.range(0.0, 0.35))
+            let lean = dice.range(-0.12, 0.12)
+            let ends = [c.spot(far + lean, -n.wide - 0.5).0, c.spot(far + 0.78 + lean, -n.wide - 0.5).0, c.spot(far + 0.78 - lean, n.wide + 0.5).0, c.spot(far - lean, n.wide + 0.5).0]
+            for i in 0..5u32 {
+                let (a, b) = (i.to_f32() / 5.0, (i + 1).to_f32() / 5.0)
+                let p = [ends[0].mix(ends[3], a), ends[1].mix(ends[2], a), ends[1].mix(ends[2], b), ends[0].mix(ends[3], b)]
+                for q in 0..4u64 { p[q].y = rk.max(c.ground.height(p[q].x, p[q].z), n.at.y - (far % STEP) * n.drop - 0.25) + 0.05 }
+                let frost = dice.range(0.0, 1.0)
+                let t = tone.mix(FROST_9, if frost > 0.7 { 0.55 } else { 0.1 })
+                pane_2(mut s, n.at.add(b2d.v3(0.0, -200.0, 0.0)), p[0], p[1], p[2], p[3], t, t)
+            }
+        }
+        far += 0.94
+    }
+    s
+}
+
+fn legs_9() -> Vec<Leg> {
+    let ridge = Side { bank: -10.0, rise: -1.3 }
+    let abyss = Side { bank: -44.0, rise: -0.5 }
+    [
+        Leg { long: 66.0, drop: 0.26, wide: 12.0, left: HILL, right: OPEN, trees: 1.2 }
+        Leg { long: 129.0, turn: -18.0, drop: 0.31, wide: 9.0, left: ridge, right: ridge, trees: 1.4 }
+        Leg { long: 111.0, turn: 36.0, drop: 0.28, wide: 8.0, left: ridge, right: ridge, trees: 1.4 }
+        Leg { long: 72.0, drop: 0.32, wide: 9.0, left: ridge, right: ridge, trees: 0.8, ramp: 2.2, gap: 9.0 }
+        // The weather station.
+        Leg { long: 150.0, turn: -30.0, drop: 0.22, wide: 12.5, left: OPEN, right: OPEN, trees: 0.3 }
+        Leg { long: 45.0, drop: 0.28, wide: 6.5, left: ridge, right: ridge, trees: 0.0 }
+        // The bridge of wood.
+        Leg { long: 54.0, drop: 0.24, wide: 4.6, left: abyss, right: abyss, trees: 0.0 }
+        Leg { long: 60.0, drop: 0.26, wide: 4.6, left: abyss, right: abyss, trees: 0.0, ramp: 1.7, gap: 8.0 }
+        Leg { long: 51.0, drop: 0.24, wide: 4.6, left: abyss, right: abyss, trees: 0.0 }
+        // A ledge below a wall of rock.
+        Leg { long: 90.0, turn: 26.0, drop: 0.34, wide: 9.0, left: CLIFF, right: ridge, trees: 1.0 }
+        // Over the clouds.
+        Leg { long: 120.0, turn: 24.0, drop: 0.27, wide: 9.5, left: ridge, right: ridge, trees: 0.9 }
+        Leg { long: 90.0, drop: 0.30, wide: 10.0, left: ridge, right: ridge, trees: 0.6, ramp: 2.2, gap: 11.0 }
+        Leg { long: 30.0, drop: 0.31, wide: 10.0, left: ridge, right: ridge, trees: 0.6 }
+        Leg { long: 102.0, turn: -30.0, drop: 0.28, wide: 10.0, left: ridge, right: ridge, trees: 0.9 }
+        // Down again into the storm, between black rocks.
+        Leg { long: 129.0, turn: -44.0, drop: 0.38, wide: 7.5, left: CLIFF, right: CLIFF, trees: 1.6, cover: .Ice }
+        Leg { long: 111.0, turn: 34.0, drop: 0.28, wide: 11.0, left: WALL, right: ridge, trees: 0.8 }
+        Leg { long: 81.0, drop: 0.32, wide: 11.0, left: HILL, right: ridge, trees: 0.7, ramp: 1.8 }
+        Leg { long: 36.0, drop: 0.30, wide: 13.0, left: HILL, right: OPEN, trees: 0.7 }
+        Leg { long: 111.0, drop: 0.1, wide: 16.0, left: OPEN, right: OPEN, trees: 0.8 }
+    ]
+}
+
+fn map_9() -> Map {
+    let legs = legs_9()
+    let spots: Vec<Spot> = [Spot { model: 0, far: 30.0, side: 0.0 }, Spot { model: 0, far: 1551.0, side: 0.0 }]
+    let dice = b2d.Random.new(99)
+    // Red lamps and orange flags lead the way on both edges, and fences stand where the storm is at its worst.
+    let far: f32 = 0.0
+    for i in 0..legs.len() {
+        let l = legs[i]
+        let p: f32 = 4.0
+        let k: u32 = 0
+        while p < l.long && far + p < 1590.0 {
+            let on_bridge = far + p > BRIDGE_9 && far + p < BRIDGE_END_9
+            for way in [1.0f32, -1.0] {
+                let deep = (if way > 0.0 { l.left } else { l.right }).bank < 0.0
+                let e: f32 = if on_bridge { -0.1 } else if deep { -0.9 } else { 0.5 }
+                let red = (k + (if way > 0.0 { 0 } else { 1 })) % 2 == 0
+                if red { spots.push(Spot { model: if on_bridge { 2 } else { 1 }, far: far + p, side: way * (e + 0.001), edge: true, size: if on_bridge { 0.75 } else { 1.0 } }) } else if !on_bridge { spots.push(Spot { model: 3, far: far + p, side: way * (e + 0.001), edge: true, turn: if way > 0.0 { 0.4 } else { 2.7 }, size: 0.9 }) }
+                if deep && !on_bridge && l.gap == 0.0 && (i == 1 || i == 2 || i == 13) { spots.push(Spot { model: 4 + dice.below(2).to_u32(), far: far + p + 6.0, side: way * -0.7, edge: true, turn: dice.range(-0.12, 0.12) }) }
+            }
+            p += 13.0
+            k += 1
+        }
+        far += l.long
+    }
+    // The old station, and a hut at the start and at the finish.
+    for (f, s, t, k) in [(52.0f32, 21.0f32, -0.9f32, 1.3f32), (STATION_9 + 45.0, 21.0f32, -1.2f32, 1.35f32), (STATION_9 + 92.0, -21.0f32, 1.0f32, 1.35f32), (STATION_9 + 118.0, 20.5f32, -1.4f32, 1.1f32), (1560.0f32, 24.0f32, -0.7f32, 1.5f32), (1568.0f32, -25.0f32, 0.8f32, 1.3f32)] {
+        spots.push(Spot { model: 6, far: f, side: s, turn: t, size: k })
+        spots.push(Spot { model: 7, far: f, side: s, turn: t, size: k })
+    }
+    spots.push(Spot { model: 8, far: STATION_9 + 62.0, side: -20.0, size: 1.2 })
+    spots.push(Spot { model: 9, far: STATION_9 + 74.0, side: 18.5 })
+    for f in [STATION_9 + 28.0, STATION_9 + 108.0] { spots.push(Spot { model: 10, far: f, side: 0.0 }) }
+    // Teeth of rock stand at the way down.
+    for (f, s, k) in [(1171.0f32, 6.0f32, 5.5f32), (1189.0f32, -6.0f32, 6.5f32), (1211.0f32, 5.5f32, 7.0f32), (1235.0f32, -6.5f32, 6.0f32), (1257.0f32, 6.5f32, 6.5f32), (1277.0f32, -6.0f32, 5.0f32), (330.0f32, 6.5f32, 4.5f32), (352.0f32, -6.5f32, 4.0f32), (772.0f32, 8.0f32, 6.0f32), (560.0f32, 7.5f32, 5.0f32), (560.0f32, -7.5f32, 5.5f32), (750.0f32, 7.0f32, 5.5f32), (752.0f32, -8.0f32, 4.5f32)] {
+        spots.push(Spot { model: 11 + (f.to_u32() / 2) % 2, far: f, side: s, edge: true, turn: dice.range(0.0, 6.0), size: k })
+    }
+    Map {
+        seed: 93
+        legs: move legs
+        models: [
+            Model { glow: 0.55, ..arch_model(b2d.hex(0xE8402C)) }
+            Model { lamp_reach: 17.0, ..lantern_5(RED_9) }, Model { lamp_reach: 15.0, ..lantern_5(AMBER_9) }
+            Model { glow: 0.5, ..marker_2(AMBER_9) }
+            Model { near: fence_9(3), end: 160.0, glow: 0.1 }, Model { near: fence_9(8), end: 160.0, glow: 0.1 }
+            Model { near: cabin_9(false), end: 300.0, r: 4.2, high: 4.0, glow: 0.1 }
+            Model { near: cabin_9(true), end: 400.0, glow: 1.0, lamp: AMBER_9, lamp_high: 2.6, lamp_reach: 24.0 }
+            Model { near: radar_9(), end: 300.0, r: 3.0, high: 10.0, glow: 0.12 }
+            Model { near: tower_9(), end: 400.0, r: 2.4, high: 14.0, lamp: RED_9, lamp_high: 9.0, lamp_reach: 34.0 }
+            Model { near: frame_9(), end: 300.0, glow: 0.12 }
+            Model { near: tooth_9(4), end: 400.0, r: 0.75, high: 2.0 }, Model { near: tooth_9(13), end: 400.0, r: 0.75, high: 2.0 }
+            rock_model(FROST_9, b2d.hex(0x30364E))
+            Model { near: later_2(), end: 900.0 }, Model { near: later_2(), end: 900.0 }
+            Model { near: beams_9() }, Model { near: needle_9(), end: 400.0, glow: 0.1 }, Model { near: cups_9(), end: 200.0 }
+            Model { near: veil_9() }
+            Model { near: clouds_2(b2d.hex(0x7C98D8), b2d.hex(0xFFF2DC)) }
+            Model { near: range_2(41, b2d.hex(0x44527C), b2d.hex(0xFFF4E4), 0.2) }
+        ]
+        grows: [Grow { model: 11, share: 0.3, small: 0.8, large: 2.0 }, Grow { model: 12, share: 0.3, small: 0.8, large: 2.2 }, Grow { model: 13, share: 0.4, small: 0.7, large: 1.8 }]
+        spots: move spots
+        rails: [RailSpot { far: 398.0, side: -7.0, long: 26.0, high: 0.7 }, RailSpot { far: 850.0, side: -6.5, long: 40.0, high: 0.8 }, RailSpot { far: 1470.0, side: 7.0, long: 30.0, high: 0.7 }]
+        bumps: 0.4, rough: 0.55
+        snow: b2d.hex(0xD0DCF2), shade: b2d.hex(0x8094C4), rock: b2d.hex(0x30364E), ice: b2d.hex(0x5C86C0), cave: b2d.hex(0x3A4460)
+        top: b2d.hex(0x1A62B8), low: GOLD_9, disc: 0.06, disc_color: b2d.hex(0xFFF0C8)
+        sun: b2d.V3 { x: 0.62, y: 0.17, z: 0.75 }, light: b2d.hex(0x46547C), air: b2d.hex(0x6E7EAC)
+        fog_start: 14.0, fog_end: 150.0, weather: .Storm, song: 4
+    }
+}
+
+fn map_9_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
+    let (posts, boards) = (w.view.kinds[14], w.view.kinds[15])
+    if is_later_2(g, posts) {
+        g.change_mesh(posts, bridge_9(w.c))
+        g.change_mesh(boards, boards_9(w.c))
+    }
+    g.mesh_as(posts, b2d.Place3 {}, b2d.Look { glow: 0.12 })
+    g.mesh_as(boards, b2d.Place3 {}, b2d.Look { on_ground: true, glow: 0.12 })
+    let me = w.run.riders[0]
+    let far = me.far(w.c)
+    let k = open_9(far)
+    // The storm hides the sky and all that is far. Where the clouds open, both go away.
+    g.fog(b2d.Fog { color: STORM_9.mix(GOLD_9, k), start: rk.mix(14.0, 130.0, k), end: rk.mix(150.0, 1700.0, k * k), most: 0.97 })
+    g.sun(b2d.Sun { way: w.map.sun.add(b2d.v3(0.0, 0.34 * k, 0.0)).unit(), color: w.map.light.mix(b2d.hex(0xFFC078), k), sky: w.map.air.mix(b2d.hex(0x6884C4), k), ground: w.map.air.mix(w.map.shade, 0.3), soft: 0.25 })
+    if k < 0.99 {
+        let place = b2d.Place3 { at: w.eye.at, turn: b2d.Turn.angles(w.eye.yaw, 0.0, 0.0), size: 1400.0, tint: b2d.hex(0xFFFFFF).with_alpha(1.0 - k).bits() }
+        g.mesh_as(w.view.kinds[19], place, b2d.Look { cover: if k > 0.0 { .Clear } else { .Solid }, glow: 1.0, both_sides: true })
+    }
+    if k > 0.0 {
+        // The sea of clouds, with peaks. The way goes down into it at its end.
+        let n = w.c.line[(1000.0 / STEP).to_u64()]
+        let base = b2d.v3(n.at.x, w.c.line[(1146.0 / STEP).to_u64()].at.y - 6.0, n.at.z)
+        g.mesh_as(w.view.kinds[20], b2d.Place3 { at: base, stretch: b2d.v3(2.1, 1.9, 2.1) }, b2d.Look { glow: 0.15 })
+        for (x, z, size, high) in [(-420.0f32, 420.0f32, 130.0f32, 190.0f32), (360.0f32, 520.0f32, 120.0f32, 150.0f32), (-640.0f32, 60.0f32, 170.0f32, 220.0f32), (620.0f32, 160.0f32, 160.0f32, 240.0f32), (-120.0f32, 900.0f32, 190.0f32, 230.0f32), (560.0f32, 960.0f32, 180.0f32, 260.0f32), (-700.0f32, 820.0f32, 210.0f32, 250.0f32)] {
+            g.mesh(w.view.kinds[21], b2d.Place3 { at: base.plus(left_of(n.yaw), x).plus(way(n.yaw), z).add(b2d.v3(0.0, -24.0, 0.0)), turn: b2d.Turn.angles(size, 0.0, 0.0), stretch: b2d.v3(size, high, size) })
+        }
+    }
+    // The turning light of the station.
+    let (at, _) = w.c.spot(STATION_9 + 74.0, 18.5)
+    let eye = at.add(b2d.v3(0.0, 17.2, 0.0))
+    let shine: Vec<b2d.Spot3> = []
+    let near = eye.far(w.eye.at)
+    if near < 230.0 {
+        g.mesh_as(w.view.kinds[16], b2d.Place3 { at: eye, turn: b2d.Turn.angles(time * 1.5, 0.10, 0.0) }, b2d.Look { cover: .Add, glow: 1.0, both_sides: true })
+        // It is brightest when it looks at you.
+        let to = w.eye.at.sub(eye)
+        let hit = std.f32.abs(std.f32.cos(time * 1.5 - std.f32.atan2(to.x, to.z)))
+        shine.push(b2d.Spot3 { at: eye, size: 6.0 + 16.0 * std.f32.pow(hit, 10.0), tint: b2d.hex(0x000000).mix(RED_9, 0.8).bits() })
+    }
+    // Masts that swing in the wind.
+    for (f, s) in [(STATION_9 + 12.0, 16.0f32), (STATION_9 + 52.0, -16.0f32), (STATION_9 + 98.0, 17.0f32), (STATION_9 + 132.0, -15.5f32), (1348.0f32, 13.0f32), (1360.0f32, -11.5f32), (1376.0f32, 13.2f32), (1392.0f32, -11.5f32), (1408.0f32, 13.2f32), (88.0f32, 13.0f32)] {
+        let (p, yaw) = w.c.spot(f, s)
+        if p.far(w.eye.at) > 170.0 { continue }
+        let turn = b2d.Turn.angles(yaw, 0.07 * std.f32.sin(time * 2.3 + f), 0.10 + 0.08 * std.f32.sin(time * 1.7 + f * 2.0))
+        let top = p.add(turn.apply(b2d.v3(0.0, 14.1, 0.0)))
+        g.mesh(w.view.kinds[17], b2d.Place3 { at: p, turn })
+        g.mesh(w.view.kinds[18], b2d.Place3 { at: top, turn: b2d.Turn.angles(time * 9.0 + f, 0.0, 0.0) })
+        shine.push(b2d.Spot3 { at: top.add(b2d.v3(0.0, 0.5, 0.0)), size: 2.6, tint: b2d.hex(0x000000).mix(RED_9, if std.f32.fract(time * 0.8 + f * 0.13) < 0.5 { 0.85 } else { 0.15 }).bits() })
+    }
+    // Each lamp makes the snow in the air shine.
+    for l in w.view.lights {
+        let d = l.at.far(w.eye.at)
+        if d < 150.0 && d > 3.0 { shine.push(b2d.Spot3 { at: l.at, size: 3.0 + 0.022 * d, tint: b2d.hex(0x000000).mix(l.color, 0.6 * rk.clamp((150.0 - d) / 50.0, 0.0, 1.0)).bits() }) }
+    }
+    let puff = w.view.puff.anchored(0.5, 0.5)
+    g.sprites(b2d.Look { image: .Some(puff), cover: .Add, glow: 1.0 }, .Camera, shine)
+    // Clouds of snow fly over the ridge.
+    if k > 0.9 { return }
+    let gusts: Vec<b2d.Spot3> = []
+    for i in 0..9u32 {
+        let q = i.to_f32()
+        let t = std.f32.fract(time * (0.34 + 0.05 * std.f32.sin(q)) + q * 0.37)
+        let p = w.eye.at.plus(way(w.eye.yaw), 16.0 + 5.0 * q).plus(left_of(w.eye.yaw), 34.0 - 68.0 * t).add(b2d.v3(0.0, -3.0 + 2.2 * std.f32.sin(q * 2.3), 0.0))
+        gusts.push(b2d.Spot3 { at: p, size: 9.0 + 0.9 * q, angle: q + t, tint: STORM_9.mix(FROST_9, 0.35).with_alpha(0.34 * (1.0 - k) * rk.min(1.0, 5.0 * t * (1.0 - t))).bits() })
+    }
+    // Large flakes near the eye, almost flat over the way.
+    for i in 0..70u32 {
+        let q = i.to_f32()
+        let t = std.f32.fract(time * (1.1 + 0.5 * std.f32.fract(q * 0.377)) + q * 0.618)
+        let deep = 5.0 + 17.0 * std.f32.fract(q * 0.271)
+        let p = w.eye.at.plus(way(w.eye.yaw), deep - 6.0 * t).plus(left_of(w.eye.yaw), deep * (1.1 - 2.2 * t)).add(b2d.v3(0.0, deep * (std.f32.fract(q * 0.733) - 0.42) - 1.5 * t, 0.0))
+        gusts.push(b2d.Spot3 { at: p, size: 0.16 + 0.22 * std.f32.fract(q * 0.191), tint: FROST_9.with_alpha(0.8 * (1.0 - k)).bits() })
+    }
+    g.sprites(b2d.Look { image: .Some(puff), cover: .Clear, glow: 1.0 }, .Camera, gusts)
+}
