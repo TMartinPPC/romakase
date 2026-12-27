@@ -1,7 +1,405 @@
 /// The Split: the glacier with the deep cracks.
 namespace game
 
-const CARD_2: Card = Card { name: "THE SPLIT", place: "The glacier with the deep cracks", top: b2d.hex(0x3D7CC9), low: b2d.hex(0xCFE3F5), snow: b2d.hex(0xF2F6FF), shade: b2d.hex(0xC2D2EE) }
+const CARD_2: Card = Card { name: "THE SPLIT", place: "The glacier with the deep cracks", top: b2d.hex(0x0E58B8), low: b2d.hex(0xA8E4F8), snow: b2d.hex(0xF6FBFF), shade: b2d.hex(0x3CB4E4) }
 
-fn map_2() -> Map { map_0() }
-fn map_2_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {}
+const DEEP_2: b2d.Color = b2d.hex(0x0B4C94)
+const BLUE_2: b2d.Color = b2d.hex(0x2FA9E0)
+const PALE_2: b2d.Color = b2d.hex(0xB4ECFA)
+const WHITE_2: b2d.Color = b2d.hex(0xF8FCFF)
+const TENT_2: b2d.Color = b2d.hex(0xFF7A1E)
+const ROPE_2: b2d.Color = b2d.hex(0xE83A2C)
+
+/// A box of this size at a place, in one colour.
+fn box_2(mut s: b2d.Shape3, w: f32, h: f32, d: f32, at: b2d.V3, turn: b2d.Turn, c: b2d.Color) { s.add(b2d.Shape3.box(w, h, d).painted(c), b2d.Place3 { at, turn }) }
+/// A beam between two points.
+fn beam_2(mut s: b2d.Shape3, a: b2d.V3, b: b2d.V3, thick: f32, c: b2d.Color) {
+    let line = b.sub(a)
+    let up = if std.f32.abs(line.unit().y) > 0.9 { b2d.v3(1.0, 0.0, 0.0) } else { b2d.v3(0.0, 1.0, 0.0) }
+    s.add(b2d.Shape3.box(thick, thick, line.len()).painted(c), b2d.Place3 { at: a.mix(b, 0.5), turn: b2d.Turn.facing(line, up) })
+}
+/// A flat side that looks away from `middle`. The first two points get the colour `low`, and the others `high`.
+fn pane_2(mut s: b2d.Shape3, middle: b2d.V3, a: b2d.V3, b: b2d.V3, c: b2d.V3, d: b2d.V3, low: b2d.Color, high: b2d.Color) {
+    let n = c.sub(a).cross(d.sub(b))
+    let k = s.points.len()
+    if n.dot(a.mix(c, 0.5).sub(middle)) >= 0.0 { s.quad(a, b, c, d, low.bits()); s.points[k + 2].color = high.bits(); s.points[k + 3].color = high.bits() } else { s.quad(b, a, d, c, low.bits()); s.points[k + 2].color = high.bits(); s.points[k + 3].color = high.bits() }
+}
+/// A tower of ice with broken sides: deep blue at its foot, and snow on its top.
+fn tower_2(seed: u64, high: f32, r: f32, lean: f32) -> b2d.Shape3 {
+    let dice = b2d.Random.new(seed)
+    let s = b2d.Shape3 {}
+    let n: u64 = 6
+    let rows = [(-0.10f32, 1.2f32, DEEP_2.mix(BLUE_2, 0.6)), (0.34f32, 1.0f32, BLUE_2.mix(b2d.hex(0x30E0F0), 0.5)), (0.7f32, 0.9f32, PALE_2), (1.0f32, 0.62f32, WHITE_2)]
+    let spots: Vec<b2d.V3> = []
+    for j in 0..rows.len() {
+        let (y, wide, _) = rows[j]
+        let off = b2d.v3(lean * y * high, 0.0, dice.range(-0.12, 0.12) * r)
+        for i in 0..n {
+            let a = (i.to_f32() + dice.range(-0.28, 0.28)) / n.to_f32() * 2.0 * PI
+            let p = way(a).mul(r * wide * dice.range(0.72, 1.15)).add(off)
+            spots.push(b2d.v3(p.x, y * high + (if j == rows.len() - 1 { dice.range(-0.13, 0.13) * high } else { 0.0 }), p.z))
+        }
+    }
+    for j in 0..rows.len() - 1 {
+        let mid = b2d.v3(lean * (rows[j].0 + rows[j + 1].0) * 0.5 * high, (rows[j].0 + rows[j + 1].0) * 0.5 * high, 0.0)
+        for i in 0..n {
+            let (p, q) = (j * n + i, j * n + (i + 1) % n)
+            let tone = dice.range(0.0, 0.3)
+            pane_2(mut s, mid, spots[p], spots[q], spots[q + n], spots[p + n], rows[j].2.mix(WHITE_2, tone), rows[j + 1].2.mix(WHITE_2, tone))
+        }
+    }
+    let k = (rows.len() - 1) * n
+    let top = b2d.v3(lean * high, high * 1.03, 0.0)
+    for i in 0..n { s.triangle(spots[k + i], spots[k + (i + 1) % n], top, WHITE_2.bits()) }
+    s
+}
+/// A thick arm of ice along a way of points, each with its radius. It has snow on its top.
+fn arm_2(path: Vec<(b2d.V3, f32)>, seed: u64, wild: f32) -> b2d.Shape3 {
+    let dice = b2d.Random.new(seed)
+    let s = b2d.Shape3 {}
+    let n: u64 = 7
+    let spots: Vec<b2d.V3> = []
+    for i in 0..path.len() {
+        let (p, r) = path[i]
+        let line = path[std.num.min(i + 1, path.len() - 1)].0.sub(path[if i > 0 { i - 1 } else { 0 }].0).unit()
+        let u = b2d.v3(0.0, 0.0, 1.0)
+        let v = line.cross(u).unit()
+        for j in 0..n {
+            let (sin, cos) = std.f32.sin_cos(j.to_f32() / n.to_f32() * 2.0 * PI)
+            spots.push(p.plus(u, sin * r * dice.range(1.0 - wild, 1.0 + wild)).plus(v, cos * r * dice.range(1.0 - wild, 1.0 + wild)))
+        }
+    }
+    for i in 0..path.len() - 1 {
+        let mid = path[i].0.mix(path[i + 1].0, 0.5)
+        for j in 0..n {
+            let (a, b, c, d) = (spots[i * n + j], spots[i * n + (j + 1) % n], spots[(i + 1) * n + (j + 1) % n], spots[(i + 1) * n + j])
+            let out = a.mix(c, 0.5).sub(mid).unit()
+            let tone = if out.y > 0.35 { WHITE_2 } else { DEEP_2.mix(BLUE_2, 0.55 + 0.4 * dice.range(0.0, 1.0)).mix(PALE_2, rk.clamp(0.25 + out.y * 0.5 + mid.y * 0.012, 0.0, 0.75)) }
+            pane_2(mut s, mid, a, b, c, d, tone, tone)
+        }
+    }
+    s
+}
+/// The large arch of ice over the way, with icicles.
+fn gate_2(wide: f32, high: f32, thick: f32, seed: u64) -> b2d.Shape3 {
+    let path: Vec<(b2d.V3, f32)> = []
+    let n: u32 = 13
+    for i in 0..n + 1 {
+        let k = i.to_f32() / n.to_f32()
+        let (sin, cos) = std.f32.sin_cos(k * (PI + 0.3) - 0.15)
+        path.push((b2d.v3(cos * wide * (1.0 + 0.08 * std.f32.sin(k * 11.0)), sin * high, 1.6 * std.f32.sin(k * 7.0)), thick * (0.72 + 1.15 * std.f32.pow(std.f32.abs(cos), 3.0))))
+    }
+    let s = arm_2(path, seed, 0.2)
+    let dice = b2d.Random.new(seed + 9)
+    for i in 0..15u32 {
+        let k = 0.24 + 0.52 * i.to_f32() / 14.0
+        let (sin, cos) = std.f32.sin_cos(k * PI)
+        let long = dice.range(1.6, 5.0)
+        s.add(flat(b2d.Shape3.cylinder(0.0, 0.42, long, 5).painted(PALE_2)), b2d.Place3 { at: b2d.v3(cos * wide * 0.98, sin * high - thick * 0.62 - long * 0.5, dice.range(-1.4, 1.4)) })
+    }
+    s
+}
+/// Broken blocks of ice, as large as a car.
+fn blocks_2(seed: u64) -> b2d.Shape3 {
+    let dice = b2d.Random.new(seed)
+    let s = b2d.Shape3 {}
+    for i in 0..4u32 {
+        let q = i.to_f32()
+        let size = dice.range(0.7, 1.7) * (if i == 0 { 1.25 } else { 0.8 })
+        let first = s.points.len()
+        s.add(b2d.Shape3.box(size * 1.2, size, size).painted(BLUE_2.mix(PALE_2, dice.range(0.15, 0.7))), b2d.Place3 { at: way(q * 1.7).mul(if i == 0 { 0.0 } else { 1.35 }).add(b2d.v3(0.0, size * 0.3, 0.0)), turn: b2d.Turn.angles(dice.range(0.0, 3.0), dice.range(-0.5, 0.5), dice.range(-0.5, 0.5)) })
+        for k in first..s.points.len() { if s.points[k].ny > 0.7 { s.points[k].color = WHITE_2.bits() } }
+    }
+    s
+}
+/// A long flag on a bamboo pole. It shows the edge of the way.
+fn marker_2(c: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    beam_2(mut s, b2d.v3(0.0, -0.4, 0.0), b2d.v3(0.1, 3.3, 0.0), 0.08, b2d.hex(0x5A3A22))
+    for way in [1.0f32, -1.0] {
+        let (a, b, d) = (b2d.v3(0.1, 3.25, 0.01 * way), b2d.v3(0.08, 2.3, 0.01 * way), b2d.v3(1.65, 2.62, 0.25))
+        if way > 0.0 { s.triangle(a, b, d, c.bits()) } else { s.triangle(a, d, b, c.mix(INKY, 0.12).bits()) }
+    }
+    Model { near: s, end: 330.0, shade: 0.7, shade_long: 1.6, glow: 0.25 }
+}
+/// A tent as a half ball with dark poles over it, and an open door at its front.
+fn dome_2(c: b2d.Color, flatness: f32) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let n: u32 = 8
+    let rings = [(1.0f32, 0.0f32), (0.88f32, 0.52f32), (0.52f32, 0.9f32), (0.0f32, 1.04f32)]
+    for j in 0..3u64 { for i in 0..n {
+        let (a, b) = (i.to_f32() / n.to_f32() * 2.0 * PI, (i + 1).to_f32() / n.to_f32() * 2.0 * PI)
+        let (r0, y0) = rings[j]
+        let (r1, y1) = rings[j + 1]
+        let tone = if j == 0 && i == 0 { b2d.hex(0x3A1C10) } else if i % 2 == 0 { c } else { c.mix(b2d.hex(0xFFE0A0), 0.35) }
+        let sink = 1.0 - flatness * (0.5 + 0.5 * std.f32.sin(a * 1.3))
+        pane_2(mut s, b2d.v3(0.0, 0.3, 0.0), way(a).mul(2.6 * r0).add(b2d.v3(0.0, y0 * 2.3 * sink - 0.1, 0.0)), way(b).mul(2.6 * r0).add(b2d.v3(0.0, y0 * 2.3 * sink - 0.1, 0.0)), way(b).mul(2.6 * r1).add(b2d.v3(0.0, y1 * 2.3 * sink, 0.0)), way(a).mul(2.6 * r1).add(b2d.v3(0.0, y1 * 2.3 * sink, 0.0)), tone, tone)
+    } }
+    for i in 0..4u32 { let a = (i.to_f32() + 0.5) * PI * 0.5; beam_2(mut s, way(a).mul(2.4).add(b2d.v3(0.0, 1.2 * (1.0 - flatness), 0.0)), way(a).mul(5.0).add(b2d.v3(0.0, -0.2, 0.0)), 0.05, ROPE_2) }
+    s
+}
+/// Boxes, barrels and a pair of skis of the camp.
+fn store_2() -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    box_2(mut s, 1.5, 1.0, 1.1, b2d.v3(0.0, 0.4, 0.0), b2d.Turn.angles(0.2, 0.0, 0.05), b2d.hex(0xE8B93A))
+    box_2(mut s, 1.0, 0.8, 0.9, b2d.v3(0.2, 1.3, 0.1), b2d.Turn.angles(0.7, 0.0, 0.0), b2d.hex(0x2C6E8C))
+    box_2(mut s, 1.3, 0.8, 0.9, b2d.v3(1.7, 0.2, 0.6), b2d.Turn.angles(-0.5, 0.3, 0.3), b2d.hex(0xD8482C))
+    for (x, z, c) in [(-1.5f32, 0.4f32, b2d.hex(0xD8482C)), (-1.4f32, -0.8f32, b2d.hex(0x2C6E8C))] { s.add(b2d.Shape3.cylinder(0.42, 0.42, 1.2, 8).painted(c), b2d.Place3 { at: b2d.v3(x, 0.45, z) }) }
+    s.add(b2d.Shape3.cylinder(0.42, 0.42, 1.2, 8).painted(b2d.hex(0xE8B93A)), b2d.Place3 { at: b2d.v3(-2.7, 0.3, 0.3), turn: b2d.Turn.angles(0.4, 0.0, 1.57) })
+    s
+}
+/// A tracked machine for snow, in orange, with a dark cabin and a blade.
+fn cat_2() -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let none = b2d.Turn {}
+    for way in [1.0f32, -1.0] {
+        box_2(mut s, 0.9, 1.0, 5.4, b2d.v3(way * 1.6, 0.5, 0.0), none, b2d.hex(0x20242E))
+        for i in 0..4u32 { s.add(b2d.Shape3.cylinder(0.36, 0.36, 0.96, 8).painted(b2d.hex(0x8A93A2)), b2d.Place3 { at: b2d.v3(way * 1.62, 0.5, -1.9 + 1.27 * i.to_f32()), turn: b2d.Turn.angles(0.0, 0.0, 1.57) }) }
+    }
+    box_2(mut s, 2.6, 1.0, 4.6, b2d.v3(0.0, 1.3, 0.0), none, TENT_2)
+    box_2(mut s, 2.4, 1.5, 2.0, b2d.v3(0.0, 2.5, 0.9), none, TENT_2)
+    box_2(mut s, 2.44, 0.8, 1.7, b2d.v3(0.0, 2.7, 1.0), none, b2d.hex(0x16202E))
+    box_2(mut s, 2.1, 0.8, 0.1, b2d.v3(0.0, 2.7, 1.9), none, b2d.hex(0x3A5870))
+    box_2(mut s, 4.2, 1.1, 0.2, b2d.v3(0.0, 0.8, 3.4), b2d.Turn.angles(0.0, -0.2, 0.0), b2d.hex(0xE8B93A))
+    for way in [1.0f32, -1.0] { box_2(mut s, 0.3, 0.3, 0.2, b2d.v3(way * 0.8, 3.4, 1.8), none, WHITE_2) }
+    s
+}
+/// A mast of thin steel, `high` metres long.
+fn mast_2(high: f32, a: b2d.Color, b: b2d.Color) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let n = (high / 2.0).to_u32()
+    for i in 0..n {
+        let (y, z) = (i.to_f32() * 2.0, (i + 1).to_f32() * 2.0)
+        let c = if i % 2 == 0 { a } else { b }
+        for k in 0..3u32 {
+            let (p, q) = (way(k.to_f32() * 2.094).mul(0.42), way((k + 1).to_f32() * 2.094).mul(0.42))
+            beam_2(mut s, p.add(b2d.v3(0.0, y, 0.0)), p.add(b2d.v3(0.0, z, 0.0)), 0.1, c)
+            beam_2(mut s, p.add(b2d.v3(0.0, y, 0.0)), q.add(b2d.v3(0.0, z, 0.0)), 0.06, c)
+        }
+    }
+    s
+}
+/// A line of small flags between two poles, 16 metres wide. It hangs over the way.
+fn line_2() -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let last = b2d.v3(-15.0, 7.0, 0.0)
+    for way in [1.0f32, -1.0] { beam_2(mut s, b2d.v3(way * 15.2, -1.5, 0.0), b2d.v3(way * 15.0, 7.2, 0.0), 0.2, b2d.hex(0x5A3A22)) }
+    for i in 1..25u32 {
+        let k = i.to_f32() / 24.0
+        let p = b2d.v3(-15.0 + 30.0 * k, 7.0 - 5.6 * k * (1.0 - k), 0.0)
+        beam_2(mut s, last, p, 0.05, b2d.hex(0x2A2230))
+        let c = [TENT_2, WHITE_2, ROPE_2, b2d.hex(0xFFD24A), b2d.hex(0x1C6CC8)][(i % 5).to_u64()]
+        s.triangle(last, b2d.v3(last.x * 0.5 + p.x * 0.5, last.y - 0.95, 0.12), p, c.bits())
+        s.triangle(p, b2d.v3(last.x * 0.5 + p.x * 0.5, last.y - 0.95, 0.12), last, c.bits())
+        last = p
+    }
+    s
+}
+/// A far peak: a cone with broken sides and snow on it. Its size is 1.
+fn peak_2(seed: u64, stone: b2d.Color, snow: b2d.Color, line: f32) -> b2d.Shape3 {
+    let dice = b2d.Random.new(seed)
+    let s = b2d.Shape3 {}
+    let n: u64 = 11
+    let rows = [(0.0f32, 1.0f32), (0.3f32, 0.66f32), (0.62f32, 0.33f32), (0.85f32, 0.12f32)]
+    let spots: Vec<b2d.V3> = []
+    for (y, r) in rows { for i in 0..n {
+        let ridge = if i % 2 == 0 { 1.18f32 } else { 0.78f32 }
+        spots.push(way((i.to_f32() + dice.range(-0.2, 0.2)) / n.to_f32() * 2.0 * PI).mul(r * ridge * dice.range(0.85, 1.15)).add(b2d.v3(0.0, y * dice.range(0.93, 1.07), 0.0)))
+    } }
+    for j in 0..3u64 { for i in 0..n {
+        let (p, q) = (j * n + i, j * n + (i + 1) % n)
+        pane_2(mut s, b2d.v3(0.0, spots[p].y - 0.3, 0.0), spots[p], spots[q], spots[q + n], spots[p + n], stone.mix(snow, rk.clamp((rows[j].0 + dice.range(-0.1, 0.1) - line) * 5.0, 0.0, 1.0)), stone.mix(snow, rk.clamp((rows[j + 1].0 + dice.range(-0.1, 0.1) - line) * 5.0, 0.0, 1.0)))
+    } }
+    for i in 0..n { s.triangle(spots[3 * n + i], spots[3 * n + (i + 1) % n], b2d.v3(0.02, 1.0, 0.0), snow.bits()) }
+    s
+}
+/// A sea of clouds around (0, 0, 0). It is 900 metres wide, and round at its edge.
+fn clouds_2(low: b2d.Color, high: b2d.Color) -> b2d.Shape3 {
+    let s = b2d.Shape3.plane(900.0, 900.0, 26)
+    for i in 0..s.points.len() {
+        let p = s.points[i]
+        let k = 0.6 * b2d.noise(p.x * 0.013 + 50.0, p.z * 0.013 + 50.0, 6) + 0.4 * b2d.noise(p.x * 0.031 + 50.0, p.z * 0.031 + 90.0, 7)
+        let r = std.f32.hypot(p.x, p.z)
+        s.points[i].y = (k - 0.4) * 46.0 - rk.max(0.0, r - 380.0) * 0.6
+        s.points[i].color = low.mix(high, rk.clamp((k - 0.25) * 2.0, 0.0, 1.0)).bits()
+    }
+    s.smooth()
+    s
+}
+/// A mesh that the game fills when the mountain is ready. It is very small until then.
+fn later_2() -> b2d.Shape3 { b2d.Shape3.box(0.001, 0.001, 0.001) }
+fn is_later_2(g: b2d.Game, m: b2d.Mesh) -> bool { g.mesh_box(m).half.x < 0.01 }
+
+/// A crack that lies on the snow as a mark. It goes from `a` to `b` in a line that is not straight.
+fn crack_2(mut s: b2d.Shape3, c: Course, a: b2d.V3, b: b2d.V3, wide: f32, seed: u64, deep: b2d.Color, edge: b2d.Color) {
+    let dice = b2d.Random.new(seed)
+    let line = b.sub(a)
+    let l = b2d.v3(line.z, 0.0, -line.x).unit()
+    let n = std.num.max((line.len() / 2.6).to_u32(), 3)
+    let last: [b2d.V3; 4] = [b2d.V3 {}; 4]
+    for i in 0..n + 1 {
+        let k = i.to_f32() / n.to_f32()
+        let half = wide * 0.5 * std.f32.sqrt(rk.max(4.0 * k * (1.0 - k), 0.0)) * dice.range(0.6, 1.3)
+        let p = a.mix(b, k).plus(l, dice.range(-0.5, 0.5) * rk.min(2.2, line.len() * 0.1))
+        let now = [p.plus(l, half * 1.35 + 0.03), p.plus(l, half * 0.6), p.plus(l, -half * 0.6), p.plus(l, -half * 1.35 - 0.03)]
+        for q in 0..4u64 { now[q].y = c.ground.height(now[q].x, now[q].z) + 0.04 }
+        if i > 0 {
+            for q in 0..3u64 {
+                let tone = if q == 1 { deep } else { edge }
+                let first = s.points.len()
+                s.quad(last[q + 1], now[q + 1], now[q], last[q], tone.bits())
+                if q == 0 { s.points[first].color = deep.bits(); s.points[first + 1].color = deep.bits() }
+                if q == 2 { s.points[first + 2].color = deep.bits(); s.points[first + 3].color = deep.bits() }
+            }
+        }
+        last = now
+    }
+}
+
+/// Where the holes of the glacier are, in metres of the way.
+fn legs_2() -> Vec<Leg> {
+    let canyon = Side { bank: 11.0, rise: 2.4 }
+    let abyss = Side { bank: -38.0, rise: -0.12 }
+    let edge = Side { bank: -34.0, rise: -0.5 }
+    [
+        Leg { long: 78.0, drop: 0.24, wide: 17.0, left: OPEN, right: OPEN, trees: 0.8 }
+        Leg { long: 84.0, turn: 8.0, drop: 0.34, wide: 15.0, left: HILL, right: OPEN, trees: 1.0, ramp: 2.2, gap: 9.0 }
+        Leg { long: 108.0, turn: -26.0, drop: 0.28, wide: 15.0, trees: 1.6, cover: .Ice }
+        Leg { long: 90.0, drop: 0.32, wide: 13.0, trees: 1.4, ramp: 2.4, gap: 12.0 }
+        Leg { long: 42.0, drop: 0.3, wide: 12.0, left: WALL, right: WALL, trees: 0.6 }
+        // Into the canyon.
+        Leg { long: 126.0, turn: 52.0, drop: 0.30, wide: 7.5, left: canyon, right: canyon, trees: 0.0, cover: .Ice }
+        Leg { long: 120.0, turn: -56.0, drop: 0.26, wide: 6.5, left: canyon, right: canyon, trees: 0.0, cover: .Ice }
+        Leg { long: 60.0, turn: 12.0, drop: 0.32, wide: 10.0, left: WALL, right: WALL, trees: 0.5 }
+        // The thin bridge of snow over the split.
+        Leg { long: 93.0, drop: 0.24, wide: 4.8, left: abyss, right: abyss, trees: 0.0 }
+        // The camp.
+        Leg { long: 150.0, turn: 34.0, drop: 0.21, wide: 19.0, left: HILL, right: OPEN, trees: 0.7 }
+        Leg { long: 84.0, drop: 0.32, wide: 14.0, trees: 1.0, ramp: 2.6, gap: 13.0 }
+        // Under the large arch.
+        Leg { long: 126.0, turn: -30.0, drop: 0.3, wide: 13.0, left: HILL, right: HILL, trees: 1.4, cover: .Ice }
+        // The high edge.
+        Leg { long: 180.0, turn: -44.0, drop: 0.27, wide: 9.0, left: WALL, right: edge, trees: 0.5 }
+        Leg { long: 96.0, turn: 24.0, drop: 0.36, wide: 11.0, left: WALL, right: edge, trees: 0.4, ramp: 2.2, gap: 10.0 }
+        Leg { long: 45.0, drop: 0.3, wide: 15.0, left: HILL, right: HILL, trees: 0.6 }
+        Leg { long: 120.0, turn: 26.0, drop: 0.28, wide: 14.0, trees: 1.6, cover: .Ice }
+        Leg { long: 110.0, drop: 0.1, wide: 20.0, left: OPEN, right: OPEN, trees: 0.5 }
+    ]
+}
+
+fn map_2() -> Map {
+    let legs = legs_2()
+    let spots: Vec<Spot> = [Spot { model: 0, far: 30.0, side: 0.0 }, Spot { model: 0, far: 1620.0, side: 0.0 }]
+    let dice = b2d.Random.new(22)
+    let far: f32 = 0.0
+    for i in 0..legs.len() {
+        let l = legs[i]
+        // Flags show both edges.
+        let p: f32 = 0.0
+        let step: f32 = if l.wide < 8.0 { 1000.0 } else { 21.0 }
+        while p < l.long && far + p < 1610.0 {
+            for way in [1.0f32, -1.0] { if step < 100.0 { spots.push(Spot { model: 1, far: far + p + (if way > 0.0 { 0.0 } else { 9.0 }), side: way * (if (if way > 0.0 { l.left } else { l.right }).bank < 0.0 { -0.9 } else { 0.6 }), edge: true, turn: if way > 0.0 { 0.35 } else { 2.6 }, size: 1.0 }) } }
+            p += step
+        }
+        // Towers stand at both ends of each hole, and a light comes from its deep.
+        if l.gap > 0.0 {
+            let lip = far + l.long * 0.5 + 7.0 + l.ramp * 3.0
+            let mid = lip + l.gap * 0.5
+            for way in [1.0f32, -1.0] {
+                spots.push(Spot { model: 2 + (i % 3).to_u32(), far: mid + 2.0, side: way * 17.0, edge: true, turn: dice.range(0.0, 6.0), size: 1.25 })
+                spots.push(Spot { model: 3, far: mid - 9.0, side: way * 13.0, edge: true, turn: dice.range(0.0, 6.0), size: 0.8 })
+                spots.push(Spot { model: 7, far: mid, side: way * 5.0, lift: 27.0 })
+            }
+        }
+        far += l.long
+    }
+    // The first look: tall towers on both sides, like a gate.
+    for (m, f, s, k) in [(2u32, 92.0f32, 13.0f32, 2.1f32), (4u32, 100.0f32, -14.0f32, 1.8f32), (3u32, 128.0f32, 24.0f32, 2.6f32), (2u32, 170.0f32, -18.0f32, 2.3f32), (4u32, 215.0f32, 14.0f32, 1.9f32), (3u32, 245.0f32, -11.0f32, 1.7f32), (2u32, 300.0f32, 12.0f32, 2.2f32), (4u32, 330.0f32, -11.0f32, 1.9f32)] {
+        spots.push(Spot { model: m, far: f, side: s, edge: true, turn: dice.range(0.0, 6.0), size: k })
+    }
+    // Bridges of snow over the canyon.
+    for (f, k) in [(446.0f32, 1.0f32), (512.0f32, 1.25f32), (562.0f32, 0.9f32), (617.0f32, 1.1f32)] { spots.push(Spot { model: 8, far: f, side: 0.0, size: k, turn: dice.range(-0.3, 0.3) }) }
+    // The fallen camp.
+    for (m, f, s, t, k) in [(9u32, 818.0f32, 14.5f32, 2.6f32, 1.25f32), (9u32, 830.0f32, -14.5f32, 3.7f32, 1.4f32), (10u32, 846.0f32, 17.0f32, 2.2f32, 1.2f32), (9u32, 862.0f32, -17.5f32, 3.4f32, 1.1f32), (10u32, 880.0f32, 14.5f32, 2.9f32, 1.4f32), (9u32, 893.0f32, -15.5f32, 3.4f32, 1.3f32), (11u32, 826.0f32, 19.0f32, 0.4f32, 1.1f32), (11u32, 841.0f32, -12.5f32, 1.4f32, 1.0f32), (11u32, 868.0f32, 13.0f32, 2.4f32, 1.1f32), (11u32, 878.0f32, -13.5f32, 0.4f32, 1.2f32)] {
+        spots.push(Spot { model: m, far: f, side: s, turn: t, size: k })
+    }
+    for f in [804.0f32, 890.0] { spots.push(Spot { model: 13, far: f, side: 0.0 }) }
+    spots.push(Spot { model: 14, far: 1027.0, side: 0.0 })
+    Map {
+        seed: 23
+        legs: move legs
+        models: [
+            Model { glow: 0.45, ..arch_model(TENT_2) }, marker_2(ROPE_2)
+            Model { glow: 0.22, near: tower_2(5, 9.0, 3.2, 0.1), end: 900.0, r: 3.1, high: 8.0, shade: 7.0, shade_long: 7.0 }
+            Model { glow: 0.22, near: tower_2(11, 7.0, 3.6, -0.16), end: 900.0, r: 3.4, high: 6.0, shade: 7.5, shade_long: 6.0 }
+            Model { glow: 0.22, near: tower_2(17, 12.0, 2.9, 0.22), end: 900.0, r: 2.8, high: 11.0, shade: 6.0, shade_long: 9.0 }
+            Model { near: blocks_2(4), end: 300.0, r: 1.3, high: 1.3, shade: 3.6, shade_long: 1.6 }
+            Model { near: blocks_2(9), end: 300.0, r: 1.3, high: 1.3, shade: 3.6, shade_long: 1.6 }
+            Model { near: later_2(), end: 1.0, lamp: b2d.hex(0x20D0FF), lamp_reach: 24.0 }
+            Model { glow: 0.22, near: gate_2(17.0, 15.0, 2.6, 31), end: 500.0 }
+            Model { near: dome_2(TENT_2, 0.0), end: 400.0, r: 2.5, high: 2.2, shade: 6.0, shade_long: 3.0, both_sides: true }
+            Model { near: dome_2(b2d.hex(0xF0501E), 0.62), end: 400.0, r: 2.3, high: 1.2, shade: 6.0, shade_long: 2.0, both_sides: true }
+            Model { near: store_2(), end: 260.0, r: 1.7, high: 1.4, shade: 4.0, shade_long: 1.8 }
+            Model { near: cat_2(), end: 400.0, r: 2.4, high: 3.2, shade: 5.5, shade_long: 4.0 }
+            Model { near: line_2(), end: 360.0 }
+            Model { glow: 0.22, near: gate_2(27.0, 31.0, 5.4, 77), end: 1500.0 }
+            Model { near: later_2(), end: 1500.0 }
+            Model { near: peak_2(3, b2d.hex(0x3A78B4), WHITE_2, 0.25), end: 3000.0 }
+            Model { near: mast_2(18.0, ROPE_2, WHITE_2), end: 500.0 }
+            Model { near: clouds_2(PALE_2, WHITE_2), end: 3000.0 }
+        ]
+        grows: [Grow { model: 2, share: 0.15, small: 0.35, large: 0.68 }, Grow { model: 3, share: 0.2, small: 0.3, large: 0.62 }, Grow { model: 4, share: 0.15, small: 0.35, large: 0.72 }, Grow { model: 5, share: 0.25, small: 0.6, large: 1.5 }, Grow { model: 6, share: 0.25, small: 0.6, large: 1.5 }]
+        spots: move spots
+        rails: [RailSpot { far: 736.0, side: 3.6, long: 36.0, high: 0.8 }, RailSpot { far: 1160.0, side: -7.0, long: 34.0, high: 0.8 }, RailSpot { far: 1215.0, side: -7.0, long: 34.0, high: 0.8 }]
+        bumps: 0.6, rough: 0.9
+        snow: b2d.hex(0xF6FBFF), shade: b2d.hex(0x9AD4F2), rock: b2d.hex(0x1F86C8), ice: b2d.hex(0x3EC0EC), cave: b2d.hex(0x2C8CC8)
+        top: b2d.hex(0x0B4EAE), low: b2d.hex(0xB4E4F8), disc: 0.035, disc_color: b2d.hex(0xFFFFFF)
+        sun: b2d.V3 { x: 0.5, y: 0.55, z: 0.5 }, light: b2d.hex(0xCCB48C), air: b2d.hex(0x4E76AC)
+        fog_start: 110.0, fog_end: 900.0, song: 2
+    }
+}
+
+fn map_2_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
+    let marks = w.view.kinds[15]
+    if is_later_2(g, marks) {
+        let s = b2d.Shape3 {}
+        let dice = b2d.Random.new(8)
+        // The holes go on as cracks to both sides.
+        for k in 1..w.c.line.len() {
+            let n = w.c.line[k]
+            if !n.hole || w.c.line[k - 1].hole { continue }
+            for way in [1.0f32, -1.0] {
+                let a = w.c.spot(k.to_f32() * STEP + 5.0, way * (n.wide + 13.0)).0
+                let b = w.c.spot(k.to_f32() * STEP + dice.range(-14.0, 26.0), way * (n.wide + 74.0)).0
+                crack_2(mut s, w.c, a, b, 9.0, k, b2d.hex(0x06356E), BLUE_2)
+            }
+        }
+        // Thin cracks on the way and beside it.
+        for i in 0..110u32 {
+            let far = 40.0 + 13.6 * i.to_f32()
+            let node = w.c.line[(far / STEP).to_u64()]
+            if node.hole || w.c.line[(far / STEP).to_u64() + 1].hole || w.c.line[(far / STEP).to_u64() - 1].hole { continue }
+            let side = dice.range(-1.0, 1.0) * (node.wide + (if node.left.bank > 5.0 || node.right.bank < 0.0 { -2.0 } else { 12.0 }))
+            let (a, b) = (w.c.spot(far, side).0, w.c.spot(far + dice.range(-7.0, 7.0), side + dice.range(6.0, if node.wide < 10.0 { 9.0 } else { 22.0 }) * (if side > 0.0 { -1.0 } else { 1.0 })).0)
+            crack_2(mut s, w.c, a, b, dice.range(0.12, 0.34), i.to_u64() + 500, b2d.hex(0x2A90CC), b2d.hex(0xA8E0F6))
+        }
+        g.change_mesh(marks, s)
+    }
+    g.mesh_as(marks, b2d.Place3 {}, b2d.Look { on_ground: true, glow: 0.35 })
+    // The mast of the camp lies over the edge of the way.
+    let (at, yaw) = w.c.spot(870.0, 21.0)
+    g.mesh(w.view.kinds[17], b2d.Place3 { at: at.add(b2d.v3(0.0, 0.8, 0.0)), turn: b2d.Turn.angles(yaw - 0.9, 1.42, 0.0) })
+    // A machine of the camp hangs in a crack.
+    let (at, yaw) = w.c.spot(852.0, -21.0)
+    g.mesh(w.view.kinds[12], b2d.Place3 { at: at.add(b2d.v3(0.0, -0.5, 0.0)), turn: b2d.Turn.angles(yaw + 2.2, 0.55, 0.25), size: 1.3 })
+    // A sea of clouds lies below the high edge, and peaks come out of it.
+    let n = w.c.line[430]
+    if w.eye.at.far(n.at) > 900.0 { return }
+    let sea = w.view.kinds[18]
+    let base = n.at.plus(left_of(n.yaw), -560.0).plus(way(n.yaw), 260.0)
+    base.y = n.at.y - 78.0
+    g.mesh_as(sea, b2d.Place3 { at: base, turn: b2d.Turn.angles(n.yaw, 0.0, 0.0) }, b2d.Look { glow: 0.45 })
+    for (x, z, size, high) in [(120.0f32, -30.0f32, 90.0f32, 120.0f32), (-60.0f32, 160.0f32, 130.0f32, 210.0f32), (170.0f32, 240.0f32, 80.0f32, 105.0f32), (-160.0f32, -120.0f32, 120.0f32, 170.0f32), (40.0f32, 330.0f32, 110.0f32, 175.0f32), (270.0f32, 90.0f32, 50.0f32, 62.0f32)] {
+        g.mesh(w.view.kinds[16], b2d.Place3 { at: base.plus(left_of(n.yaw), x).plus(way(n.yaw), z).add(b2d.v3(0.0, -16.0, 0.0)), turn: b2d.Turn.angles(size, 0.0, 0.0), stretch: b2d.v3(size, high, size) })
+    }
+}
