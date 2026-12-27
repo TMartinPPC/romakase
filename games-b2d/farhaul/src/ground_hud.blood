@@ -17,10 +17,10 @@ fn Ground.draw_hud(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
         g.rect(0.0, 0.0, v.w, v.h)
     }
     w.go_glass(mut g, v, a)
-    let show = w.scene != GR_S_LAND && w.scene != GR_S_LAMP
+    let show = w.scene != GR_S_LAND && w.scene != GR_S_LAMP && !(w.scene == GR_S_FALL && w.scene_t > 1.9)
     if w.hero.hurt > 0.0 {
         // The edge of the picture gets red for a moment.
-        let (clear, red) = (hex(0xFF3A4A).with_alpha(0.0), hex(0xFF3A4A).with_alpha(0.34 * w.hero.hurt))
+        let (clear, red) = (hex(0x9A0A14).with_alpha(0.0), hex(0x9A0A14).with_alpha(0.62 * w.hero.hurt))
         g.quad(a.white, b2d.Corner { x: 0.0, y: 0.0, color: red }, b2d.Corner { x: 130.0, y: 0.0, color: clear }, b2d.Corner { x: 130.0, y: v.h, color: clear }, b2d.Corner { x: 0.0, y: v.h, color: red })
         g.quad(a.white, b2d.Corner { x: v.w - 130.0, y: 0.0, color: clear }, b2d.Corner { x: v.w, y: 0.0, color: red }, b2d.Corner { x: v.w, y: v.h, color: red }, b2d.Corner { x: v.w - 130.0, y: v.h, color: clear })
     }
@@ -29,6 +29,7 @@ fn Ground.draw_hud(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
         w.draw_state(mut g, v, l, a, b)
     }
     w.draw_card(mut g, v, l, a)
+    if w.scene == GR_S_FALL { w.death_page(mut g, v, l, a, b) }
     let _ = t
     let _ = f
     g.color(hex(0xFFFFFF))
@@ -249,7 +250,7 @@ fn Ground.draw_card(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art) 
     let x = v.w * 0.5
     if c.kind == 0 || c.kind == 5 || c.kind == 6 {
         let y = if c.kind == 6 { v.h * 0.79 } else { v.h * 0.24 }
-        let color = match c.kind { 0 => hex(0xFFFFFF), 5 => hex(0xFFB0A0), _ => hex(0xFFF2A8) }
+        let color = match c.kind { 0 => hex(0xFFFFFF), 5 => hex(0xE83A2A), _ => hex(0xFFA850) }
         g.color(hex(0x060408).with_alpha(0.42 * k))
         g.round_rect(x - 380.0, y - 62.0 * k, 760.0, 150.0 * k, 34.0)
         let size = rk.min(74.0, 1250.0 / rk.max(10.0, c.title.len().to_f32()))
@@ -344,7 +345,7 @@ fn Ground.draw_plan(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: A
     let found = count_true(b.secrets, w.planet.to_u64() * 5, w.planet.to_u64() * 5 + 5)
     if m.cave { return }
     for i in 0..5u32 { let x = v.w - 170.0 + i.to_f32() * 32.0; g.color(if i < found { hex(0xFFFFFF) } else { hex(0x4A5578) }); gr_put(mut g, f.star, x, 38.0, 0.0, 0.24) }
-    rk.words(mut g, l, "Secrets", v.w - 192.0, 38.0, 24.0, hex(0xFFE08A), .Right)
+    rk.words(mut g, l, "Buried", v.w - 192.0, 38.0, 24.0, hex(0xFFE08A), .Right)
     g.color(hex(0xFFFFFF))
 }
 /// Paint the known land into the canvas: first a wide dark edge, then the colours.
@@ -376,7 +377,7 @@ fn Ground.paint_plan(w: Ground, mut g: b2d.Game, a: Art, s: f32, d: f32) needs {
                     T_OTHER => c.mix(hex(p.dark), 0.24)
                     T_SOFT => c.mix(hex(p.dark), 0.62)
                     _ => c
-                })
+                }.mix(hex(if tile == T_ROAD { 0x8A7458 } else { 0x3A2C24 }), 0.58))
                 g.round_rect(x - 0.7, y - 0.7, wide + 1.4, d + 1.4, if tile == T_SOFT { 0.0 } else { 1.8 })
             }
         }

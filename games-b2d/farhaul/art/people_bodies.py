@@ -1,131 +1,197 @@
-"""The bodies of the people in the halls, the passengers, the small robots and the pets. The point 0, 0 is between the feet."""
-from inside_kit import *
+"""The bodies of the people in the halls, the passengers, the small robots and the pets. The point 0, 0 is between the feet.
+
+All of them are adults: long legs, broad shoulders and a small head. The coats are old, and most of them had another owner.
+"""
+from inside_dark import *
 
 
-def boots(c, w=16):
-    return "".join(sh(f"M{x - 11},0 V-16 H{x + 9} V-9 Q{x + 17},-8 {x + 17},0 Z", c, 4) for x in (-w, w - 4))
+def legs(c, boot="#2a2228", w=17, h=52, t=9, torn=0):
+    """Two trouser legs with heavy boots."""
+    out = ""
+    for x in (-w, w):
+        out += noir(f"M{x - t},{-h} H{x + t} L{x + t + 1},-10 H{x - t - 1} Z", c, 4.4, 4, wr(f"M{x - t},{-h * .5:.0f} q{t},4 {t * 1.6:.0f},-2 M{x - t + 2},{-h * .36:.0f} q{t},3 {t * 1.4:.0f},0", 2))
+        out += noir(f"M{x - t - 3},0 V-15 H{x + t + 1} V-9 Q{x + t + 10},-8 {x + t + 10},0 Z", boot, 4.2, 3, line(f"M{x - t},-11 h{t * 1.6:.0f}", "#6a6070", 1.8))
+    return out
 
 
-def torso(c, w=34, h=84, low=40, inside="", o=5):
-    """A coat that gets wider at its end."""
-    return sh(f"M{-w * .62:.0f},{-h} Q0,{-h - 8} {w * .62:.0f},{-h} C{w * 1.0:.0f},{-h + 10} {low},{-40} {low},-10 Q0,2 {-low},-10 C{-low},-40 {-w * 1.0:.0f},{-h + 10} {-w * .62:.0f},{-h} Z", c, o, -6, -5, True, inside)
+def coat(c, w=36, h=116, low=40, foot=22, inside="", seed=1, k=9, o=5.5):
+    """A long coat with a torn end. The shoulders are `w` from the middle."""
+    d = f"M{-w * .4:.0f},{-h} Q0,{-h - 6} {w * .4:.0f},{-h} C{w * .8:.0f},{-h + 3} {w},{-h + 8} {w + 2},{-h + 20} C{w - 4},{-h * .6:.0f} {low - 2},{-foot - 16} {low},{-foot} {rags(-low, low, -foot, c, seed, 9)} C{-low + 2},{-foot - 16} {-w + 4},{-h * .6:.0f} {-w - 2},{-h + 20} C{-w},{-h + 8} {-w * .8:.0f},{-h + 3} {-w * .4:.0f},{-h} Z"
+    return noir(d, c, o, k, inside + wr(f"M{-w * .7:.0f},{-foot - 8} l4,{-h * .25:.0f} M{w * .55:.0f},{-foot - 6} l-3,{-h * .2:.0f}", 2.6))
 
 
-def btn(xs, ys, c=YELLOW, r=3):
+def btn(xs, ys, c=BRASS, r=3):
     return "".join(oval(x, y, r, r, c, 2) for x in xs for y in ys)
 
 
+def belt(y, w, c="#4a3428", buckle=BRASS):
+    return line(f"M{-w},{y} Q0,{y + 6} {w},{y}", INK, 12) + line(f"M{-w},{y} Q0,{y + 6} {w},{y}", c, 6.5) + (path(box(-7, y - 4, 14, 13, 2), buckle, 3) if buckle else "")
+
+
+def lapels(h, c, low=60, w=16):
+    return path(f"M{-w},{-h} L0,{-low} L{-w * .4:.0f},{-low + 4} L{-w - 9},{-h * .72:.0f} L{-w - 4},{-h * .8:.0f} Z M{w},{-h} L0,{-low} L{w * .4:.0f},{-low + 4} L{w + 9},{-h * .72:.0f} L{w + 4},{-h * .8:.0f} Z", c, 3.4)
+
+
+def patch(x, y, w, h, c, t=0):
+    return at(x, y, path(box(0, 0, w, h, 1), c, 2.4) + "".join(line(f"M{i},-3 v6 M{i},{h - 3} v6", INK, 1.6) for i in range(3, w, 6)), t)
+
+
 def bodies(p):
-    # 0 Olla: a captain's coat
-    p.add("body0", boots("#2b2f4a", 20) + torso("#3f63c9", 48, 88, 46, path("M-8,-96 L-14,0 H14 L8,-96 Z", "#fff") + path("M-50,-34 H50 V-24 H-50 Z", "#263a80")) + btn((-20, 20), (-68, -52, -16)) + path(box(-9, -37, 18, 16, 3), YELLOW, 3.4) + path("M-14,-90 L0,-74 L14,-90 L10,-66 H-10 Z", RED, 3.6))
-    # 1 Tink: overalls and a belt with tools
-    p.add("body1", line("M34,-16 C58,-10 62,-34 50,-44", INK, 14) + line("M34,-16 C58,-10 62,-34 50,-44", "#6fd98a", 7) + boots("#7d4c34", 15) + torso("#6fd98a", 32, 74, 32, path("M-22,-54 H22 L36,0 H-36 Z", ORANGE) + line("M-16,-80 L-14,-50 M16,-80 L14,-50", ORANGE, 8)) + path(box(-11, -50, 22, 16, 3), dk(ORANGE, .2), 3) + path("M-33,-28 H33 L34,-20 H-34 Z", WOOD2, 3.4) + line("M-22,-22 v12 M-14,-22 v9", STEEL3, 4.5) + btn((-15, 15), (-53,)))
-    # 2 Fern: a white coat over leaves
-    p.add("body2", line("M-8,0 V-20 M8,0 V-20", INK, 11) + line("M-8,0 V-20 M8,0 V-20", "#4f9e54", 5) + "".join(leaf(x, 0, 16, 6, "#6fc46a", t, 3.4) for x, t in ((-12, -74), (14, 74))) + torso("#ffffff", 28, 108, 30, path("M-7,-116 L-9,0 H9 L7,-116 Z", "#8fd96f") + line("M-26,-50 H-12 M12,-50 H26", "#b9c4dd", 3)) + line("M-12,-106 C-16,-80 6,-80 2,-66", INK, 4) + oval(2, -62, 6, 6, STEEL3, 3) + cross(18, -66, 6, RED))
-    # 3 the Keeper: a barrel with stripes
-    p.add("body3", blk(-26, -14, 22, 14, STEEL2, 4, 4) + blk(4, -14, 22, 14, STEEL2, 4, 4) + sh("M-32,-84 H32 L38,-14 H-38 Z", "#efe6d2", 5, -6, -5, True, path("M-40,-64 L40,-76 V-58 L-40,-46 Z M-40,-30 L40,-42 V-24 L-40,-12 Z", RED)) + blk(-12, -56, 24, 18, "#1b2744", 4, 3.6) + wave(-8, -46, 16, 7, "#ffd24a", 2, 2.4))
-    # 4 Pim: a coat that has only pockets
-    pk = "".join(path(box(x, y, 20, 16, 3), c, 3) + line(f"M{x},{y + 5} h20", INK, 2.4) for x, y, c in ((-38, -72, "#e0a63f"), (18, -72, "#c9743f"), (-44, -48, "#c9743f"), (-16, -56, "#f0c060"), (24, -48, "#f0c060"), (-44, -26, "#f0c060"), (-14, -32, "#c9743f"), (24, -26, "#e0a63f")))
-    p.add("body4", boots("#4a3f5c", 16) + torso("#d9962f", 42, 82, 46, pk) + line("M0,-84 V-6", INK, 3.4) + "".join(line(f"M{x},{y} v-8", c, 4) for x, y, c in ((-30, -72, RED), (30, -72, GREEN), (-36, -48, "#5ce1ff"), (34, -48, PINK))))
-    # 5 Grub: a round body with an apron
-    p.add("body5", "".join(sh(f"M{x - 9},0 q0,-14 9,-14 q9,0 9,14 Z", RED, 4) for x in (-30, -10, 10, 30)) + sh("M-46,-10 C-54,-40 -50,-80 0,-84 C50,-80 54,-40 46,-10 C30,-2 -30,-2 -46,-10 Z", "#ff9a5c", 5, -7, -6, True, line("M-52,-30 Q0,-16 52,-30 M-52,-54 Q0,-42 52,-54", dk("#ff9a5c", .3), 4)) + path("M-26,-74 H26 L32,-14 Q0,-6 -32,-14 Z", "#ffffff", 4) + path(box(-14, -44, 28, 18, 4), "#e6ddec", 3) + oval(-14, -58, 4, 3, RED) + oval(8, -24, 5, 3.4, ORANGE))
-    # 6 Baron Clank: armour and a cloak
-    p.add("body6", sh("M-34,-90 C-60,-60 -64,-20 -58,0 H58 C64,-20 60,-60 34,-90 Z", "#a8263a", 5, -7, -5) + boots(IRON, 20) + sh("M-34,-86 H34 L40,-46 L30,-12 H-30 L-40,-46 Z", "#8f98b5", 5, -6, -5) + line("M-38,-50 H38 M0,-84 V-14", INK, 3.6) + bolts([(-24, -76), (24, -76), (-26, -40), (26, -40), (-20, -20), (20, -20)], 3) + gear(0, -58, 14, YELLOW, 8, 3.6) + sh("M-60,-88 q20,-16 34,2 l-6,14 h-26 Z", STEEL, 4.5) + sh("M60,-88 q-20,-16 -34,2 l6,14 h26 Z", STEEL, 4.5))
-    # 8 Bo: a vest with things that burst
-    p.add("body8", boots("#3a2430", 22) + torso("#b98561", 48, 86, 46, path("M-60,-100 H-10 L-16,0 H-60 Z M60,-100 H10 L16,0 H60 Z", "#7f9a4f") + path("M-10,-70 H10 L12,-10 H-12 Z", "#f0d3ae")) + "".join(blk(x, -58, 9, 26, RED, 3, 3) + line(f"M{x + 4.5},-58 q2,-8 6,-9", INK, 2.6) for x in (-40, -28, 20, 32)) + path("M-46,-26 H46 V-16 H-46 Z", WOOD2, 3.6) + path(box(-9, -30, 18, 16, 3), YELLOW, 3.4))
-    # 9 the Lost Traveller: a large backpack
-    p.add("body9", sh("M-50,-94 Q-60,-20 -40,-12 H20 V-100 H-40 Z", "#7a5aa8", 5) + path(box(-46, -48, 22, 24, 4), "#9c7bea", 3.4) + path(box(-54, -112, 60, 18, 9), TEAL, 4.5) + line("M-40,-112 v18 M-10,-112 v18", INK, 3) + boots("#7d4c34", 13) + torso("#ffb0d9", 28, 74, 28, path("M-30,-40 H30 V0 H-30 Z", "#c9a36b")) + line("M-16,-76 L-20,-30 M16,-76 L20,-30", INK, 8) + line("M-16,-76 L-20,-30 M16,-76 L20,-30", "#7a5aa8", 3.6))
-    # 10 Mallow: wings like a cloak
-    p.add("body10", sh("M-10,-80 C-60,-90 -78,-30 -52,-6 C-34,-4 -20,-20 -8,-30 Z M10,-80 C60,-90 78,-30 52,-6 C34,-4 20,-20 8,-30 Z", "#c9b4f0", 5) + oval(-46, -46, 11, 12, "#7a5aa8", 3.4) + oval(-46, -46, 4, 5, "#ffe08a") + oval(46, -46, 11, 12, "#7a5aa8", 3.4) + oval(46, -46, 4, 5, "#ffe08a") + "".join(line(f"M{x},0 V-12", INK, 7) for x in (-9, 9)) + torso("#f7f2ff", 24, 74, 24, line("M-26,-30 q26,10 52,0 M-26,-48 q26,10 52,0", "#d9c8f5", 4)))
-    # 12 Dott: very small, on a box
-    p.add("body12", crate(-34, -34, 68, 34, "#c98e60") + at(0, -34, boots("#7d4c34", 10) + torso("#ffb02e", 28, 48, 30, line("M-34,-22 H34", "#fff2a8", 6))))
-    # 13 Aunt Weld: a leather apron
-    p.add("body13", boots("#4a3f5c", 24) + torso("#c9a0a0", 52, 88, 52, path("M-60,-100 H60 V-54 H-60 Z", "#5b7fd0")) + path("M-30,-84 H30 L42,-10 Q0,0 -42,-10 Z", "#a8623a", 4.5) + path(box(-20, -44, 40, 20, 4), "#8a4a2c", 3.4) + line("M-10,-44 v-14 M2,-44 v-18 M12,-44 v-10", STEEL3, 5) + star(-18, -68, 7, YELLOW, 2.6))
-    # 14 the Harbour Twins: one wide sweater for two
-    p.add("body14", boots("#2b2f4a", 34) + boots("#2b2f4a", 12) + sh("M-50,-78 Q0,-92 50,-78 C68,-50 66,-22 60,-10 Q0,0 -60,-10 C-66,-22 -68,-50 -50,-78 Z", "#ffffff", 5, -6, -5, True, "".join(path(f"M-70,{y} H70 V{y + 10} H-70 Z", "#3f63c9") for y in (-74, -52, -30))))
-    # 15 Slick: a long coat with watches in it
-    p.add("body15", boots("#1a1a2e", 14) + torso("#4a3f7a", 34, 98, 44, path("M-6,-110 L-20,0 H20 L6,-110 Z", "#fff") + path("M-6,-100 h12 l4,40 l-10,16 l-10,-16 Z", RED)) + line("M-12,-98 L-24,-50 L-16,-8 M12,-98 L24,-50 L16,-8", INK, 4) + "".join(oval(x, y, 5, 5, YELLOW, 2.6) for x, y in ((-30, -40), (30, -52), (32, -30), (-32, -22))))
-    # 16 Old Brrr: nine coats
-    p.add("body16", boots("#8a5f48", 18) + "".join(torso(c, w, h, lo, "", 4.5) for c, w, h, lo in ((RED, 50, 84, 58), ("#5b8def", 46, 80, 50), (YELLOW, 42, 78, 42), ("#8a5f48", 36, 76, 34))) + btn((0,), (-60, -44, -28), "#f3e6d8", 4))
+    # 0 Olla: a captain's coat with a hole in it, and a hook for a hand comes from the code
+    p.add("body0", legs("#2c2a38", w=20, t=11) + coat("#34466e", 50, 122, 48, 18, path("M-10,-130 L-16,0 H16 L10,-130 Z", "#a89a80") + blood(4, -60, 9, 41, "#6b1a1e"), 1) + lapels(122, "#263250", 66, 18) + btn((-24, 24), (-84, -68, -52)) + belt(-44, 45) + line("M-52,-106 l12,-4 M52,-106 l-12,-4", "#b98a3a", 5) + hole(30, -76, 4) + patch(-42, -38, 16, 12, "#4a5a7a", -5))
+    # 1 Tink: overalls, a belt with tools, and burns
+    p.add("body1", line("M30,-30 C58,-20 62,-44 52,-58", INK, 13) + line("M30,-30 C58,-20 62,-44 52,-58", "#5f7f50", 6) + legs("#6a4a34", w=14, t=9) + coat("#7f9f68", 31, 98, 29, 40, path("M-24,-72 H24 L36,0 H-36 Z", "#7a5638") + line("M-18,-100 L-16,-68 M18,-100 L16,-68", INK, 11) + line("M-18,-100 L-16,-68 M18,-100 L16,-68", "#7a5638", 6) + blood(12, -56, 7, 6, COAL), 2, 6) + belt(-42, 30, "#3a2a22") + "".join(line(f"M{x},-40 v{l}", INK, 6) + line(f"M{x},-40 v{l}", "#a8adba", 2.6) for x, l in ((-22, 14), (-15, 11), (17, 16))) + path(box(-10, -68, 20, 14, 1), "#5a3c26", 2.8) + line("M-5,-68 v-7 M2,-68 v-9", "#c9b070", 2.6))
+    # 2 Fern: a doctor's coat and a rubber apron after a long night
+    p.add("body2", line("M-9,0 V-30 M9,0 V-30 M-9,-2 l-12,2 M-9,-3 l8,3 M9,-2 l12,2 M9,-3 l-6,3", INK, 9) + line("M-9,0 V-30 M9,0 V-30", "#5a6a3a", 4) + coat("#b8b8a8", 29, 134, 31, 22, "", 3) + noir("M-17,-112 H17 L25,-30 Q0,-22 -25,-30 Z", "#6a7a78", 4, 6, blood(3, -72, 15, 14, BLOOD, 4) + blood(-13, -42, 7, 15) + smear(8, -44, 24, 14)) + line("M-17,-112 L-10,-134 M17,-112 L10,-134", INK, 5) + staples(-26, -60, 3, 80) + at(-30, -58, line("M0,0 v14 M5,0 v11", INK, 6) + line("M0,0 v14 M5,0 v11", "#c5cad6", 2.4)))
+    # 3 the Keeper: a boiler that counts
+    p.add("body3", nbox(-30, -18, 24, 18, "#4a4f64", 3, 4.4, 4) + nbox(6, -18, 24, 18, "#4a4f64", 3, 4.4, 4) + line("M-18,-18 V-34 M18,-18 V-34", INK, 15) + line("M-18,-18 V-34 M18,-18 V-34", "#7a7f90", 7) + noir("M-34,-112 H34 L38,-32 H-38 Z", "#a89a80", 5.5, 9, path("M-40,-92 L40,-104 V-88 L-40,-76 Z M-40,-56 L40,-68 V-52 L-40,-40 Z", "#7e3a34") + grime(-34, -110, 70, 60, 11, 8, RUST2, .8)) + nbox(-15, -82, 30, 20, "#141a22", 2, 4, 2) + tally(-11, -78, 10, "#ffb45a", 3, 11, 1.8) + bolts([(-28, -104), (28, -104), (-31, -40), (31, -40)], 3) + pipe("M34,-60 h12 v24 h-10", "#7a5a2e", 6, 3.4) + hole(22, -96, 4))
+    # 4 Pim: a coat where all pockets belong to somebody else, and a knife
+    pk = "".join(path(box(x, y, 19, 15, 1), c, 2.8) + line(f"M{x},{y + 5} h19", INK, 2) for x, y, c in ((-34, -88, "#7a5a2e"), (16, -88, "#6a4a2a"), (-38, -64, "#6a4a2a"), (20, -64, "#7a5a2e"), (-40, -40, "#7a5a2e"), (22, -40, "#6a4a2a")))
+    p.add("body4", legs("#3a3440", w=14, t=8) + coat("#8a6a34", 36, 118, 42, 18, pk, 4) + line("M0,-116 V-20", INK, 3.4) + lapels(118, "#5c4422", 84, 14) + line("M-28,-88 v-8 M-22,-88 v-5", "#c9a050", 3.4) + line("M26,-88 q4,-12 9,-2", "#c9a050", 2.4) + oval(-28, -66, 5, 5, "#c9a050", 2.4) + line("M26,-64 v-10 M31,-64 v-7", "#b9bfcc", 3) + knife(40, -36, 172, .8))
+    # 5 Grub: a heavy body and an apron with a story
+    p.add("body5", legs("#4a3a34", "#3a2020", 22, 40, 12) + noir("M-50,-28 C-62,-60 -56,-110 -20,-114 H20 C56,-110 62,-60 50,-28 C30,-18 -30,-18 -50,-28 Z", "#b56a42", 5.5, 9, line("M-60,-44 Q0,-28 60,-44 M-58,-94 Q-40,-84 -30,-88 M58,-94 Q40,-84 30,-88", "#7a4028", 4)) + noir("M-28,-104 H28 L38,-26 L26,-20 L14,-24 L2,-18 L-12,-24 L-26,-19 L-38,-26 Z", "#b9ada0", 4.4, 7, blood(-4, -66, 19, 18, BLOOD, 5) + blood(18, -42, 9, 5, "#6b1a1e") + smear(-14, -36, 34, 16) + blood(17, -92, 5, 3)) + line("M-28,-104 L-14,-116 M28,-104 L14,-116", INK, 5) + knife(-34, -58, 176, .74) + scar(-50, -72, 4, 70))
+    # 6 Baron Clank: armour, a cloak with fur, chains and the keys of cells
+    p.add("body6", noir(f"M-38,-118 C-70,-90 -72,-40 -66,-2 {'L-52,-8 L-42,2 L-28,-6 L-12,2 L4,-6 L20,2 L34,-6 L48,2 L58,-8 L66,-2'} C72,-40 70,-90 38,-118 Z", "#5c1822", 5.5, 9) + legs("#4a4f64", "#23232c", 20, 46, 11) + noir("M-38,-114 H38 L46,-74 L34,-34 H-34 L-46,-74 Z", "#7b8196", 5.5, 9, grime(-40, -112, 80, 50, 13, 8, RUST2, .7) + blood(20, -56, 9, 22, "#6b1a1e")) + line("M-42,-74 H42 M0,-112 V-36", INK, 3.4) + bolts([(-28, -104), (28, -104), (-34, -64), (34, -64), (-24, -42), (24, -42)], 3) + gear(0, -86, 14, "#a87e34", 8, 3.6) + noir("M-74,-112 q24,-22 40,2 l-6,20 h-32 Z M74,-112 q-24,-22 -40,2 l6,20 h32 Z", "#5a5f74", 4.6, 5) + "".join(path(f"M{x},-116 l{d},-14 l8,10 Z", BONE, 3) for x, d in ((-62, -4), (-50, 0), (46, 4), (58, 8))) + chain(-20, -36, 4, 8) + oval(-24, 4 - 4, 0, 0, INK) + belt(-40, 34, "#2a2228", "#a87e34"))
+    # 8 Bo: sells both the thing and the vest that does not help
+    p.add("body8", legs("#4a4a34", w=22, t=12) + coat("#80593f", 52, 120, 46, 38, path("M-70,-130 H-9 L-14,0 H-70 Z M70,-130 H9 L14,0 H70 Z", "#5e6a3a") + path("M8,-122 L20,-122 L12,-70 L8,-70 Z", "#a8605a"), 5) + "".join(nbox(x, -90, 9, 26, "#8e2a24", 2, 3, 2) + line(f"M{x + 4.5},-90 q2,-7 6,-8", INK, 2.4) for x in (-40, -29, 20, 31)) + "".join(line(f"M{x},-60 v12", INK, 7) + line(f"M{x},-59 v10", "#c9a050", 3.4) for x in (-38, -30, -22, 20, 28, 36)) + belt(-44, 46) + noir(ring(-32, -36, 9, 11), "#4a5a34", 3.6, 3) + line("M-32,-47 v-5 h7", INK, 3.6) + blood(4, -58, 5, 8, "#6b1a1e") + patch(24, -112, 14, 11, "#7a8a4a", 8))
+    # 9 the Survivor: a blanket, and the straps of the seat are still on
+    p.add("body9", legs("#4a4454", w=11, t=8, h=50) + coat("#6a6474", 27, 108, 25, 42, line("M-18,-112 L14,-50 M18,-112 L-14,-50", INK, 11) + line("M-18,-112 L14,-50 M18,-112 L-14,-50", "#8a7a3a", 6) + blood(-8, -70, 8, 9), 6, 6) + noir(f"M-14,-118 C-44,-112 -50,-70 -46,-30 {rags(-46, -14, -30, INK, 7, 14)} L-12,-60 Q-18,-90 -4,-112 Z M14,-118 C44,-112 48,-76 46,-36 {rags(14, 46, -36, INK, 9, 14)[0:0]} L38,-26 L30,-36 L22,-28 L16,-60 Q20,-90 4,-112 Z", "#7a6a5a", 5, 7, line("M-60,-50 H60 M-60,-86 H60", "#5c3a34", 6)) + wrap(-22, -44, 14, 24, 4, 0, RAG, (-14, -30, 6)))
+    # 10 Mallow: wings like an old cloak, a black vest, and the towel
+    w = lambda k: at(0, 0, noir("M-8,-112 C-60,-124 -84,-60 -64,-16 L-54,-26 L-48,-10 L-40,-24 L-30,-14 C-24,-40 -14,-60 -8,-70 Z", "#7d6f78", 5, 8, line("M-14,-100 C-40,-90 -56,-60 -56,-24 M-14,-90 C-30,-76 -40,-50 -40,-24", "#4a3c4a", 3)) + oval(-46, -72, 11, 12, "#3a2838", 3) + oval(-46, -72, 5, 6, "#b98a3a", 2) + (path("M-66,-54 l14,4 l-10,9 Z", "#17131c", 0)), 0, k, 1)
+    p.add("body10", w(-1) + w(1) + legs("#2c2632", w=11, t=7, h=48) + coat("#b8aba6", 26, 106, 24, 40, path("M-40,-90 H-7 L-3,-40 H-40 Z M40,-90 H7 L3,-40 H40 Z", "#2a2230"), 8, 6) + btn((0,), (-78, -66, -54), "#8a7a70", 2.2) + path("M10,-50 L30,-52 L32,-22 L22,-26 L14,-20 Z", "#8f8a80", 3) + blood(23, -34, 4, 3, "#6b1a1e"))
+    # 12 Dott: short, broad, and on a box of the Company, so that the miners see who shouts
+    p.add("body12", crate(-40, -34, 80, 34, "#6b4a34") + line("M-20,-18 h34", "#8e1420", 4) + at(0, -34, legs("#3a3430", w=17, t=10, h=34) + coat("#8a5a2a", 38, 78, 34, 24, line("M-46,-54 H46", INK, 11) + line("M-46,-54 H46", "#c9b86a", 6) + grime(-36, -76, 72, 40, 4, 7, COAL, .6), 9, 7) + belt(-32, 33, "#2a2228")) + line("M22,-98 q14,8 8,24", INK, 4) + oval(28, -72, 5, 5, "#a8adba", 3))
+    # 13 Aunt Weld: a leather apron full of burns
+    p.add("body13", legs("#33343e", w=24, t=13) + coat("#8f868c", 56, 122, 52, 30, path("M-80,-130 H80 V-74 H-80 Z", "#3f4c66") + grime(-50, -120, 100, 50, 6, 8, COAL, .5), 10) + noir("M-30,-114 H30 L44,-28 Q0,-16 -44,-28 Z", "#6e4228", 5, 9, "".join(oval(x, y, r, r * .8, COAL) + oval(x, y, r * .5, r * .4, "#8a5a34") for x, y, r in ((-16, -92, 4), (12, -84, 5), (20, -46, 6), (-22, -40, 4), (2, -56, 3)))) + path(box(-20, -66, 40, 18, 1), "#4f2e1c", 3) + line("M-12,-66 v-12 M-2,-66 v-16 M9,-66 v-9", INK, 7) + line("M-12,-66 v-12 M-2,-66 v-16 M9,-66 v-9", "#a8adba", 3) + line("M-30,-114 L-18,-124 M30,-114 L18,-124", INK, 6) + tally(-36, -30, 0) + tally(-24, -40, 13, "#c9a87a", 3.4, 9, 1.8))
+    # 14 the Harbour Twins: two bodies, and one tube that goes from liver to nobody's liver
+    one = lambda x, c, sd: at(x, 0, legs("#33303a", w=11, t=8, h=48) + coat(c, 30, 112, 27, 38, "".join(path(f"M-50,{y} H50 V{y + 8} H-50 Z", "#a89a80") for y in (-104, -86, -68, -50)), sd, 6))
+    p.add("body14", one(-34, "#2c3a58", 11) + one(34, "#4a2c30", 12) + line("M-22,-66 C-10,-36 10,-36 22,-66", INK, 15) + line("M-22,-66 C-10,-36 10,-36 22,-66", "#8a8f84", 9) + line("M-22,-66 C-10,-36 10,-36 22,-66", BLOOD3, 5) + nbox(-32, -78, 18, 16, "#8a8f9c", 2, 4, 3) + nbox(14, -78, 18, 16, "#8a8f9c", 2, 4, 3) + nbox(-9, -52, 18, 14, "#3a3f4c", 2, 4, 3) + oval(0, -45, 3, 3, "#ff5a3a", 2) + staples(-36, -58, 3) + staples(16, -58, 3))
+    # 15 Slick: a good coat. The stain is not his
+    p.add("body15", legs("#1d1a28", "#14121a", 12, 56, 7) + coat("#3c3258", 32, 130, 38, 22, path("M-5,-140 L-18,0 H18 L5,-140 Z", "#b8b0a4") + path("M-5,-126 h10 l4,40 l-9,14 l-9,-14 Z", "#7e1a24"), 13) + lapels(130, "#2a2240", 74, 13) + line("M-22,-40 L-34,-24 M22,-40 L34,-24", INK, 3) + "".join(at(x, y, line("M0,-9 V0", "#c9a050", 1.8) + oval(0, 3, 5, 5, "#c9a050", 2.4) + line("M0,3 v-3 M0,3 h2", INK, 1.4)) for x, y in ((-27, -62), (27, -70), (29, -48), (-29, -44))) + blood(13, -50, 4, 6, "#6b1a1e"))
+    # 16 Old Brrr: nine coats, and the names in eight of them are not his
+    p.add("body16", legs("#4a3a34", "#3a3430", 22, 40, 13) + "".join(coat(c, w, h, lo, f, "", s, 6, 5) for c, w, h, lo, f, s in (("#6e3430", 56, 116, 60, 14, 14), ("#3f506e", 51, 114, 52, 20, 15), ("#7a6434", 45, 112, 43, 25, 16), ("#5c463a", 38, 110, 34, 30, 17))) + btn((0,), (-90, -72, -54), BONE2, 4) + "".join(path(box(x, y, 13, 8, 0), RAG, 2) + line(f"M{x + 3},{y + 4} h7", INK, 1.6) for x, y in ((-28, -96), (16, -92), (-44, -44), (34, -40))) + path("M-54,-20 l3,14 l4,-13 l4,16 l4,-15 M36,-20 l3,14 l4,-13 l4,12", "#cfe4ec", 2))
     # 17 Ivy
-    p.add("body17", boots("#7d4c34", 12) + torso("#4fc79a", 28, 86, 38, line("M-30,-20 C-14,-34 -6,-20 6,-34 S24,-40 34,-50", "#2f8a5f", 4)) + "".join(leaf(x, y, 14, 6, "#8fd96f", t, 3) for x, y, t in ((-18, -26, -40), (2, -30, 30), (20, -40, -20), (-26, -56, 60), (24, -66, -60))) + path("M-26,-44 H26 L24,-34 H-24 Z", YELLOW, 3.4))
-    # 18 Io: a cloak that touches the ground
-    p.add("body18", sh("M-22,-84 Q0,-92 22,-84 C44,-50 50,-20 54,0 Q36,-8 26,0 Q12,-8 0,0 Q-12,-8 -26,0 Q-36,-8 -54,0 C-50,-20 -44,-50 -22,-84 Z", "#4a3f8c", 5, -7, -5) + line("M0,-84 V-6", "#2f2866", 4) + "".join(star(x, y, 5, YELLOW, 0) for x, y in ((-26, -30), (22, -44), (-12, -60), (30, -18), (12, -22))) + oval(0, -76, 7, 7, YELLOW, 3.6))
-    # 19 the Echo Digger
-    p.add("body19", boots("#5a4a50", 18) + torso("#6f7f9c", 40, 78, 42, path("M-50,-36 H50 V0 H-50 Z", "#4a5570")) + path("M-40,-40 H40 V-30 H-40 Z", COPPER, 3.6) + "".join(path(f"M{x},-30 l5,-16 l7,4 l2,12 Z", "#74f2ff", 3) for x in (-34, -18, 12)) + line("M-24,-76 L18,-34", INK, 8) + line("M-24,-76 L18,-34", COPPER, 3.6))
+    p.add("body17", legs("#4a3a2c", w=12, t=7) + coat("#3f5a44", 28, 116, 32, 26, line("M-38,-30 C-18,-48 -6,-30 6,-48 S24,-64 42,-76 M-38,-90 C-20,-80 -4,-100 18,-84", "#24402c", 5) + path("M-30,-60 L-20,-40 L-34,-34 Z", "#17131c"), 18) + "".join(leaf(x, y, 15, 6, c, t, 3) for x, y, t, c in ((-18, -40, -40, "#5a7a44"), (2, -44, 30, "#4a6a3a"), (20, -60, -20, "#5a7a44"), (-26, -88, 60, "#4a6a3a"), (22, -86, -60, "#7a7a44"))) + belt(-58, 26, "#5a4a2c", None) + "".join(at(x, y, path("M-3,0 L0,-11 L3,0 Z", "#7a8a4a", 2.2), t) for x, y, t in ((-30, -106, -50), (30, -104, 50), (-26, -72, -80), (27, -68, 80))) + blood(-8, -76, 7, 10, "#6b1a1e"))
+    # 18 Io: a burned cloak that touches the ground
+    p.add("body18", noir("M-20,-116 Q0,-124 20,-116 C48,-92 50,-40 54,-2 L44,-10 L34,0 L22,-9 L10,1 L-2,-8 L-14,2 L-26,-8 L-38,1 L-46,-9 L-54,-2 C-50,-40 -48,-92 -20,-116 Z", "#3a3448", 5.5, 10, path("M-60,8 L-44,-24 L-30,-10 L-18,-30 L-4,-8 L12,-26 L26,-8 L40,-28 L60,8 Z", COAL)) + line("M0,-112 V-14 M-20,-100 C-28,-70 -30,-50 -30,-30 M20,-100 C28,-70 30,-50 30,-30", "#231e30", 4) + line("M-30,-16 l4,-8 M-6,-12 l3,-9 M14,-14 l5,-8 M34,-16 l4,-8", "#ff8a2e", 2.6) + oval(0, -104, 8, 8, "#a87e34", 3.6) + oval(0, -104, 3, 3, INK) + tally(-16, -78, 9, "#8a7a5a", 3.6, 11, 2))
+    # 19 the Echo Digger: one rope, thirty nine knots
+    p.add("body19", legs("#3a4048", w=18, t=11) + coat("#55606e", 42, 114, 38, 36, path("M-60,-62 H60 V0 H-60 Z", "#38424e") + grime(-36, -110, 72, 50, 8, 8, COAL, .5), 19) + belt(-58, 38, "#5a3422") + "".join(path(f"M{x},-58 l5,-15 l7,4 l2,11 Z", "#5fa8ac", 2.8) for x in (-32, -17, 14)) + line("M-32,-106 C-10,-86 6,-76 26,-62", INK, 11) + line("M-32,-106 C-10,-86 6,-76 26,-62", "#a89468", 5.4) + "".join(line(f"M{-26 + i * 8},{-101 + i * 6} l-3,7", INK, 2) for i in range(6)) + blood(24, -88, 6, 4, "#6b1a1e"))
     # an arm in white, which the code paints, and a hand
-    p.add("arm", line("M0,0 C4,14 2,26 0,36", INK, 20) + line("M0,0 C4,14 2,26 0,36", "#ffffff", 11) + line("M3,4 C6,14 5,24 3,32", "#c9c9d4", 4), "0,0")
-    p.add("hand", oval(0, 0, 9.5, 9, "#ffffff", 4) + line("M4,-3 q3,4 0,7", "#c9c9d4", 2.6), "0,0")
+    p.add("arm", line("M0,0 C4,14 2,30 0,42", INK, 21) + line("M0,0 C4,14 2,30 0,42", "#b9b9c4", 12.4) + line("M-2,1 C2,14 0,28 -2,40", "#ffffff", 7) + line("M-6,20 q6,4 11,0 M-7,32 q7,4 12,0", INK, 1.8, 'opacity=".7"'), "0,0")
+    p.add("hand", path("M-9,-6 Q0,-11 9,-5 L10,5 Q9,10 5,9 L4,5 L3,11 Q-1,12 -2,10 L-2,5 L-4,10 Q-9,10 -10,4 Z", "#ffffff", 3.6) + shadow("M2,-8 L9,-5 L10,5 Q9,10 5,9 L4,5 Z", .3), "0,0")
+    p.add("claw", line("M0,-6 V4", INK, 9) + line("M0,-6 V4", "#8f94a3", 4) + nbox(-8, 0, 16, 8, "#6a6f7c", 2, 3.6, 3) + line("M-5,8 C-13,16 -8,24 -2,24 M5,8 C13,16 8,24 2,24 M0,8 V20", INK, 6.4) + line("M-5,8 C-13,16 -8,24 -2,24 M5,8 C13,16 8,24 2,24 M0,8 V20", "#a8adba", 2.6), "0,0")
+    p.add("hookhand", nbox(-8, -6, 16, 12, "#4a3428", 2, 3.8, 3) + line("M0,6 V12 C16,14 14,34 0,32 Q-8,30 -8,24", INK, 8) + line("M0,6 V12 C16,14 14,34 0,32 Q-8,30 -8,24", "#b9bfcc", 3.6), "0,0")
     # what some of them hold
-    p.add("h_wrench", line("M0,6 V-38", INK, 12) + line("M0,6 V-38", STEEL3, 6) + path("M-12,-38 a13,13 0 1,1 24,0 l-6,-9 h-12 Z", STEEL3, 4), "0,0")
-    p.add("h_ladle", line("M0,8 V-34", INK, 8) + line("M0,8 V-34", STEEL3, 3.6) + sh("M-12,-46 H12 Q12,-32 0,-32 Q-12,-32 -12,-46 Z", STEEL3, 4), "0,0")
-    p.add("h_lantern", line("M0,10 V-60", INK, 9) + line("M0,10 V-60", WOOD, 4) + line("M0,-58 h16 v6", INK, 5) + blk(6, -52, 20, 24, YELLOW, 5, 4) + tint(10, -47, 12, 14, "#fff8d0", .9), "0,0")
-    p.add("h_cup", mug_(0, 4), "0,0")
-    p.add("h_horn", path("M-4,-6 L26,-20 V16 L-4,4 Z", RED, 4.5) + blk(-14, -7, 12, 12, STEEL3, 3, 3.6) + oval(27, -2, 5, 18, "#ffb0a0", 3.6), "0,0")
-    p.add("h_can", sh("M-14,-6 H12 L14,16 H-16 Z", BRASS, 4) + line("M13,8 L30,-8", INK, 8) + line("M13,8 L30,-8", BRASS, 3.4) + line("M-10,-6 q8,-14 18,0", INK, 4), "0,0")
-    p.add("h_pick", line("M0,10 V-54", INK, 9) + line("M0,10 V-54", WOOD, 4) + path("M-30,-40 C-14,-62 14,-62 30,-40 C14,-50 -14,-50 -30,-40 Z", STEEL3, 4), "0,0")
-    p.add("h_torch", line("M0,8 V-20", INK, 11) + line("M0,8 V-20", STEEL, 5) + line("M0,-20 L16,-32", INK, 9) + line("M0,-20 L16,-32", BRASS, 4), "0,0")
+    p.add("h_wrench", line("M0,8 V-42", INK, 12) + line("M0,8 V-42", "#7a7f90", 6) + path("M-13,-42 a14,14 0 1,1 26,0 l-7,-10 h-12 Z", "#8f94a3", 4) + blood(-6, -52, 5, 5, BLOOD), "0,0")
+    p.add("h_ladle", path("M-3,10 V-22 H-14 V-52 H16 L14,-22 H3 V10 Z", INK, 3) + path("M-12,-50 H14 L12,-24 H-12 Z", "#a8adba", 0) + path("M-2.5,8 V-22 H2.5 V8 Z", "#5a3c26", 0) + path("M-12,-50 H-5 V-24 H-12 Z", "#d8dce6", 0) + blood(6, -34, 7, 9, BLOOD, 2) + oval(9, -46, 2.4, 2.4, INK), "0,0")
+    p.add("h_lantern", line("M0,12 V-64", INK, 9) + line("M0,12 V-64", "#5a4a3a", 4) + line("M0,-62 h16 v6", INK, 5) + nbox(5, -56, 22, 27, "#4a3a2a", 3, 4.4, 3) + tint(9, -51, 14, 17, "#ffb45a", 1, 2) + tint(12, -47, 5, 9, "#fff2c8", 1, 2) + line("M16,-51 v17", INK, 2.4), "0,0")
+    p.add("h_cup", whisky(0, 12, .95, "#8a4a1a", .7), "0,0")
+    p.add("h_horn", path("M-4,-6 L26,-21 V17 L-4,4 Z", "#8a5a2a", 4.5) + shadow("M-4,0 L26,2 V17 L-4,4 Z", .4) + nbox(-14, -7, 12, 12, "#7a7f90", 2, 3.6, 2) + oval(27, -2, 5, 19, "#3a2a22", 3.6) + hole(12, -6, 3), "0,0")
+    p.add("h_can", line("M0,10 V-24", INK, 9) + line("M0,10 V-24", "#a8adba", 4) + noir("M-13,-52 L-10,-24 H9 L6,-34 L11,-38 L4,-44 L8,-50 Z", "#c5cad6", 3.6, 3, blood(-3, -40, 6, 4, BLOOD, 2)) + "".join(path(f"M{-13 + i * .5:.1f},{-50 + i * 6} l-4,3 l4,3 Z", "#c5cad6", 1.8) for i in range(4)), "0,0")
+    p.add("h_pick", line("M0,14 V-62", INK, 9) + line("M0,14 V-62", "#5a4030", 4) + path("M-32,-44 C-15,-70 15,-70 32,-44 C15,-57 -15,-57 -32,-44 Z", "#8f94a3", 4) + blood(-25, -50, 4, 4, BLOOD, 1), "0,0")
+    p.add("h_torch", line("M0,8 V-22", INK, 12) + line("M0,8 V-22", "#5a5f70", 6) + line("M0,-22 L17,-35", INK, 10) + line("M0,-22 L17,-35", "#8a5230", 5) + line("M18,-36 l5,-4", "#ffb45a", 3.4), "0,0")
+    p.add("h_shears", line("M-4,12 L8,-30 M6,12 L-8,-30", INK, 9) + line("M-4,12 L0,-6 M6,12 L2,-6", "#6e3430", 4.4) + line("M1,-8 L8,-32 M-1,-8 L-8,-32", "#b9bfcc", 4) + oval(0, -8, 3, 3, "#6a6f7c", 2.4) + blood(6, -26, 3.4, 4, BLOOD), "0,0")
 
 
-def mug_(x, y):
-    return line(f"M{x + 8},{y - 12} q10,0 8,7 q0,5 -9,4", INK, 4) + blk(x - 9, y - 18, 18, 18, "#ff8fb8", 3, 4)
-
-
-def eyes(pts, r=6, k=.5):
-    return "".join(oval(x, y, r, r * 1.1, "#fff", 3) + oval(x + r * .25, y + r * .1, r * k, r * k * 1.15, INK) + oval(x + r * .05, y - r * .25, r * .18, r * .18, "#fff") for x, y in pts)
-
-
-def smile(x, y, w):
-    return line(f"M{x - w},{y} q{w},{w * .9:.1f} {w * 2},0", INK, 2.8)
+def eye(x, y, r=3, c="#d9cf9a"):
+    return oval(x, y, r * 1.5, r * 1.2, INK) + oval(x, y, r, r * .7, c) + oval(x + r * .3, y, r * .3, r * .5, INK)
 
 
 def guests(p):
-    """Travellers who walk around in the halls. They look to the right."""
-    case = lambda x, y, c: line(f"M{x - 7},{y - 24} v-7 h14 v7", INK, 4) + blk(x - 17, y - 25, 34, 25, c, 4, 4) + line(f"M{x - 17},{y - 14} h34", dk(c, .4), 2.6)
-    p.add("pass0", boots("#3a2430", 11) + sh("M-28,-10 C-36,-70 -20,-96 4,-96 C28,-96 38,-70 30,-10 Z", "#74c9ff", 5) + eyes(((6, -72), (22, -72)), 8) + smile(15, -54, 7) + path("M-30,-40 Q0,-26 32,-40 L32,-30 Q0,-16 -31,-30 Z", RED, 4) + line("M2,-96 q-6,-14 6,-20", INK, 4) + oval(9, -118, 5, 5, YELLOW, 3.4) + case(40, 0, ORANGE))
-    p.add("pass1", sh("M-46,0 C-60,-12 -40,-24 -20,-20 H20 C34,-20 34,-56 26,-62 C38,-74 54,-60 48,-44 C44,-20 50,0 36,0 Z", "#ffb0d9", 5) + sh("M-34,-18 C-46,-60 14,-68 16,-22 C10,-8 -28,-8 -34,-18 Z", TEAL, 5) + line("M-8,-20 C-26,-24 -20,-46 -8,-42 C4,-38 -2,-26 -10,-30", INK, 4) + line("M32,-62 V-80 M42,-62 L48,-78", INK, 5) + eyes(((32, -84), (49, -82)), 7) + smile(42, -46, 5) + path("M-26,-60 h28 v-8 h-28 Z M-20,-68 v-16 h16 v16 Z", "#7a5aa8", 4))
-    p.add("pass2", line("M-9,0 V-34 M9,0 V-34 M-9,0 h10 M9,0 h10", INK, 6) + line("M-9,-2 V-34 M9,-2 V-34", ORANGE, 2.4) + sh("M-30,-40 C-34,-72 -12,-80 4,-80 L6,-112 C8,-130 36,-128 36,-110 C36,-96 26,-94 24,-84 C36,-70 32,-34 4,-30 C-14,-28 -28,-30 -30,-40 Z", "#ffd76a", 5) + eyes(((22, -112),), 7) + path("M34,-112 L54,-104 L33,-100 Z", ORANGE, 4) + sh("M8,-126 q8,-16 20,-2 Z", RED, 3.6) + sh("M-22,-56 C-24,-40 0,-36 10,-46 C4,-60 -10,-66 -22,-56 Z", "#f0b03f", 4))
-    p.add("pass3", sh("M-26,0 V-8 H-18 V-40 H18 V-8 H26 V0 Z", "#efe6d2", 4.5) + sh("M-48,-42 C-46,-92 46,-92 48,-42 C24,-32 -24,-32 -48,-42 Z", "#d9483f", 5) + "".join(oval(x, y, r, r * .8, "#fff", 3) for x, y, r in ((-22, -60, 8), (6, -72, 9), (28, -54, 6))) + eyes(((2, -26), (14, -26)), 5) + smile(8, -16, 4))
-    p.add("pass4", blk(-20, -10, 40, 10, IRON, 5, 4) + sh("M-26,-58 H26 V-10 H-26 Z", "#9fe8c8", 4.5) + path(box(-20, -52, 40, 24, 5), "#1b2744", 4) + oval(-8, -40, 5, 6, "#74f2d6") + oval(10, -40, 5, 6, "#74f2d6") + line("M0,-58 V-70", INK, 4) + oval(0, -73, 5, 5, RED, 3.4) + blk(-34, -46, 8, 22, STEEL3, 3, 3.4) + blk(26, -46, 8, 22, STEEL3, 3, 3.4) + "".join(blk(-24 + i * 3, -90 + i * -0 - i * 0, 0, 0, RED) for i in range(0)))
-    p.add("pass5", "".join(line(f"M{x},-20 q{d},14 {d * 1.6:.0f},20", INK, 6) for x, d in ((-14, -10), (-4, -4), (6, 4), (16, 10))) + sh("M-34,-24 C-36,-66 36,-66 34,-24 C20,-12 -20,-12 -34,-24 Z", "#c98cff", 5) + eyes(((-6, -44), (14, -44)), 7.5) + smile(6, -28, 5) + path("M-22,-60 C-10,-84 20,-84 28,-58 Z", TEAL, 4.5) + path("M-28,-56 Q2,-68 34,-56 L32,-50 Q2,-60 -27,-50 Z", dk(TEAL, .2), 3.6))
-    p.add("pass6", boots("#5a3f3a", 10) + torso("#7f9a4f", 30, 70, 32) + sh("M-30,-70 C-36,-116 36,-116 32,-70 C20,-58 -20,-58 -30,-70 Z", "#f0c0a0", 5) + sh("M-34,-88 C-34,-128 34,-128 34,-90 C14,-100 -14,-100 -34,-88 Z", "#5a4a78", 5) + eyes(((4, -82), (20, -82)), 6) + smile(13, -70, 5) + path("M-22,-48 H24 V-38 H-22 Z", YELLOW, 3.4) + case(-36, 0, "#5b8def"))
-    p.add("pass7", "".join(at(x, 0, sh(f"M-13,0 C-17,-{h} 17,-{h} 13,0 Z", c, 4.2) + eyes(((-1, -h * .5), (8, -h * .5)), 4.4) + line(f"M0,{-h * .74:.0f} V{-h * .74 - 9:.0f}", INK, 3) + oval(0, -h * .74 - 11, 3.4, 3.4, YELLOW, 2.4)) for x, h, c in ((-30, 40, "#ff8fb8"), (0, 54, "#6fd98a"), (30, 34, "#ffb02e"))))
-    # robots: one sweeps, one carries
-    p.add("bot0", sh("M-26,-6 L-20,-34 H20 L26,-6 Z", YELLOW, 4.5) + path("M-30,-8 H30 L34,0 H-34 Z", IRON, 4) + sh("M-14,-34 C-14,-52 14,-52 14,-34 Z", "#74d9ff", 4) + oval(5, -41, 4, 5, INK) + line("M-20,-24 L-34,-46", INK, 5) + line("".join(f"M{x},0 v5 " for x in range(-28, 34, 8)), "#efe6d2", 3))
-    p.add("bot1", oval(-16, -8, 8, 8, IRON, 4) + oval(16, -8, 8, 8, IRON, 4) + blk(-28, -28, 56, 16, STEEL, 5, 4.5) + case(-6, -28, RED) + at(0, -53, blk(-20, -16, 28, 16, "#5b8def", 3, 4)) + line("M28,-20 V-60", INK, 6) + sh("M18,-60 h24 v-18 h-24 Z", STEEL3, 4) + oval(32, -69, 5, 5, "#74f2d6", 2.6))
+    """Travellers who walk around in the halls, or sit, or lie. They look to the right."""
+    # 0 the drunk: a hat, a bottle and no plan
+    p.add("pass0", legs("#4a4038", w=12, t=8, h=44) + at(0, -40, coat("#5f5a44", 30, 74, 32, 0, patch(-20, -40, 14, 12, "#7a6a4a", 6) + blood(12, -34, 6, 5, "#4a3a20"), 20, 7), 5) + line("M-26,-96 C-40,-78 -36,-62 -30,-50", INK, 15) + line("M-26,-96 C-40,-78 -36,-62 -30,-50", "#4f4a38", 8)
+          + at(12, -128, noir("M-17,-4 C-18,-20 16,-22 18,-4 L22,4 L17,8 C16,20 6,24 -4,22 C-14,20 -17,8 -17,-4 Z", "#a87a68", 4.4, 5, blood(17, 4, 6, 3, "#a8404a")) + stubble2(-10, 12, 14, 22) + eye(6, -2, 2.6, "#c9a09a") + eye(15, -2, 2.4, "#c9a09a") + line("M6,13 q5,-3 9,1", INK, 2.6) + noir("M-28,-8 C-14,-18 14,-18 28,-10 L26,-5 C12,-12 -14,-12 -27,-3 Z", "#33292a", 3.6, 3) + noir("M-17,-12 C-18,-34 -4,-32 0,-28 C6,-34 18,-32 17,-13 C6,-18 -6,-18 -17,-12 Z", "#4a3c38", 4, 4), 10)
+          + line("M24,-94 C42,-86 46,-76 44,-66", INK, 15) + line("M24,-94 C42,-86 46,-76 44,-66", "#6a644c", 8) + whisky(46, -48, .95, "#8a4a1a", .3, 14) + oval(44, -64, 7, 7, "#a87a68", 3.4))
+    # 1 the wounded miner: one leg stayed below
+    p.add("pass1", line("M-10,-44 V-20", INK, 18) + line("M-10,-44 V-22", "#4a4038", 10) + line("M-10,-20 V0", INK, 9) + line("M-10,-20 V-1", "#7a5a3a", 4) + noir("M4,-48 H20 L21,-12 H26 Q32,-8 32,0 H5 Z", "#4a4038", 4.4, 4) + coat("#8a6a34", 30, 108, 28, 40, line("M-40,-70 H40", INK, 10) + line("M-40,-70 H40", "#b9a860", 5) + grime(-30, -106, 60, 50, 3, 7, COAL, .6) + blood(-10, -52, 9, 7), 21, 7)
+          + line("M-34,2 L-22,-92", INK, 9) + line("M-34,0 L-22,-90", "#7a5a3a", 4) + line("M-34,-92 H-12", INK, 9) + line("M-33,-92 H-13", "#5a4030", 4)
+          + at(10, -126, noir("M-16,0 C-18,-20 16,-22 18,-2 C20,16 10,22 0,22 C-10,22 -15,14 -16,0 Z", "#96705c", 4.4, 5, f'<path d="M-20,2 H24 V24 H-20 Z" fill="{COAL}" opacity=".5"/>') + wrap(-17, -8, 36, 10, 2, -8, RAG, (-6, -4, 5)) + eye(13, -1, 2.6) + line("M5,12 q5,-3 10,0", INK, 2.6) + noir("M-22,-8 C-22,-34 22,-36 23,-10 L28,-6 L-24,-3 Z", "#9a7426", 4.4, 5) + oval(12, -18, 5.4, 5.4, "#4a4a50", 3)))
+    # 2 the soldier without an army
+    p.add("pass2", legs("#4a4c3a", w=13, t=9, h=52) + coat("#565a42", 34, 116, 32, 38, path("M-50,-110 H-20 L-26,-40 H-50 Z", "#454936") + blood(16, -96, 5, 6, "#6b1a1e"), 22, 7) + belt(-52, 31) + line("M-28,-108 L24,-56", INK, 9) + line("M-28,-108 L24,-56", "#3a2c22", 4.4) + "".join(path(box(x, -48, 11, 13, 1), "#3f422f", 2.8) for x in (-26, 14)) + path(box(14, -100, 12, 9, 0), "#454936", 2) + line("M15,-100 l10,8 M25,-100 l-10,8", INK, 2)
+          + at(-30, -30, line("M0,10 L-8,-104", INK, 10) + line("M0,8 L-8,-102", "#3a3f4c", 4.6) + path("M4,14 L-4,-20 L-12,-19 L-10,16 Z", "#5a4030", 3.4))
+          + at(8, -132, noir("M-15,0 C-16,-20 14,-22 16,-2 L20,6 L15,9 C14,20 6,23 -3,22 C-11,20 -15,12 -15,0 Z", "#8d6d5a", 4.4, 5) + scar(4, -4, 4, 70) + eye(13, -1, 2.6, "#b9c5cc") + line("M4,13 h10", INK, 2.8) + stubble2(-8, 10, 12, 21) + noir("M-22,-4 C-24,-34 22,-36 23,-8 Q2,-14 -22,-4 Z", "#4a4e3a", 4.6, 5) + hole(4, -20, 4)))
+    # 3 the one with the bandages. Only the eyes are out
+    p.add("pass3", legs("#6a6460", w=11, t=8, h=50) + coat("#7a7468", 28, 112, 28, 32, "".join(line(f"M-40,{y} L40,{y + d}", INK, 2) for y, d in ((-104, 9), (-92, -7), (-80, 10), (-66, -8), (-54, 8), (-42, -5))) + blood(8, -78, 11, 9, BLOOD, 3) + blood(-14, -50, 7, 12), 23, 7) + noir(f"M-30,-112 C-48,-90 -48,-60 -44,-26 {rags(-44, -20, -26, INK, 5, 10)} L-18,-64 L-14,-108 Z", "#4a4038", 4.6, 5)
+          + line("M20,-100 C40,-90 34,-72 18,-72", INK, 15) + line("M20,-100 C40,-90 34,-72 18,-72", RAG2, 8) + line("M-12,-108 L20,-76", INK, 3)
+          + at(8, -130, noir("M-17,0 C-18,-24 17,-24 18,-2 C19,16 9,23 0,23 C-10,23 -16,14 -17,0 Z", RAG, 4.4, 5, "".join(line(f"M-22,{y} L24,{y + d}", INK, 2) for y, d in ((-16, 6), (-8, -5), (6, 5), (14, -4), (20, 3))) + blood(-6, -10, 8, 15)) + path("M3,-5 H20 V4 H3 Z", COAL) + eye(8, -1, 2.4, "#e8b04a") + eye(15, -1, 2.2, "#e8b04a") + line("M5,13 h10", INK, 3)))
+    # 4 the guard of the Company: a mask, a coat of rubber, a club
+    p.add("pass4", legs("#23242e", "#14121a", 14, 52, 10) + coat("#34363f", 37, 122, 36, 26, path("M-6,-130 L-10,0 H10 L6,-130 Z", "#23242c") + line("M-50,-96 H50", "#8a6a2a", 6), 24, 9) + belt(-60, 34, "#17131c", "#a87e34") + noir("M-46,-118 q16,-12 26,0 l-4,16 h-22 Z M46,-118 q-16,-12 -26,0 l4,16 h22 Z", "#4a4d5a", 4.4, 4) + path(box(12, -92, 16, 11, 1), "#a87e34", 2.4) + gear(20, -86.5, 4, "#4a3a1e", 6, 1.4)
+          + line("M36,-98 C48,-84 46,-72 42,-62", INK, 16) + line("M36,-98 C48,-84 46,-72 42,-62", "#34363f", 9) + line("M42,-70 L52,-20", INK, 10) + line("M42,-69 L52,-22", "#5a4030", 5) + "".join(line(f"M{47 + i * 1.6:.0f},{-44 + i * 8} l7,-2", "#a8adba", 2.4) for i in range(3)) + oval(42, -60, 7, 7, "#17131c", 3)
+          + at(4, -140, noir("M-19,2 C-20,-24 19,-26 20,-2 C21,14 14,24 2,24 C-12,24 -18,16 -19,2 Z", "#4a4d5a", 4.6, 6) + path("M-4,-7 a8,8 0 1,0 .1,0 Z M13,-7 a7,7 0 1,0 .1,0 Z", "#14121a", 3.4) + oval(-4, 1, 4, 4, "#e8703a") + oval(13, 1, 3.4, 3.4, "#e8703a") + nbox(0, 9, 18, 15, "#2a2c36", 3, 3.6, 3) + line("M4,13 h10 M4,17 h10 M4,21 h10", "#6a6f7c", 1.8) + noir("M-24,-8 C-22,-36 22,-38 25,-10 L30,-6 L-26,-3 Z", "#23242c", 4.4, 5) + path("M2,-26 l5,5 l-5,6 l-5,-6 Z", "#a87e34", 2.4) + pipe("M8,24 q-6,14 -20,8", "#3a3d4a", 7, 3)))
+    # 5 somebody on a bench. Nobody checked for three days
+    p.add("pass5", line("M-56,-24 H60", INK, 11) + line("M-56,-25 H60", "#6b4a34", 6) + line("M-46,-20 V0 M48,-20 V0", INK, 9) + line("M-46,-20 V-1 M48,-20 V-1", "#3a3f4c", 4)
+          + noir("M-52,-30 L-54,-46 H-46 L-42,-38 L-8,-44 L2,-30 Z", "#3a3440", 4.4, 4) + noir("M-16,-30 C-18,-56 6,-60 30,-54 L38,-30 Z", "#5a5444", 5, 6, wr("M-4,-52 q4,12 0,22 M14,-54 q4,12 2,24", 2.4)) + line("M8,-44 C6,-28 10,-16 14,-8", INK, 14) + line("M8,-44 C6,-28 10,-16 14,-9", "#4f4a3c", 7) + oval(15, -5, 6, 6, "#8d8a78", 3.4)
+          + at(46, -42, noir("M-14,0 C-14,-16 10,-18 14,-4 L18,2 L14,6 C12,14 -10,16 -14,0 Z", "#8d8a78", 4.2, 4) + line("M4,-5 h5", INK, 2.4) + line("M8,7 h5", INK, 2.4), -80) + noir("M36,-62 C42,-76 66,-70 64,-52 L60,-48 C58,-58 48,-62 36,-62 Z", "#33292a", 4, 4) + rat(-30, -44, .72) + whisky(28, 0, .72, "#7a4a1e", .1, 96) + oval(48, -68, 1.6, 1.4, INK) + oval(28, -66, 1.6, 1.4, INK) + path("M-60,-40 l10,2 l-1,11 l-9,-1 Z", RAG, 2.2))
+    # 6 the preacher of nothing: a sign with no words on it
+    p.add("pass6", legs("#23202a", w=11, t=7, h=30) + coat("#2c2834", 30, 120, 34, 8, path("M-3,-126 L-6,0 H6 L3,-126 Z", "#17131c"), 26, 7) + path("M-8,-120 H8 L5,-108 H-5 Z", "#8f8a80", 3) + line("M-40,6 V-150", INK, 9) + line("M-40,4 V-148", "#6b4a34", 4) + at(-40, -146, noir("M-28,-20 L28,-22 L30,16 L-29,18 Z", "#8a7a5a", 4.4, 5, grime(-28, -20, 58, 30, 4, 7, COAL, .4)))
+          + line("M-26,-104 C-44,-96 -48,-88 -42,-78", INK, 14) + line("M-26,-104 C-44,-96 -48,-88 -42,-78", "#2c2834", 7) + oval(-40, -78, 6.4, 6.4, "#a08a7c", 3.4) + line("M26,-104 C44,-100 50,-110 52,-122", INK, 14) + line("M26,-104 C44,-100 50,-110 52,-122", "#2c2834", 7) + path("M46,-124 l0,-14 l4,8 l1,-12 l4,12 l4,-9 l-1,14 l-5,6 Z", "#a08a7c", 3)
+          + at(4, -138, noir("M-14,-2 C-14,-22 14,-24 15,-4 L18,4 L14,8 C14,16 10,26 2,28 C-8,26 -14,14 -14,-2 Z", "#a08a7c", 4.4, 5) + line("M-14,-8 C-22,4 -20,18 -22,26 M14,-12 C20,-2 18,2 20,6 M-10,-16 C-20,-14 -22,-2 -26,4", INK, 4.4) + line("M-14,-8 C-22,4 -20,18 -22,26 M-10,-16 C-20,-14 -22,-2 -26,4", "#8f8a86", 2) + eye(5, -3, 3.2, "#e8e4d0") + eye(14, -3, 3, "#e8e4d0") + path("M3,10 h12 v8 h-10 Z", "#3a1418", 2.8) + teeth(4, 10, 10, 4, 4, False, 6) + path("M-2,20 C0,34 6,40 8,46 C12,38 14,28 13,20 Z", "#8f8a86", 3.4)))
+    # 7 the debtor: a collar of the Company, a number and a chain with a ball
+    p.add("pass7", legs("#6a5a34", w=11, t=8, h=48) + coat("#8a7440", 27, 106, 25, 38, "".join(path(f"M-50,{y} H50 V{y + 7} H-50 Z", "#4a3e26") for y in (-100, -84, -68, -52)), 27, 6) + path(box(-12, -92, 26, 14, 0), RAG, 2.6) + line("M-7,-88 v7 M-2,-88 v7 M3,-88 v7 M8,-88 v7", INK, 2.2) + at(-22, -12, chain(0, 0, 4, 78)) + noir(ring(-66, -14, 14), "#3a3d48", 4.4, 5) + nbox(-24, -16, 18, 8, "#5a5f70", 2, 3.6, 2)
+          + line("M-22,-94 C-34,-78 -16,-68 -4,-64 M22,-94 C36,-78 20,-68 10,-64", INK, 14) + line("M-22,-94 C-34,-78 -16,-68 -4,-64 M22,-94 C36,-78 20,-68 10,-64", "#7a6838", 7) + nbox(-8, -72, 20, 11, "#5a5f70", 3, 3.6, 3)
+          + at(4, -122, noir("M-15,0 C-16,-22 14,-24 16,-3 L19,5 L15,8 C14,18 6,22 -2,21 C-10,20 -15,12 -15,0 Z", "#a58070", 4.4, 5) + shadow("M-15,-4 C-14,-22 13,-24 15,-6 C8,-12 -6,-12 -15,-4 Z", .5) + eye(5, -1, 2.6) + eye(14, -1, 2.4) + line("M5,12 q5,-4 9,0", INK, 2.6) + blood(-2, 6, 3, 5, "#8e2a34") + nbox(-14, 18, 28, 9, "#5a5f70", 2, 3.8, 2) + oval(10, 22, 2, 2, "#ff5a3a", 1.4)))
+    # robots: one moves the dirt, one takes the dead away
+    p.add("bot0", noir("M-28,-8 L-22,-40 H22 L28,-8 Z", "#6a5a2a", 4.6, 6, hazard(-30, -16, 60, 9, 0, 9)) + path("M-32,-9 H32 L36,0 H-36 Z", "#33343e", 4) + noir("M-15,-40 C-15,-58 15,-58 15,-40 Z", "#4a4f5c", 4, 4) + oval(6, -46, 6, 5, COAL, 2) + oval(7, -46, 3, 2.6, "#ff5a3a") + line("M-22,-28 L-38,-58", INK, 6) + line("M-22,-28 L-38,-58", "#7a7f90", 2.4) + line("".join(f"M{x},0 v5 " for x in range(-30, 36, 7)), "#6a4a3a", 3) + smear(24, -4, 26, 8, BLOOD) + hole(-10, -30, 3.4))
+    p.add("bot1", oval(-26, -8, 9, 9, "#23242c", 4) + oval(26, -8, 9, 9, "#23242c", 4) + nbox(-44, -28, 88, 14, "#4a4f5c", 3, 4.6, 4) + bodybag(-40, -28, 82) + line("M46,-20 V-70", INK, 7) + line("M46,-20 V-70", "#7a7f90", 3) + noir("M34,-68 h25 v-22 h-25 Z", "#5a5f70", 4.4, 5) + oval(48, -79, 5, 5, COAL, 2) + oval(49, -79, 2.6, 2.6, "#ff5a3a") + line("M-38,-30 v-6 M20,-30 v-10", "#6a4a2c", 5))
+
+
+def stubble2(x0, y0, x1, y1, n=12):
+    q = random.Random(int(x0 + y1))
+    return "".join(line(f"M{q.uniform(x0, x1):.1f},{q.uniform(y0, y1):.1f} l.5,2.6", INK, 1.3, 'opacity=".7"') for _ in range(n))
 
 
 def pets(p):
-    """Twenty small friends. They look to the right, and the eyes come from the code."""
-    foot = lambda xs, c: "".join(oval(x, -4, 7, 5, c, 3.4) for x in xs)
+    """Twenty things that followed a hauler home. They look to the right, and the eyes come from the code."""
+    leg = lambda xs, c, h=16, w=5: "".join(line(f"M{x},{-h} L{x + 1},-3 h5", INK, w + 5) + line(f"M{x},{-h} L{x + 1},-3 h4", c, w) for x in xs)
     P = [
-        foot((-10, 10), "#e0609a") + sh("M-30,-24 l-5,-10 l10,0 l0,-11 l10,6 l5,-11 l8,9 l9,-7 l3,11 l11,-1 l-4,10 l9,6 l-8,7 l4,10 l-11,0 l-5,9 l-9,-5 l-8,6 l-5,-8 l-11,2 l0,-11 l-9,-4 Z", "#ff9bc8", 4),
-        "".join(line(f"M{x},-22 q{d},10 0,20", INK, 6.5) + line(f"M{x},-22 q{d},10 0,20", "#8fe0ff", 2.8) for x, d in ((-14, -8), (-4, 6), (6, -6), (15, 8))) + sh("M-26,-22 C-28,-60 28,-60 26,-22 C14,-14 -14,-14 -26,-22 Z", "#8fe0ff", 4) + oval(-10, -44, 6, 4, "#fff", 0, 'opacity=".7"'),
-        sh("M-30,0 C-36,-10 -20,-12 0,-12 H14 C18,-30 34,-30 34,-16 C34,-4 28,0 20,0 Z", "#ffd76a", 4) + oval(-6, -24, 21, 20, "#8c7bff", 4) + path(ring(-6, -24, 28, 7), "none", 8) + path(ring(-6, -24, 28, 7), "none", 3.4, "#ffb0d9") + line("M20,-26 L18,-40 M28,-26 L34,-38", INK, 4),
-        foot((-10, 10), "#d9593f") + sh("M-34,-14 C-24,-10 -22,-24 -18,-32 C-10,-54 26,-56 28,-34 C30,-18 24,-6 4,-6 C-10,-4 -22,-4 -34,-14 Z", "#ff7a5c", 4) + sh("M-10,-28 C-28,-50 -34,-34 -30,-24 C-24,-26 -16,-22 -10,-20 Z", "#ffb02e", 3.6) + path("M4,-48 l4,-12 l6,10 Z M16,-48 l7,-10 l2,12 Z", "#ffe08a", 3.2) + oval(4, -14, 11, 7, "#ffd9a0"),
-        foot((-16, 12), "#4f9e54") + sh("M12,-16 C16,-38 38,-36 36,-20 C34,-8 24,-6 12,-8 Z", "#8fd96f", 4) + sh("M-30,-8 C-32,-46 22,-46 20,-8 Z", "#4f8f5a", 4.4) + "".join(oval(x, y, 5, 4, "#8fd96f", 0) for x, y in ((-16, -20), (-2, -28), (8, -16))) + leaf(-6, -34, 16, 6, "#6fc46a", -20) + star(2, -40, 7, "#ffb0d9", 2.6, .55),
-        foot((-8, 10), ORANGE) + sh("M-24,-8 C-28,-62 28,-62 26,-8 C14,0 -12,0 -24,-8 Z", "#5b7fd0", 4) + path("M-8,-6 C-14,-46 26,-48 23,-8 C12,-2 0,-2 -8,-6 Z", "#ffffff", 0) + path("M20,-32 L34,-27 L20,-23 Z", ORANGE, 3) + sh("M-22,-34 C-36,-24 -34,-14 -28,-12 C-22,-18 -20,-24 -22,-34 Z", "#4a68b8", 3.6),
-        foot((-12, 8), "#d9964a") + sh("M-18,-10 C-50,-14 -44,-44 -30,-46 C-32,-32 -22,-26 -14,-24 Z", "#ffe6c0", 4) + sh("M-20,-8 C-24,-30 -8,-32 0,-32 L-2,-58 L12,-44 L22,-44 L36,-58 L34,-32 C38,-14 26,-6 6,-6 Z", "#f0b060", 4) + path("M8,-16 q12,8 22,-2 q-4,12 -14,11 Z", "#fff", 0) + oval(33, -24, 3.4, 2.8, INK),
-        line("M8,-44 C10,-58 20,-60 26,-58 M-2,-44 C-4,-58 -12,-62 -18,-60", INK, 4) + sh("M-6,-24 C-40,-52 -44,-20 -30,-10 C-20,-4 -10,-8 -4,-16 Z", "#fff2a8", 4) + sh("M-14,-20 C-16,-50 28,-50 26,-22 C24,-4 -10,-4 -14,-20 Z", "#ffe07a", 4) + oval(-6, -8, 8, 6, "#fff8d0", 3),
-        foot((-10, 10), "#3a2a2a") + sh("M-6,-44 C-30,-66 -36,-44 -20,-34 Z M8,-46 C0,-70 24,-68 18,-46 Z", "#dff4ff", 3.4) + sh("M-28,-22 C-28,-50 28,-50 28,-22 C28,-2 -28,-2 -28,-22 Z", YELLOW, 4, -4, -4, True, path("M-18,-60 h9 V0 h-9 Z M-2,-60 h9 V-34 h-9 Z", "#3a2a2a")) + oval(22, -20, 5, 4, "#3a2a2a"),
-        foot((-10, 12), "#6f5fc0") + "".join(path(f"M{x},{y} l{dx},{dy} l13,9 Z", c, 3.4) for x, y, dx, dy, c in ((-26, -16, -12, -16, "#b9a8ff"), (-22, -28, -6, -22, "#8ce8ff"), (-10, -36, 2, -24, "#d9ccff"), (2, -40, 12, -18, "#8ce8ff"))) + sh("M-28,-10 C-28,-40 6,-44 18,-32 C24,-26 38,-20 38,-14 C30,-4 -20,-2 -28,-10 Z", "#9c8cff", 4) + oval(37, -16, 4, 3.6, INK),
-        "".join(oval(x, -6, 6, 6, IRON, 3.4) for x in (-12, 12)) + line("M-28,-12 C-44,-10 -40,-28 -48,-30", INK, 4) + sh("M-28,-8 C-28,-38 8,-40 22,-26 L38,-14 C32,-6 -20,-4 -28,-8 Z", STEEL3, 4) + oval(0, -36, 10, 10, STEEL3, 3.6) + oval(0, -36, 5, 5, "#ffb0b0") + line("M-14,-34 V-46 M-20,-46 h12 M-20,-50 a4,4 0 1,1 .1,0", BRASS, 3.4) + oval(38, -14, 4, 4, RED, 3),
-        "".join(line(f"M{x},-8 l{d},8", INK, 5) for x, d in ((-18, -7), (-10, -3), (10, 3), (18, 7))) + sh("M-30,-34 C-44,-44 -40,-60 -28,-58 L-28,-48 L-20,-54 C-16,-44 -20,-36 -26,-32 Z M30,-34 C44,-44 40,-60 28,-58 L28,-48 L20,-54 C16,-44 20,-36 26,-32 Z", RED, 3.6) + sh("M-28,-18 C-28,-40 28,-40 28,-18 C20,-4 -20,-4 -28,-18 Z", "#ff6f5c", 4) + line("M-8,-36 V-44 M8,-36 V-44", INK, 4),
-        "".join(line(f"M{x},-12 V-1", INK, 6) for x in (-14, -5, 6, 14)) + sh("M-32,-18 C-42,-32 -26,-42 -18,-38 C-14,-54 10,-52 12,-40 C26,-42 30,-26 20,-18 C14,-6 -26,-6 -32,-18 Z", "#ffffff", 4) + sh("M12,-20 C10,-42 38,-42 36,-22 C34,-10 16,-10 12,-20 Z", "#8fa0cf", 4) + path("M14,-34 l-8,-6 l2,10 Z", "#8fa0cf", 3),
-        "".join(blk(x, -12, 8, 12, IRON, 2, 3) for x in (-22, -8, 8)) + line("M-28,-28 l-10,-12", INK, 5) + blk(-28, -34, 44, 24, "#c9493f", 5, 4) + path("M-26,-28 h40 v7 h-40 Z", CREAM, 2.4) + blk(8, -52, 28, 24, STEEL3, 6, 4) + path("M12,-52 l-4,-12 l12,8 Z M32,-52 l4,-12 l-12,8 Z", STEEL, 3) + oval(37, -38, 4, 4, INK),
-        foot((-20, 18), "#4fae5c") + sh("M-30,-10 C-34,-34 -22,-38 -18,-42 C-18,-58 2,-58 2,-44 H8 C8,-58 28,-58 28,-42 C32,-36 36,-28 32,-10 C16,-2 -16,-2 -30,-10 Z", "#6fd98a", 4) + path("M-22,-20 Q4,-8 28,-20", "none", 3.2) + oval(4, -8, 16, 5, "#d9f5c0"),
-        foot((-14, 10), "#ff8fb8") + "".join(line(f"M8,-30 l{dx},{dy}", INK, 8) + line(f"M8,-30 l{dx},{dy}", RED, 3.4) for dx, dy in ((-20, -20), (-26, -8), (26, -20), (32, -8))) + sh("M-40,-12 C-24,-14 -18,-22 -10,-28 C-6,-46 30,-46 30,-24 C30,-8 14,-4 0,-6 C-16,-4 -30,-4 -40,-12 Z", "#ffc4dc", 4),
-        "".join(line(f"M{x},-4 v4 h6", INK, 4) for x in (-8, 6)) + sh("M-24,-20 L-26,-56 L-12,-48 H12 L26,-56 L24,-20 C20,-2 -20,-2 -24,-20 Z", "#b98561", 4) + oval(-9, -34, 11, 11, "#ffe6c0") + oval(11, -34, 11, 11, "#ffe6c0") + path("M-3,-28 h8 l-4,8 Z", ORANGE, 2.8) + line("M-10,-12 l4,3 l4,-3 M4,-12 l4,3 l4,-3", dk("#b98561", .4), 2.6),
-        pot(0, 0, 34, 20, COPPER, 4) + sh("M-16,-22 C-20,-62 20,-62 16,-22 Z", "#5fae7a", 4, -4, -4, True, line("M-7,-60 V-20 M7,-60 V-20", "#3f8a5c", 3)) + line("M-16,-36 q-12,0 -10,-12 M16,-32 q12,0 10,-14", INK, 11) + line("M-16,-36 q-12,0 -10,-12 M16,-32 q12,0 10,-14", "#5fae7a", 5) + star(4, -56, 10, "#ff8fb8", 3.2, .55),
-        sh("M-24,-4 C-30,-60 28,-62 26,-6 C20,-12 14,-10 10,-2 C4,-10 -2,-10 -6,-2 C-12,-10 -18,-10 -24,-4 Z", "#dfe6ff", 4),
-        foot((-14, 8), "#ffd24a") + line("M-24,-12 C-46,-14 -40,-40 -34,-44", INK, 9) + line("M-24,-12 C-46,-14 -40,-40 -34,-44", "#ffd24a", 4) + star(-34, -48, 10, "#fff2a8", 3.2) + sh("M-26,-8 C-28,-28 -10,-32 -4,-32 L-6,-56 L8,-44 H20 L34,-56 L32,-30 C36,-12 20,-6 0,-6 Z", "#ffe07a", 4) + star(13, -40, 6, "#fff", 0) + oval(30, -24, 2.6, 2.2, INK),
+        # 0 a louse as large as a boot
+        "".join(line(f"M{x},-14 l{d},-6 l{d * .6:.0f},20", INK, 4.6) for x, d in ((-18, -9), (-8, -7), (8, 7), (18, 9))) + noir("M-32,-14 C-34,-40 0,-46 16,-34 C30,-32 34,-22 32,-12 C22,-4 -22,-4 -32,-14 Z", "#9a8a78", 4, 6, line("M-20,-40 q-6,16 0,34 M-6,-44 q-6,18 0,38 M8,-40 q-4,16 0,34", "#5c4a40", 3)) + line("M28,-32 L38,-46 M22,-34 L26,-50", INK, 3) + path("M32,-14 l8,4 l-9,2 Z", INK),
+        # 1 a brain in a jar that floats
+        noir("M-22,-20 C-24,-58 24,-58 22,-20 Z", "#3a5a58", 4, 6) + noir("M-15,-26 C-20,-48 16,-50 16,-28 C14,-20 -12,-20 -15,-26 Z", "#a8706c", 3, 4, line("M-10,-40 q6,4 2,10 M0,-46 q6,8 -2,14 q6,2 4,8 M10,-42 q-4,8 2,12", "#5c2a30", 2.4)) + line("M-14,-48 q4,-6 9,-7", "#cfe8e0", 2.6) + nbox(-26, -22, 52, 13, "#5a5f70", 3, 4, 4) + "".join(line(f"M{x},-9 q{d},8 0,14", INK, 4) for x, d in ((-14, -6), (0, 5), (13, 6))) + oval(18, -16, 2.4, 2.4, "#ff5a3a", 1.4),
+        # 2 the slug in a helmet
+        noir("M-40,0 C-46,-10 -26,-14 -4,-12 H14 C18,-32 38,-32 36,-16 C36,-4 28,0 20,0 Z", "#7a7a4a", 4, 5, "".join(oval(x, y, 2.6, 2, "#4a4a2c") for x, y in ((-26, -7), (-12, -8), (4, -5), (20, -10)))) + noir("M-28,-10 C-32,-44 14,-46 12,-10 Z", "#4a5068", 4.4, 6) + noir("M-6,-18 C-4,-34 10,-34 11,-14 Z", "#1c2830", 3, 3) + line("M-20,-32 q4,-6 9,-7", "#a8b0c8", 2.4) + hole(-16, -22, 3.4) + line("M22,-28 L20,-42 M30,-28 L36,-40", INK, 4) + line("M-44,0 h-12", "#a8b060", 3),
+        # 3 the lizard that burns
+        leg((-14, 14), "#6e3a28", 14) + noir("M-44,-6 C-30,-10 -24,-28 -10,-34 C4,-44 26,-46 36,-32 L42,-24 L34,-16 C22,-8 -14,-4 -44,-6 Z", "#8a4a30", 4, 5, "".join(oval(x, y, 4, 3, "#5c2a1c") for x, y in ((-16, -22), (-2, -30), (10, -22), (-26, -14)))) + "".join(path(f"M{x},{y} l4,-13 l7,10 Z", "#d9702a", 3) for x, y in ((-24, -22), (-12, -32), (0, -39), (12, -41))) + teeth(24, -20, 16, 5, 5, False, 7),
+        # 4 the turtle with a grave on its back
+        leg((-18, 12), "#5a6a44", 12, 7) + noir("M12,-14 C16,-34 38,-34 40,-20 C40,-8 26,-6 12,-8 Z", "#6a7a4a", 4, 4, wr("M20,-14 q8,4 18,0", 2)) + noir("M-32,-8 C-34,-42 22,-42 20,-8 Z", "#4a5a44", 4.4, 6, line("M-28,-20 L-14,-34 L4,-34 L16,-20 M-14,-34 L-12,-8 M4,-34 L4,-8", INK, 2.6)) + noir("M-14,-36 V-54 C-14,-64 6,-64 6,-54 V-36 Z", "#8a8a88", 3.6, 4) + line("M-9,-52 h10 M-8,-46 h8", INK, 2.4) + leaf(8, -34, 13, 5, "#4a6a3a", 40, 3),
+        # 5 the vulture
+        line("M-4,-14 V-2 h9 M8,-14 V-2 h9", INK, 6) + line("M-4,-14 V-3 M8,-14 V-3", "#b98a4a", 2.4) + noir("M-34,-6 L-26,-34 C-20,-54 6,-54 16,-40 C24,-26 20,-12 6,-10 L-8,-12 L-16,-4 L-20,-12 Z", "#2c2a34", 4.4, 6, line("M-18,-40 q-2,16 -10,28 M-6,-44 q0,18 -6,30", "#14121a", 3)) + noir("M8,-46 l6,-8 l4,7 l6,-6 l2,9 l-6,8 Z", "#a89a88", 3.4, 3) + line("M14,-46 C22,-54 14,-64 22,-68", INK, 11) + line("M14,-46 C22,-54 14,-64 22,-68", "#a8605a", 5.6) + noir("M14,-68 C14,-80 34,-80 34,-68 L44,-60 L40,-54 L34,-61 C26,-56 14,-58 14,-68 Z", "#a8605a", 3.8, 3) + path("M33,-68 L46,-61 L41,-52 L34,-61 Z", "#c9a050", 3),
+        # 6 the three-legged dog
+        line("M-20,-26 L-24,-4 h6 M20,-26 L20,-3 h7", INK, 10) + line("M-20,-26 L-24,-4 h5 M20,-26 L20,-3 h6", "#7a6a58", 5) + line("M8,-24 V-14", INK, 11) + line("M8,-24 V-16", "#7a6a58", 5) + wrap(3, -18, 10, 8, 2) + line("M-28,-34 C-38,-38 -40,-46 -38,-52", INK, 8) + line("M-28,-34 C-38,-38 -40,-46 -38,-52", "#7a6a58", 3.4) + noir("M-32,-26 C-34,-44 -8,-44 12,-44 L16,-60 L24,-52 L34,-54 L48,-40 L46,-32 L28,-30 C22,-20 -16,-18 -32,-26 Z", "#7a6a58", 4.2, 5, line("M-14,-40 q-3,10 0,18 M-6,-41 q-3,10 0,18 M2,-41 q-3,10 0,18", "#4a3e34", 2.4)) + path("M14,-58 l-6,16 l10,-4 Z", "#4a3e34", 3) + oval(47, -38, 3.6, 3, INK) + scar(-24, -32, 3, 10) + line("M34,-34 l10,0", INK, 2.4),
+        # 7 the moth that eats coats
+        "".join(line(f"M{x},-14 l{d},10", INK, 3) for x, d in ((-8, -4), (0, 0), (8, 4))) + noir("M-6,-24 C-46,-60 -52,-22 -34,-8 L-28,-14 L-22,-4 C-12,-6 -8,-12 -4,-16 Z", "#6a5a52", 4, 5, line("M-10,-24 L-36,-34 M-10,-20 L-34,-16", "#3a2e2c", 2.6)) + oval(-30, -28, 5, 6, "#b98a3a", 2.4) + oval(-30, -28, 2, 3, INK) + noir("M-14,-20 C-16,-44 26,-46 26,-24 C24,-8 -10,-6 -14,-20 Z", "#8a7a6c", 4, 5) + line("M8,-42 L4,-60 M18,-40 L26,-56", INK, 3) + "".join(line(f"M{x},{y} l{d},-4", INK, 2) for x, y, d in ((6, -50, -7), (5, -55, -7), (21, -47, 7), (23, -52, 7))),
+        # 8 the wasp of the wrecks
+        noir("M-6,-40 C-34,-66 -42,-44 -22,-32 Z M8,-44 C-4,-70 22,-70 18,-46 Z", "#8a9aa0", 3.4, 3) + noir("M-30,-18 C-30,-44 0,-46 2,-28 C2,-10 -22,-8 -30,-18 Z", "#8a6a24", 4, 4, path("M-22,-60 h7 V0 h-7 Z M-9,-60 h6 V0 h-6 Z", "#1d161a")) + path("M-29,-22 L-46,-10 L-28,-14 Z", INK) + noir("M0,-26 C0,-46 32,-46 34,-28 C34,-14 6,-12 0,-26 Z", "#3a2e2a", 4, 4) + line("M8,-14 l-4,12 M16,-13 l2,12 M24,-16 l6,12", INK, 3.4) + path("M32,-24 l8,2 l-6,6 Z M30,-20 l6,6 l-8,1 Z", "#c9a050", 2),
+        # 9 the hedgehog of needles, all used
+        leg((-12, 12), "#4a3e44", 10) + "".join(line(f"M{x},{y} l{dx},{dy}", INK, 5) + line(f"M{x},{y} l{dx},{dy}", c, 2) for x, y, dx, dy, c in ((-26, -16, -18, -10, "#a8b0ba"), (-22, -24, -16, -20, "#a8b0ba"), (-14, -32, -8, -26, "#8a5a5a"), (-4, -36, 0, -26, "#a8b0ba"), (6, -36, 10, -22, "#a8b0ba"), (-18, -28, -14, -26, "#a8b0ba"), (-26, -10, -20, 0, "#8a5a5a"))) + noir("M-28,-10 C-28,-40 6,-44 18,-32 C24,-26 40,-20 40,-14 C30,-4 -20,-2 -28,-10 Z", "#6a5a5c", 4, 5) + oval(39, -15, 3.6, 3.2, INK),
+        # 10 the rat with a metal jaw
+        leg((-14, 12), "#5a4c50", 10, 4) + line("M-28,-14 C-48,-10 -42,-34 -54,-34", INK, 6) + line("M-28,-14 C-48,-10 -42,-34 -54,-34", "#8a6068", 2.6) + noir("M-30,-10 C-32,-42 8,-44 20,-32 L42,-20 C36,-8 -20,-4 -30,-10 Z", "#5a4c50", 4, 5, wr("M-18,-30 l6,5 M-8,-34 l6,5 M2,-34 l5,5", 2)) + noir(ring(4, -38, 9), "#6a5a5e", 3.6, 3) + path("M10,-36 l8,-8 l-1,10 Z", INK) + noir("M14,-14 L42,-17 L40,-6 L18,-4 Z", "#8f94a3", 3.6, 3) + teeth(18, -16, 22, 6, 6, True, 9, "#d8dce6") + bolts([(20, -8)], 2) + oval(43, -20, 3, 3, INK),
+        # 11 the skull crab
+        "".join(line(f"M{x},-12 l{d},-8 l{d * .7:.0f},20", INK, 5) + line(f"M{x},-12 l{d},-8 l{d * .7:.0f},19", "#8a3a30", 2) for x, d in ((-18, -11), (-10, -7), (10, 7), (18, 11))) + noir("M26,-20 C42,-26 46,-36 40,-44 L38,-34 L30,-42 C26,-32 26,-26 22,-22 Z M-26,-20 C-42,-26 -46,-36 -40,-44 L-38,-34 L-30,-42 C-26,-32 -26,-26 -22,-22 Z", "#8a3a30", 3.6, 3) + noir("M-22,-16 C-28,-48 -10,-56 2,-56 C16,-56 30,-46 24,-16 L16,-12 V-6 H-14 V-12 Z", BONE, 4, 5, wr("M8,-54 l-4,10 l6,6", 2)) + path("M-16,-32 q8,-8 13,1 q-1,11 -9,9 q-6,-2 -4,-10 Z M4,-31 q6,-8 13,1 q0,10 -7,10 q-7,-1 -6,-11 Z M-1,-19 l2,-6 l3,6 Z", INK) + line("M-8,-12 v6 M-2,-12 v6 M4,-12 v6 M10,-12 v6", INK, 2),
+        # 12 the black sheep, half clean of its wool
+        leg((-14, 10), "#2a2430", 16) + noir("M-34,-22 C-44,-34 -28,-46 -20,-42 C-14,-56 8,-54 10,-44 C20,-46 24,-36 18,-24 C12,-12 -26,-12 -34,-22 Z", "#33303a", 4.2, 6, line("M-24,-34 q4,-6 9,-1 q4,-6 9,0 M-18,-24 q4,-6 9,-1", "#5a5564", 2.4)) + noir("M10,-28 C10,-46 28,-48 30,-38 L42,-26 C40,-16 20,-14 10,-28 Z", "#8a7f7c", 4, 4) + path("M12,-42 C2,-50 -2,-42 4,-36 Z", "#8a7f7c", 3) + line("M34,-22 l7,-1", INK, 2.4) + staples(-28, -18, 3, -4),
+        # 13 the dog of bolts with a red eye
+        "".join(nbox(x, -14, 8, 14, "#3a3f4c", 1, 3.4, 2) for x in (-24, -8, 8)) + line("M-28,-32 l-12,-10", INK, 6) + nbox(-30, -36, 46, 24, "#6b3028", 3, 4.2, 5, grime(-30, -36, 46, 20, 5, 6, COAL, .5)) + noir("M6,-54 H30 L46,-40 V-30 H8 Z", "#6a6f7c", 4, 4) + teeth(22, -31, 23, 7, 6, False, 4, "#b9bfcc") + path("M10,-54 l-2,-13 l11,11 Z", "#4a4f5c", 3) + hole(-14, -26, 3.4) + line("M-22,-36 v-8 h10", INK, 3.4),
+        # 14 the toad that sees too much
+        leg((-20, 16), "#4a5a34", 8, 8) + noir("M-34,-8 C-38,-34 -26,-40 -20,-44 C-18,-60 2,-58 4,-44 H8 C10,-60 30,-58 30,-42 C36,-34 40,-26 34,-8 C16,0 -16,0 -34,-8 Z", "#5a6a3a", 4.2, 6, "".join(oval(x, y, r, r * .8, "#3a4626") + oval(x - 1, y - 1, r * .5, r * .4, "#8a9a54") for x, y, r in ((-26, -24, 4), (-18, -14, 3), (26, -22, 4), (18, -10, 3), (2, -34, 3)))) + path("M-26,-22 Q4,-12 32,-22", "none", 3) + path("M18,-18 q4,14 -2,18", "none", 5) + line("M18,-18 q4,12 -1,16", "#a8404a", 3),
+        # 15 the leech with legs
+        leg((-14, 10), "#5c2a34", 12) + noir("M-44,-10 C-34,-16 -30,-30 -10,-34 C6,-46 32,-44 34,-26 C34,-8 14,-6 0,-7 C-16,-6 -30,-4 -44,-10 Z", "#7a3440", 4.2, 6, line("M-24,-28 q-4,12 0,20 M-12,-34 q-4,14 0,26 M0,-38 q-4,14 0,30", "#4a1c26", 2.6)) + oval(33, -20, 7, 10, "#2a0e14", 3.4) + "".join(path(f"M{33 + 5 * c:.1f},{-20 + 8 * s:.1f} l{-3 * c - s * 1.6:.1f},{-4 * s + c * 1.6:.1f} l{s * 3.2:.1f},{-c * 3.2:.1f} Z", BONE, 1) for c, s in ((0, -1), (.8, -.5), (.8, .5), (0, 1), (-.8, .5), (-.8, -.5))),
+        # 16 the owl that reads the names of the dead
+        line("M-8,-6 v5 h7 M6,-6 v5 h7", INK, 4.4) + noir("M-26,-18 L-28,-58 L-12,-49 H12 L28,-58 L26,-18 C20,0 -20,0 -26,-18 Z", "#5c4c40", 4.2, 6, line("M-12,-16 l4,4 l4,-4 M2,-16 l4,4 l4,-4 M-5,-9 l4,4 l4,-4", "#33292a", 2.6)) + oval(-10, -35, 12, 12, "#8a7a68", 3) + oval(12, -35, 12, 12, "#8a7a68", 3) + path("M-4,-30 h9 l-4,11 Z", "#b98a3a", 2.8) + line("M-22,-48 L-4,-40 M22,-48 L4,-40", INK, 4.4) + scar(14, -52, 4, 72),
+        # 17 the plant that bites, in a boot
+        noir("M-24,0 V-26 H8 V-14 Q26,-12 26,0 Z", "#4a3428", 4.2, 5, line("M-4,-24 h10 M-4,-18 h10", "#8a7a5a", 2)) + line("M-8,-24 C-14,-38 -2,-42 0,-50", INK, 9) + line("M-8,-24 C-14,-38 -2,-42 0,-50", "#4a6a3a", 4) + leaf(-10, -30, 15, 5, "#4a6a3a", -70, 3) + noir("M-22,-50 C-24,-74 24,-76 26,-54 L10,-50 Z", "#6a2c3a", 4, 5, "".join(oval(x, y, 2.4, 2, "#a85a64") for x, y in ((-10, -62), (2, -66), (14, -60)))) + noir("M-20,-50 L10,-50 L26,-50 C22,-32 -14,-30 -20,-50 Z", "#54222e", 4, 4) + teeth(-16, -52, 38, 9, 7, False, 5) ,
+        # 18 one small piece of the Hush
+        noir("M-24,-2 C-32,-62 30,-64 27,-4 L18,-12 L10,0 L2,-11 L-6,1 L-14,-10 Z", "#3a3c58", 4, 6) + path("M-14,-24 C-16,-48 22,-50 20,-26 C18,-14 -10,-12 -14,-24 Z", "#0a0a14") + line("M-24,-26 q-12,2 -14,12 M-24,-26 q-10,-4 -16,2 M27,-28 q10,4 10,14", "#565a72", 3.4),
+        # 19 the cat that ate a lamp
+        leg((-16, 12), "#2a2430", 14) + line("M-26,-20 C-48,-20 -38,-46 -46,-54", INK, 9) + line("M-26,-20 C-48,-20 -38,-46 -46,-54", "#33303a", 4) + noir("M-30,-14 C-32,-36 -10,-36 -2,-38 L-4,-60 L8,-50 H20 L34,-60 L34,-36 C38,-18 22,-8 0,-8 C-16,-6 -28,-6 -30,-14 Z", "#2c2834", 4.2, 6) + oval(-10, -21, 10, 8, "#8a3a14") + oval(-10, -21, 6, 5, "#ff9a3a") + oval(-11, -22, 2.6, 2.2, "#fff2c8") + line("M-19,-29 v16 M-13,-31 v20 M-7,-31 v20 M-1,-29 v16", "#1a161f", 2.6) + line("M26,-30 l12,-2 M26,-27 l12,3", "#5a5564", 1.6),
     ]
     for i, b in enumerate(P):
         p.add(f"pet{i}", b, "0,0")
 
 
 def make(out):
-    p = Page(out, "bodies", "-120 -170 240 190", 0.55)
+    p = Page(out, "bodies", "-120 -190 240 210", 0.55)
     bodies(p)
     guests(p)
     p.save()

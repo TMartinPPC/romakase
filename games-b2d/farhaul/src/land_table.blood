@@ -207,251 +207,239 @@ const LA_PROP_NAME: [str; 196] = [
     "only_17"
 ]
 const LA_PROP: [LaProp; 196] = [
-    LaProp { land: 0, sort: 1, only: 99, many: 3, from: 0, layers: 4, r: 40.0, wide: 80.0, sway: 0.012 }
-    LaProp { land: 0, sort: 1, only: 99, many: 6, from: 4, layers: 4, r: 20.0, wide: 36.0, sway: 0.030 }
-    LaProp { land: 0, sort: 3, only: 99, many: 8, from: 8, layers: 3, r: 0.0, wide: 24.0, sway: 0.030 }
-    LaProp { land: 0, sort: 0, only: 99, many: 2, from: 11, layers: 4, r: 84.0, wide: 150.0, sway: 0.000 }
-    LaProp { land: 0, sort: 3, only: 99, many: 9, from: 15, layers: 1, r: 0.0, wide: 22.0, sway: 0.050 }
-    LaProp { land: 0, sort: 2, only: 99, many: 6, from: 16, layers: 2, r: 12.0, wide: 40.0, sway: 0.040 }
-    LaProp { land: 0, sort: 2, only: 99, many: 6, from: 18, layers: 2, r: 20.0, wide: 56.0, sway: 0.018 }
-    LaProp { land: 0, sort: 2, only: 99, many: 5, from: 20, layers: 3, r: 30.0, wide: 60.0, sway: 0.000 }
-    LaProp { land: 0, sort: 2, only: 99, many: 3, from: 23, layers: 2, r: 26.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 0, sort: 1, only: 99, many: 4, from: 25, layers: 3, r: 24.0, wide: 52.0, sway: 0.020 }
-    LaProp { land: 0, sort: 2, only: 99, many: 3, from: 28, layers: 3, r: 30.0, wide: 84.0, sway: 0.000 }
-    LaProp { land: 0, sort: 3, only: 99, many: 6, from: 31, layers: 1, r: 0.0, wide: 30.0, sway: 0.000 }
-    LaProp { land: 0, sort: 0, only: 0, many: 1, from: 32, layers: 5, r: 110.0, wide: 170.0, sway: 0.000 }
-    LaProp { land: 0, sort: 0, only: 13, many: 1, from: 37, layers: 6, r: 34.0, wide: 60.0, sway: 0.012 }
-    LaProp { land: 0, sort: 0, only: 27, many: 1, from: 43, layers: 4, r: 50.0, wide: 80.0, sway: 0.000 }
-    LaProp { land: 1, sort: 0, only: 99, many: 2, from: 47, layers: 3, r: 74.0, wide: 108.0, sway: 0.000 }
-    LaProp { land: 1, sort: 1, only: 99, many: 5, from: 50, layers: 2, r: 46.0, wide: 76.0, sway: 0.000 }
-    LaProp { land: 1, sort: 2, only: 99, many: 6, from: 52, layers: 2, r: 24.0, wide: 44.0, sway: 0.000 }
-    LaProp { land: 1, sort: 0, only: 99, many: 1, from: 54, layers: 5, r: 0.0, wide: 120.0, sway: 0.000 }
-    LaProp { land: 1, sort: 2, only: 99, many: 3, from: 59, layers: 1, r: 32.0, wide: 64.0, sway: 0.000 }
-    LaProp { land: 1, sort: 1, only: 99, many: 5, from: 60, layers: 2, r: 18.0, wide: 36.0, sway: 0.020 }
-    LaProp { land: 1, sort: 2, only: 99, many: 4, from: 62, layers: 3, r: 28.0, wide: 56.0, sway: 0.000 }
-    LaProp { land: 1, sort: 2, only: 99, many: 6, from: 65, layers: 2, r: 28.0, wide: 58.0, sway: 0.000 }
-    LaProp { land: 1, sort: 1, only: 99, many: 3, from: 67, layers: 2, r: 15.0, wide: 30.0, sway: 0.000 }
-    LaProp { land: 1, sort: 3, only: 99, many: 7, from: 69, layers: 2, r: 0.0, wide: 16.0, sway: 0.050 }
-    LaProp { land: 1, sort: 3, only: 99, many: 4, from: 71, layers: 1, r: 16.0, wide: 44.0, sway: 0.000 }
-    LaProp { land: 1, sort: 1, only: 99, many: 4, from: 72, layers: 2, r: 18.0, wide: 36.0, sway: 0.000 }
-    LaProp { land: 1, sort: 3, only: 99, many: 6, from: 74, layers: 1, r: 0.0, wide: 30.0, sway: 0.000 }
-    LaProp { land: 1, sort: 0, only: 1, many: 1, from: 75, layers: 3, r: 60.0, wide: 90.0, sway: 0.000 }
-    LaProp { land: 1, sort: 0, only: 6, many: 1, from: 78, layers: 3, r: 104.0, wide: 150.0, sway: 0.000 }
-    LaProp { land: 1, sort: 0, only: 25, many: 1, from: 81, layers: 3, r: 50.0, wide: 90.0, sway: 0.000 }
-    LaProp { land: 2, sort: 0, only: 99, many: 2, from: 84, layers: 3, r: 86.0, wide: 132.0, sway: 0.000 }
-    LaProp { land: 2, sort: 1, only: 99, many: 6, from: 87, layers: 2, r: 40.0, wide: 66.0, sway: 0.000 }
-    LaProp { land: 2, sort: 1, only: 99, many: 7, from: 89, layers: 4, r: 20.0, wide: 57.6, sway: 0.012 }
-    LaProp { land: 2, sort: 2, only: 99, many: 5, from: 93, layers: 4, r: 14.0, wide: 36.8, sway: 0.012 }
-    LaProp { land: 2, sort: 0, only: 99, many: 2, from: 97, layers: 4, r: 104.0, wide: 150.0, sway: 0.000 }
-    LaProp { land: 2, sort: 1, only: 99, many: 4, from: 101, layers: 5, r: 14.0, wide: 40.0, sway: 0.000 }
-    LaProp { land: 2, sort: 0, only: 99, many: 2, from: 106, layers: 3, r: 78.0, wide: 116.0, sway: 0.000 }
-    LaProp { land: 2, sort: 2, only: 99, many: 6, from: 109, layers: 2, r: 30.0, wide: 62.0, sway: 0.000 }
-    LaProp { land: 2, sort: 2, only: 99, many: 2, from: 111, layers: 2, r: 22.0, wide: 44.0, sway: 0.000 }
-    LaProp { land: 2, sort: 3, only: 99, many: 8, from: 113, layers: 1, r: 0.0, wide: 36.0, sway: 0.000 }
-    LaProp { land: 2, sort: 3, only: 99, many: 7, from: 114, layers: 2, r: 0.0, wide: 16.0, sway: 0.050 }
-    LaProp { land: 2, sort: 3, only: 99, many: 8, from: 116, layers: 1, r: 0.0, wide: 24.0, sway: 0.040 }
-    LaProp { land: 2, sort: 2, only: 99, many: 3, from: 117, layers: 3, r: 26.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 2, sort: 2, only: 99, many: 2, from: 120, layers: 2, r: 28.0, wide: 62.0, sway: 0.000 }
-    LaProp { land: 2, sort: 5, only: 99, many: 6, from: 122, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 2, sort: 5, only: 99, many: 2, from: 123, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 2, sort: 0, only: 2, many: 1, from: 125, layers: 5, r: 84.0, wide: 130.0, sway: 0.000 }
-    LaProp { land: 2, sort: 0, only: 12, many: 1, from: 130, layers: 4, r: 46.0, wide: 84.0, sway: 0.000 }
-    LaProp { land: 2, sort: 0, only: 21, many: 1, from: 134, layers: 5, r: 60.0, wide: 120.0, sway: 0.000 }
-    LaProp { land: 3, sort: 1, only: 99, many: 6, from: 139, layers: 3, r: 22.0, wide: 44.0, sway: 0.008 }
-    LaProp { land: 3, sort: 2, only: 99, many: 5, from: 142, layers: 2, r: 24.0, wide: 50.0, sway: 0.000 }
-    LaProp { land: 3, sort: 0, only: 99, many: 2, from: 144, layers: 2, r: 66.0, wide: 130.0, sway: 0.000 }
-    LaProp { land: 3, sort: 0, only: 99, many: 2, from: 146, layers: 3, r: 100.0, wide: 156.0, sway: 0.000 }
-    LaProp { land: 3, sort: 1, only: 99, many: 5, from: 149, layers: 2, r: 40.0, wide: 66.0, sway: 0.000 }
-    LaProp { land: 3, sort: 1, only: 99, many: 4, from: 151, layers: 3, r: 14.0, wide: 34.0, sway: 0.000 }
-    LaProp { land: 3, sort: 2, only: 99, many: 3, from: 154, layers: 3, r: 38.0, wide: 80.0, sway: 0.000 }
-    LaProp { land: 3, sort: 3, only: 99, many: 4, from: 157, layers: 1, r: 18.0, wide: 42.0, sway: 0.000 }
-    LaProp { land: 3, sort: 1, only: 99, many: 3, from: 158, layers: 3, r: 16.0, wide: 36.0, sway: 0.020 }
-    LaProp { land: 3, sort: 2, only: 99, many: 6, from: 161, layers: 2, r: 32.0, wide: 66.0, sway: 0.000 }
-    LaProp { land: 3, sort: 3, only: 99, many: 6, from: 163, layers: 1, r: 0.0, wide: 24.0, sway: 0.030 }
-    LaProp { land: 3, sort: 3, only: 99, many: 7, from: 164, layers: 1, r: 0.0, wide: 24.0, sway: 0.050 }
-    LaProp { land: 3, sort: 1, only: 99, many: 2, from: 165, layers: 3, r: 42.0, wide: 80.0, sway: 0.000 }
-    LaProp { land: 3, sort: 3, only: 99, many: 4, from: 168, layers: 1, r: 0.0, wide: 26.0, sway: 0.000 }
-    LaProp { land: 3, sort: 2, only: 99, many: 2, from: 169, layers: 2, r: 20.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 3, sort: 5, only: 99, many: 4, from: 171, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 3, sort: 5, only: 99, many: 4, from: 172, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 3, sort: 0, only: 3, many: 1, from: 173, layers: 4, r: 92.0, wide: 150.0, sway: 0.000 }
-    LaProp { land: 3, sort: 0, only: 7, many: 1, from: 177, layers: 4, r: 30.0, wide: 150.0, sway: 0.000 }
-    LaProp { land: 3, sort: 0, only: 24, many: 1, from: 181, layers: 3, r: 112.0, wide: 180.0, sway: 0.000 }
-    LaProp { land: 4, sort: 1, only: 99, many: 6, from: 184, layers: 5, r: 18.0, wide: 40.0, sway: 0.018 }
-    LaProp { land: 4, sort: 2, only: 99, many: 4, from: 189, layers: 6, r: 16.0, wide: 36.0, sway: 0.000 }
-    LaProp { land: 4, sort: 0, only: 99, many: 2, from: 195, layers: 3, r: 26.0, wide: 84.0, sway: 0.012 }
-    LaProp { land: 4, sort: 1, only: 99, many: 6, from: 198, layers: 3, r: 20.0, wide: 46.0, sway: 0.012 }
-    LaProp { land: 4, sort: 3, only: 99, many: 8, from: 201, layers: 2, r: 0.0, wide: 24.0, sway: 0.000 }
-    LaProp { land: 4, sort: 3, only: 99, many: 8, from: 203, layers: 2, r: 0.0, wide: 20.0, sway: 0.040 }
-    LaProp { land: 4, sort: 1, only: 99, many: 4, from: 205, layers: 3, r: 22.0, wide: 38.0, sway: 0.014 }
-    LaProp { land: 4, sort: 3, only: 99, many: 7, from: 208, layers: 2, r: 0.0, wide: 16.0, sway: 0.050 }
-    LaProp { land: 4, sort: 2, only: 99, many: 5, from: 210, layers: 3, r: 30.0, wide: 58.0, sway: 0.000 }
-    LaProp { land: 4, sort: 2, only: 99, many: 4, from: 213, layers: 3, r: 24.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 4, sort: 3, only: 99, many: 5, from: 216, layers: 2, r: 0.0, wide: 30.0, sway: 0.000 }
-    LaProp { land: 4, sort: 0, only: 99, many: 1, from: 218, layers: 3, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 4, sort: 5, only: 99, many: 6, from: 221, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 4, sort: 5, only: 99, many: 4, from: 223, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 4, sort: 0, only: 15, many: 1, from: 225, layers: 4, r: 40.0, wide: 110.0, sway: 0.008 }
-    LaProp { land: 4, sort: 0, only: 18, many: 1, from: 229, layers: 4, r: 34.0, wide: 90.0, sway: 0.000 }
-    LaProp { land: 4, sort: 0, only: 26, many: 1, from: 233, layers: 4, r: 84.0, wide: 124.0, sway: 0.000 }
-    LaProp { land: 5, sort: 0, only: 99, many: 2, from: 237, layers: 3, r: 84.0, wide: 126.0, sway: 0.000 }
-    LaProp { land: 5, sort: 1, only: 99, many: 6, from: 240, layers: 3, r: 26.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 5, sort: 2, only: 99, many: 6, from: 243, layers: 2, r: 28.0, wide: 62.0, sway: 0.000 }
-    LaProp { land: 5, sort: 2, only: 99, many: 5, from: 245, layers: 2, r: 22.0, wide: 46.0, sway: 0.000 }
-    LaProp { land: 5, sort: 1, only: 99, many: 6, from: 247, layers: 2, r: 18.0, wide: 38.0, sway: 0.030 }
-    LaProp { land: 5, sort: 0, only: 99, many: 1, from: 249, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 5, sort: 1, only: 99, many: 4, from: 251, layers: 3, r: 22.0, wide: 40.0, sway: 0.000 }
-    LaProp { land: 5, sort: 2, only: 99, many: 4, from: 254, layers: 1, r: 24.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 5, sort: 3, only: 99, many: 8, from: 255, layers: 2, r: 0.0, wide: 16.0, sway: 0.050 }
-    LaProp { land: 5, sort: 3, only: 99, many: 5, from: 257, layers: 2, r: 0.0, wide: 40.0, sway: 0.000 }
-    LaProp { land: 5, sort: 2, only: 99, many: 3, from: 259, layers: 3, r: 22.0, wide: 42.0, sway: 0.000 }
-    LaProp { land: 5, sort: 5, only: 99, many: 5, from: 262, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 5, sort: 0, only: 16, many: 1, from: 263, layers: 4, r: 70.0, wide: 120.0, sway: 0.000 }
-    LaProp { land: 5, sort: 0, only: 19, many: 1, from: 267, layers: 5, r: 76.0, wide: 130.0, sway: 0.000 }
-    LaProp { land: 6, sort: 0, only: 99, many: 2, from: 272, layers: 3, r: 70.0, wide: 104.0, sway: 0.000 }
-    LaProp { land: 6, sort: 1, only: 99, many: 7, from: 275, layers: 2, r: 38.0, wide: 64.0, sway: 0.000 }
-    LaProp { land: 6, sort: 2, only: 99, many: 6, from: 277, layers: 2, r: 24.0, wide: 44.0, sway: 0.000 }
-    LaProp { land: 6, sort: 3, only: 99, many: 9, from: 279, layers: 1, r: 0.0, wide: 26.0, sway: 0.000 }
-    LaProp { land: 6, sort: 1, only: 99, many: 6, from: 280, layers: 2, r: 18.0, wide: 40.0, sway: 0.000 }
-    LaProp { land: 6, sort: 2, only: 99, many: 4, from: 282, layers: 2, r: 26.0, wide: 46.0, sway: 0.000 }
-    LaProp { land: 6, sort: 0, only: 99, many: 1, from: 284, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 6, sort: 2, only: 99, many: 4, from: 286, layers: 1, r: 32.0, wide: 62.0, sway: 0.000 }
-    LaProp { land: 6, sort: 3, only: 99, many: 6, from: 287, layers: 2, r: 0.0, wide: 14.0, sway: 0.030 }
-    LaProp { land: 6, sort: 1, only: 99, many: 4, from: 289, layers: 3, r: 16.0, wide: 28.0, sway: 0.000 }
-    LaProp { land: 6, sort: 1, only: 99, many: 3, from: 292, layers: 2, r: 30.0, wide: 60.0, sway: 0.000 }
-    LaProp { land: 6, sort: 5, only: 99, many: 6, from: 294, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 6, sort: 0, only: 11, many: 1, from: 296, layers: 4, r: 86.0, wide: 110.0, sway: 0.000 }
-    LaProp { land: 6, sort: 0, only: 20, many: 1, from: 300, layers: 6, r: 60.0, wide: 124.0, sway: 0.000 }
-    LaProp { land: 6, sort: 0, only: 28, many: 1, from: 306, layers: 4, r: 60.0, wide: 90.0, sway: 0.000 }
-    LaProp { land: 7, sort: 0, only: 99, many: 3, from: 310, layers: 2, r: 62.0, wide: 80.0, sway: 0.000 }
-    LaProp { land: 7, sort: 0, only: 99, many: 3, from: 312, layers: 2, r: 50.0, wide: 66.0, sway: 0.000 }
-    LaProp { land: 7, sort: 1, only: 99, many: 4, from: 314, layers: 3, r: 15.0, wide: 30.0, sway: 0.000 }
-    LaProp { land: 7, sort: 1, only: 99, many: 4, from: 317, layers: 4, r: 40.0, wide: 70.0, sway: 0.000 }
-    LaProp { land: 7, sort: 1, only: 99, many: 6, from: 321, layers: 2, r: 10.0, wide: 24.0, sway: 0.000 }
-    LaProp { land: 7, sort: 2, only: 99, many: 5, from: 323, layers: 3, r: 22.0, wide: 46.0, sway: 0.000 }
-    LaProp { land: 7, sort: 2, only: 99, many: 4, from: 326, layers: 2, r: 26.0, wide: 42.0, sway: 0.000 }
-    LaProp { land: 7, sort: 2, only: 99, many: 4, from: 328, layers: 2, r: 24.0, wide: 44.0, sway: 0.000 }
-    LaProp { land: 7, sort: 2, only: 99, many: 4, from: 330, layers: 1, r: 34.0, wide: 56.0, sway: 0.000 }
-    LaProp { land: 7, sort: 1, only: 99, many: 3, from: 331, layers: 2, r: 20.0, wide: 34.0, sway: 0.000 }
-    LaProp { land: 7, sort: 3, only: 99, many: 6, from: 333, layers: 2, r: 12.0, wide: 26.0, sway: 0.020 }
-    LaProp { land: 7, sort: 3, only: 99, many: 5, from: 335, layers: 1, r: 9.0, wide: 18.0, sway: 0.000 }
-    LaProp { land: 7, sort: 5, only: 99, many: 5, from: 336, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 7, sort: 0, only: 9, many: 1, from: 338, layers: 6, r: 74.0, wide: 100.0, sway: 0.000 }
-    LaProp { land: 7, sort: 0, only: 29, many: 1, from: 344, layers: 3, r: 84.0, wide: 120.0, sway: 0.000 }
-    LaProp { land: 8, sort: 1, only: 99, many: 6, from: 347, layers: 2, r: 18.0, wide: 44.0, sway: 0.014 }
-    LaProp { land: 8, sort: 1, only: 99, many: 6, from: 349, layers: 2, r: 20.0, wide: 42.0, sway: 0.012 }
-    LaProp { land: 8, sort: 2, only: 99, many: 5, from: 351, layers: 1, r: 28.0, wide: 60.0, sway: 0.000 }
-    LaProp { land: 8, sort: 2, only: 99, many: 5, from: 352, layers: 2, r: 24.0, wide: 48.0, sway: 0.010 }
-    LaProp { land: 8, sort: 1, only: 99, many: 6, from: 354, layers: 3, r: 16.0, wide: 40.0, sway: 0.022 }
-    LaProp { land: 8, sort: 0, only: 99, many: 2, from: 357, layers: 2, r: 64.0, wide: 112.0, sway: 0.000 }
-    LaProp { land: 8, sort: 3, only: 99, many: 6, from: 359, layers: 2, r: 0.0, wide: 34.0, sway: 0.000 }
-    LaProp { land: 8, sort: 3, only: 99, many: 5, from: 361, layers: 1, r: 0.0, wide: 20.0, sway: 0.000 }
-    LaProp { land: 8, sort: 3, only: 99, many: 9, from: 362, layers: 1, r: 0.0, wide: 24.0, sway: 0.060 }
-    LaProp { land: 8, sort: 2, only: 99, many: 5, from: 363, layers: 2, r: 18.0, wide: 38.0, sway: 0.000 }
-    LaProp { land: 8, sort: 2, only: 99, many: 6, from: 365, layers: 3, r: 32.0, wide: 62.0, sway: 0.000 }
-    LaProp { land: 8, sort: 0, only: 99, many: 2, from: 368, layers: 3, r: 96.0, wide: 140.0, sway: 0.000 }
-    LaProp { land: 8, sort: 5, only: 99, many: 3, from: 371, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 8, sort: 5, only: 99, many: 4, from: 372, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 8, sort: 0, only: 4, many: 1, from: 374, layers: 3, r: 72.0, wide: 124.0, sway: 0.000 }
-    LaProp { land: 8, sort: 0, only: 14, many: 1, from: 377, layers: 4, r: 104.0, wide: 160.0, sway: 0.000 }
-    LaProp { land: 9, sort: 0, only: 99, many: 3, from: 381, layers: 3, r: 48.0, wide: 66.0, sway: 0.000 }
-    LaProp { land: 9, sort: 1, only: 99, many: 6, from: 384, layers: 2, r: 18.0, wide: 44.0, sway: 0.014 }
-    LaProp { land: 9, sort: 1, only: 99, many: 4, from: 386, layers: 2, r: 10.0, wide: 18.0, sway: 0.000 }
-    LaProp { land: 9, sort: 0, only: 99, many: 2, from: 388, layers: 4, r: 34.0, wide: 70.0, sway: 0.000 }
-    LaProp { land: 9, sort: 2, only: 99, many: 5, from: 392, layers: 2, r: 8.0, wide: 16.0, sway: 0.000 }
-    LaProp { land: 9, sort: 1, only: 99, many: 4, from: 394, layers: 3, r: 14.0, wide: 34.0, sway: 0.000 }
-    LaProp { land: 9, sort: 3, only: 99, many: 8, from: 397, layers: 2, r: 0.0, wide: 16.0, sway: 0.060 }
-    LaProp { land: 9, sort: 3, only: 99, many: 5, from: 399, layers: 2, r: 6.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 9, sort: 1, only: 99, many: 4, from: 401, layers: 2, r: 10.0, wide: 22.0, sway: 0.008 }
-    LaProp { land: 9, sort: 1, only: 99, many: 4, from: 403, layers: 2, r: 24.0, wide: 46.0, sway: 0.000 }
-    LaProp { land: 9, sort: 2, only: 99, many: 5, from: 405, layers: 2, r: 20.0, wide: 54.0, sway: 0.012 }
-    LaProp { land: 9, sort: 2, only: 99, many: 3, from: 407, layers: 2, r: 12.0, wide: 34.0, sway: 0.000 }
-    LaProp { land: 9, sort: 5, only: 99, many: 5, from: 409, layers: 3, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 9, sort: 5, only: 99, many: 5, from: 412, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 9, sort: 0, only: 10, many: 1, from: 414, layers: 3, r: 96.0, wide: 150.0, sway: 0.000 }
-    LaProp { land: 9, sort: 0, only: 22, many: 1, from: 417, layers: 3, r: 40.0, wide: 70.0, sway: 0.000 }
-    LaProp { land: 10, sort: 0, only: 99, many: 3, from: 420, layers: 2, r: 78.0, wide: 120.0, sway: 0.000 }
-    LaProp { land: 10, sort: 0, only: 99, many: 2, from: 422, layers: 2, r: 44.0, wide: 74.0, sway: 0.000 }
-    LaProp { land: 10, sort: 1, only: 99, many: 4, from: 424, layers: 3, r: 22.0, wide: 36.0, sway: 0.000 }
-    LaProp { land: 10, sort: 1, only: 99, many: 4, from: 427, layers: 2, r: 38.0, wide: 62.0, sway: 0.000 }
-    LaProp { land: 10, sort: 2, only: 99, many: 6, from: 429, layers: 1, r: 30.0, wide: 54.0, sway: 0.000 }
-    LaProp { land: 10, sort: 2, only: 99, many: 4, from: 430, layers: 2, r: 26.0, wide: 42.0, sway: 0.000 }
-    LaProp { land: 10, sort: 2, only: 99, many: 5, from: 432, layers: 1, r: 34.0, wide: 62.0, sway: 0.000 }
-    LaProp { land: 10, sort: 2, only: 99, many: 5, from: 433, layers: 2, r: 20.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 10, sort: 1, only: 99, many: 4, from: 435, layers: 2, r: 34.0, wide: 62.0, sway: 0.000 }
-    LaProp { land: 10, sort: 2, only: 99, many: 6, from: 437, layers: 1, r: 34.0, wide: 66.0, sway: 0.000 }
-    LaProp { land: 10, sort: 3, only: 99, many: 8, from: 438, layers: 1, r: 0.0, wide: 30.0, sway: 0.000 }
-    LaProp { land: 10, sort: 1, only: 99, many: 4, from: 439, layers: 2, r: 12.0, wide: 22.0, sway: 0.000 }
-    LaProp { land: 10, sort: 2, only: 99, many: 5, from: 441, layers: 2, r: 26.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 10, sort: 3, only: 99, many: 5, from: 443, layers: 1, r: 0.0, wide: 16.0, sway: 0.070 }
-    LaProp { land: 10, sort: 5, only: 99, many: 5, from: 444, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 10, sort: 5, only: 99, many: 4, from: 445, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 10, sort: 0, only: 5, many: 1, from: 446, layers: 1, r: 78.0, wide: 136.0, sway: 0.000 }
-    LaProp { land: 10, sort: 0, only: 23, many: 1, from: 447, layers: 6, r: 98.0, wide: 150.0, sway: 0.000 }
-    LaProp { land: 11, sort: 1, only: 99, many: 6, from: 453, layers: 4, r: 24.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 11, sort: 0, only: 99, many: 2, from: 457, layers: 4, r: 60.0, wide: 120.0, sway: 0.000 }
-    LaProp { land: 11, sort: 0, only: 99, many: 2, from: 461, layers: 3, r: 56.0, wide: 92.0, sway: 0.000 }
-    LaProp { land: 11, sort: 2, only: 99, many: 7, from: 464, layers: 2, r: 0.0, wide: 26.0, sway: 0.035 }
-    LaProp { land: 11, sort: 3, only: 99, many: 9, from: 466, layers: 1, r: 0.0, wide: 26.0, sway: 0.050 }
-    LaProp { land: 11, sort: 2, only: 99, many: 5, from: 467, layers: 3, r: 20.0, wide: 40.0, sway: 0.000 }
-    LaProp { land: 11, sort: 2, only: 99, many: 4, from: 470, layers: 3, r: 32.0, wide: 78.0, sway: 0.000 }
-    LaProp { land: 11, sort: 2, only: 99, many: 6, from: 473, layers: 3, r: 30.0, wide: 60.0, sway: 0.000 }
-    LaProp { land: 11, sort: 1, only: 99, many: 5, from: 476, layers: 3, r: 10.0, wide: 24.0, sway: 0.000 }
-    LaProp { land: 11, sort: 2, only: 99, many: 3, from: 479, layers: 2, r: 22.0, wide: 48.0, sway: 0.000 }
-    LaProp { land: 11, sort: 3, only: 99, many: 6, from: 481, layers: 2, r: 0.0, wide: 22.0, sway: 0.030 }
-    LaProp { land: 11, sort: 5, only: 99, many: 6, from: 483, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 11, sort: 5, only: 99, many: 3, from: 485, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
-    LaProp { land: 11, sort: 0, only: 8, many: 1, from: 486, layers: 3, r: 96.0, wide: 150.0, sway: 0.000 }
-    LaProp { land: 11, sort: 0, only: 17, many: 1, from: 489, layers: 9, r: 60.0, wide: 116.0, sway: 0.000 }
+    LaProp { land: 0, sort: 1, only: 99, many: 3, from: 0, layers: 2, r: 40.0, wide: 80.0, sway: 0.004 }
+    LaProp { land: 0, sort: 1, only: 99, many: 6, from: 2, layers: 1, r: 20.0, wide: 44.0, sway: 0.006 }
+    LaProp { land: 0, sort: 3, only: 99, many: 8, from: 3, layers: 1, r: 0.0, wide: 26.0, sway: 0.010 }
+    LaProp { land: 0, sort: 0, only: 99, many: 2, from: 4, layers: 4, r: 84.0, wide: 150.0, sway: 0.000 }
+    LaProp { land: 0, sort: 3, only: 99, many: 9, from: 8, layers: 1, r: 0.0, wide: 26.0, sway: 0.020 }
+    LaProp { land: 0, sort: 2, only: 99, many: 6, from: 9, layers: 1, r: 12.0, wide: 36.0, sway: 0.012 }
+    LaProp { land: 0, sort: 2, only: 99, many: 6, from: 10, layers: 1, r: 20.0, wide: 54.0, sway: 0.008 }
+    LaProp { land: 0, sort: 2, only: 99, many: 5, from: 11, layers: 4, r: 30.0, wide: 60.0, sway: 0.000 }
+    LaProp { land: 0, sort: 2, only: 99, many: 3, from: 15, layers: 1, r: 26.0, wide: 48.0, sway: 0.000 }
+    LaProp { land: 0, sort: 1, only: 99, many: 4, from: 16, layers: 2, r: 24.0, wide: 52.0, sway: 0.004 }
+    LaProp { land: 0, sort: 2, only: 99, many: 3, from: 18, layers: 1, r: 30.0, wide: 84.0, sway: 0.000 }
+    LaProp { land: 0, sort: 3, only: 99, many: 6, from: 19, layers: 2, r: 0.0, wide: 30.0, sway: 0.000 }
+    LaProp { land: 0, sort: 0, only: 0, many: 1, from: 21, layers: 4, r: 110.0, wide: 170.0, sway: 0.000 }
+    LaProp { land: 0, sort: 0, only: 13, many: 1, from: 25, layers: 6, r: 34.0, wide: 60.0, sway: 0.004 }
+    LaProp { land: 0, sort: 0, only: 27, many: 1, from: 31, layers: 4, r: 50.0, wide: 80.0, sway: 0.000 }
+    LaProp { land: 1, sort: 0, only: 99, many: 2, from: 35, layers: 3, r: 74.0, wide: 108.0, sway: 0.000 }
+    LaProp { land: 1, sort: 1, only: 99, many: 5, from: 38, layers: 2, r: 46.0, wide: 76.0, sway: 0.000 }
+    LaProp { land: 1, sort: 2, only: 99, many: 6, from: 40, layers: 2, r: 24.0, wide: 44.0, sway: 0.000 }
+    LaProp { land: 1, sort: 0, only: 99, many: 1, from: 42, layers: 5, r: 0.0, wide: 120.0, sway: 0.000 }
+    LaProp { land: 1, sort: 2, only: 99, many: 3, from: 47, layers: 1, r: 32.0, wide: 64.0, sway: 0.000 }
+    LaProp { land: 1, sort: 1, only: 99, many: 5, from: 48, layers: 2, r: 18.0, wide: 36.0, sway: 0.004 }
+    LaProp { land: 1, sort: 2, only: 99, many: 4, from: 50, layers: 3, r: 28.0, wide: 56.0, sway: 0.000 }
+    LaProp { land: 1, sort: 2, only: 99, many: 6, from: 53, layers: 2, r: 28.0, wide: 58.0, sway: 0.000 }
+    LaProp { land: 1, sort: 1, only: 99, many: 3, from: 55, layers: 2, r: 15.0, wide: 30.0, sway: 0.000 }
+    LaProp { land: 1, sort: 3, only: 99, many: 7, from: 57, layers: 2, r: 0.0, wide: 18.0, sway: 0.000 }
+    LaProp { land: 1, sort: 3, only: 99, many: 4, from: 59, layers: 1, r: 16.0, wide: 44.0, sway: 0.000 }
+    LaProp { land: 1, sort: 1, only: 99, many: 4, from: 60, layers: 2, r: 18.0, wide: 36.0, sway: 0.000 }
+    LaProp { land: 1, sort: 3, only: 99, many: 6, from: 62, layers: 1, r: 0.0, wide: 26.0, sway: 0.000 }
+    LaProp { land: 1, sort: 0, only: 1, many: 1, from: 63, layers: 4, r: 60.0, wide: 100.0, sway: 0.000 }
+    LaProp { land: 1, sort: 0, only: 6, many: 1, from: 67, layers: 3, r: 104.0, wide: 170.0, sway: 0.000 }
+    LaProp { land: 1, sort: 0, only: 25, many: 1, from: 70, layers: 3, r: 50.0, wide: 120.0, sway: 0.000 }
+    LaProp { land: 2, sort: 0, only: 99, many: 2, from: 73, layers: 3, r: 86.0, wide: 132.0, sway: 0.000 }
+    LaProp { land: 2, sort: 1, only: 99, many: 6, from: 76, layers: 2, r: 40.0, wide: 66.0, sway: 0.000 }
+    LaProp { land: 2, sort: 1, only: 99, many: 7, from: 78, layers: 2, r: 20.0, wide: 48.0, sway: 0.004 }
+    LaProp { land: 2, sort: 2, only: 99, many: 5, from: 80, layers: 1, r: 14.0, wide: 34.0, sway: 0.000 }
+    LaProp { land: 2, sort: 0, only: 99, many: 2, from: 81, layers: 4, r: 104.0, wide: 150.0, sway: 0.000 }
+    LaProp { land: 2, sort: 1, only: 99, many: 4, from: 85, layers: 5, r: 14.0, wide: 54.0, sway: 0.000 }
+    LaProp { land: 2, sort: 0, only: 99, many: 2, from: 90, layers: 3, r: 78.0, wide: 126.0, sway: 0.000 }
+    LaProp { land: 2, sort: 2, only: 99, many: 6, from: 93, layers: 2, r: 30.0, wide: 62.0, sway: 0.000 }
+    LaProp { land: 2, sort: 2, only: 99, many: 2, from: 95, layers: 1, r: 22.0, wide: 44.0, sway: 0.000 }
+    LaProp { land: 2, sort: 3, only: 99, many: 8, from: 96, layers: 1, r: 0.0, wide: 36.0, sway: 0.000 }
+    LaProp { land: 2, sort: 3, only: 99, many: 7, from: 97, layers: 1, r: 0.0, wide: 18.0, sway: 0.000 }
+    LaProp { land: 2, sort: 3, only: 99, many: 8, from: 98, layers: 1, r: 0.0, wide: 22.0, sway: 0.000 }
+    LaProp { land: 2, sort: 2, only: 99, many: 3, from: 99, layers: 3, r: 26.0, wide: 48.0, sway: 0.000 }
+    LaProp { land: 2, sort: 2, only: 99, many: 2, from: 102, layers: 2, r: 28.0, wide: 62.0, sway: 0.000 }
+    LaProp { land: 2, sort: 5, only: 99, many: 6, from: 104, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 2, sort: 5, only: 99, many: 2, from: 105, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 2, sort: 0, only: 2, many: 1, from: 107, layers: 5, r: 84.0, wide: 130.0, sway: 0.000 }
+    LaProp { land: 2, sort: 0, only: 12, many: 1, from: 112, layers: 4, r: 46.0, wide: 110.0, sway: 0.000 }
+    LaProp { land: 2, sort: 0, only: 21, many: 1, from: 116, layers: 5, r: 60.0, wide: 140.0, sway: 0.000 }
+    LaProp { land: 3, sort: 1, only: 99, many: 6, from: 121, layers: 3, r: 22.0, wide: 44.0, sway: 0.003 }
+    LaProp { land: 3, sort: 2, only: 99, many: 5, from: 124, layers: 2, r: 24.0, wide: 60.0, sway: 0.000 }
+    LaProp { land: 3, sort: 0, only: 99, many: 2, from: 126, layers: 2, r: 66.0, wide: 126.0, sway: 0.000 }
+    LaProp { land: 3, sort: 0, only: 99, many: 2, from: 128, layers: 3, r: 100.0, wide: 150.0, sway: 0.000 }
+    LaProp { land: 3, sort: 1, only: 99, many: 5, from: 131, layers: 2, r: 40.0, wide: 66.0, sway: 0.000 }
+    LaProp { land: 3, sort: 1, only: 99, many: 4, from: 133, layers: 3, r: 14.0, wide: 40.0, sway: 0.000 }
+    LaProp { land: 3, sort: 2, only: 99, many: 3, from: 136, layers: 3, r: 38.0, wide: 80.0, sway: 0.000 }
+    LaProp { land: 3, sort: 3, only: 99, many: 4, from: 139, layers: 1, r: 18.0, wide: 44.0, sway: 0.000 }
+    LaProp { land: 3, sort: 1, only: 99, many: 3, from: 140, layers: 3, r: 16.0, wide: 52.0, sway: 0.000 }
+    LaProp { land: 3, sort: 2, only: 99, many: 6, from: 143, layers: 2, r: 32.0, wide: 66.0, sway: 0.000 }
+    LaProp { land: 3, sort: 3, only: 99, many: 6, from: 145, layers: 1, r: 0.0, wide: 24.0, sway: 0.030 }
+    LaProp { land: 3, sort: 3, only: 99, many: 7, from: 146, layers: 1, r: 0.0, wide: 24.0, sway: 0.050 }
+    LaProp { land: 3, sort: 1, only: 99, many: 2, from: 147, layers: 3, r: 42.0, wide: 70.0, sway: 0.000 }
+    LaProp { land: 3, sort: 3, only: 99, many: 4, from: 150, layers: 1, r: 0.0, wide: 28.0, sway: 0.000 }
+    LaProp { land: 3, sort: 2, only: 99, many: 2, from: 151, layers: 2, r: 20.0, wide: 48.0, sway: 0.000 }
+    LaProp { land: 3, sort: 5, only: 99, many: 4, from: 153, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 3, sort: 5, only: 99, many: 4, from: 154, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 3, sort: 0, only: 3, many: 1, from: 155, layers: 4, r: 92.0, wide: 200.0, sway: 0.000 }
+    LaProp { land: 3, sort: 0, only: 7, many: 1, from: 159, layers: 4, r: 30.0, wide: 110.0, sway: 0.000 }
+    LaProp { land: 3, sort: 0, only: 24, many: 1, from: 163, layers: 3, r: 112.0, wide: 190.0, sway: 0.000 }
+    LaProp { land: 4, sort: 1, only: 99, many: 6, from: 166, layers: 5, r: 18.0, wide: 56.0, sway: 0.004 }
+    LaProp { land: 4, sort: 2, only: 99, many: 4, from: 171, layers: 6, r: 16.0, wide: 36.0, sway: 0.000 }
+    LaProp { land: 4, sort: 0, only: 99, many: 2, from: 177, layers: 5, r: 26.0, wide: 90.0, sway: 0.000 }
+    LaProp { land: 4, sort: 1, only: 99, many: 6, from: 182, layers: 3, r: 20.0, wide: 48.0, sway: 0.000 }
+    LaProp { land: 4, sort: 3, only: 99, many: 8, from: 185, layers: 2, r: 0.0, wide: 30.0, sway: 0.000 }
+    LaProp { land: 4, sort: 3, only: 99, many: 8, from: 187, layers: 2, r: 0.0, wide: 20.0, sway: 0.030 }
+    LaProp { land: 4, sort: 1, only: 99, many: 4, from: 189, layers: 3, r: 22.0, wide: 36.0, sway: 0.004 }
+    LaProp { land: 4, sort: 3, only: 99, many: 7, from: 192, layers: 2, r: 0.0, wide: 14.0, sway: 0.030 }
+    LaProp { land: 4, sort: 2, only: 99, many: 5, from: 194, layers: 2, r: 30.0, wide: 46.0, sway: 0.000 }
+    LaProp { land: 4, sort: 2, only: 99, many: 4, from: 196, layers: 3, r: 24.0, wide: 36.0, sway: 0.000 }
+    LaProp { land: 4, sort: 3, only: 99, many: 5, from: 199, layers: 2, r: 0.0, wide: 26.0, sway: 0.000 }
+    LaProp { land: 4, sort: 0, only: 99, many: 1, from: 201, layers: 4, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 4, sort: 5, only: 99, many: 6, from: 205, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 4, sort: 5, only: 99, many: 4, from: 207, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 4, sort: 0, only: 15, many: 1, from: 209, layers: 4, r: 40.0, wide: 170.0, sway: 0.000 }
+    LaProp { land: 4, sort: 0, only: 18, many: 1, from: 213, layers: 4, r: 34.0, wide: 80.0, sway: 0.000 }
+    LaProp { land: 4, sort: 0, only: 26, many: 1, from: 217, layers: 4, r: 84.0, wide: 140.0, sway: 0.000 }
+    LaProp { land: 5, sort: 0, only: 99, many: 2, from: 221, layers: 3, r: 84.0, wide: 130.0, sway: 0.000 }
+    LaProp { land: 5, sort: 1, only: 99, many: 6, from: 224, layers: 3, r: 26.0, wide: 50.0, sway: 0.000 }
+    LaProp { land: 5, sort: 2, only: 99, many: 6, from: 227, layers: 2, r: 28.0, wide: 54.0, sway: 0.000 }
+    LaProp { land: 5, sort: 2, only: 99, many: 5, from: 229, layers: 2, r: 22.0, wide: 46.0, sway: 0.000 }
+    LaProp { land: 5, sort: 1, only: 99, many: 6, from: 231, layers: 2, r: 18.0, wide: 36.0, sway: 0.012 }
+    LaProp { land: 5, sort: 0, only: 99, many: 1, from: 233, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 5, sort: 1, only: 99, many: 4, from: 235, layers: 3, r: 22.0, wide: 34.0, sway: 0.000 }
+    LaProp { land: 5, sort: 2, only: 99, many: 4, from: 238, layers: 1, r: 24.0, wide: 46.0, sway: 0.000 }
+    LaProp { land: 5, sort: 3, only: 99, many: 8, from: 239, layers: 2, r: 0.0, wide: 18.0, sway: 0.030 }
+    LaProp { land: 5, sort: 3, only: 99, many: 5, from: 241, layers: 2, r: 0.0, wide: 20.0, sway: 0.000 }
+    LaProp { land: 5, sort: 2, only: 99, many: 3, from: 243, layers: 3, r: 22.0, wide: 40.0, sway: 0.000 }
+    LaProp { land: 5, sort: 5, only: 99, many: 5, from: 246, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 5, sort: 0, only: 16, many: 1, from: 247, layers: 4, r: 70.0, wide: 150.0, sway: 0.000 }
+    LaProp { land: 5, sort: 0, only: 19, many: 1, from: 251, layers: 5, r: 76.0, wide: 150.0, sway: 0.000 }
+    LaProp { land: 6, sort: 0, only: 99, many: 2, from: 256, layers: 3, r: 70.0, wide: 90.0, sway: 0.000 }
+    LaProp { land: 6, sort: 1, only: 99, many: 7, from: 259, layers: 2, r: 38.0, wide: 60.0, sway: 0.000 }
+    LaProp { land: 6, sort: 2, only: 99, many: 6, from: 261, layers: 2, r: 24.0, wide: 38.0, sway: 0.000 }
+    LaProp { land: 6, sort: 3, only: 99, many: 9, from: 263, layers: 1, r: 0.0, wide: 20.0, sway: 0.000 }
+    LaProp { land: 6, sort: 1, only: 99, many: 6, from: 264, layers: 3, r: 18.0, wide: 40.0, sway: 0.000 }
+    LaProp { land: 6, sort: 2, only: 99, many: 4, from: 267, layers: 2, r: 26.0, wide: 44.0, sway: 0.000 }
+    LaProp { land: 6, sort: 0, only: 99, many: 1, from: 269, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 6, sort: 2, only: 99, many: 4, from: 271, layers: 2, r: 32.0, wide: 62.0, sway: 0.000 }
+    LaProp { land: 6, sort: 3, only: 99, many: 6, from: 273, layers: 2, r: 0.0, wide: 16.0, sway: 0.000 }
+    LaProp { land: 6, sort: 1, only: 99, many: 4, from: 275, layers: 3, r: 16.0, wide: 34.0, sway: 0.000 }
+    LaProp { land: 6, sort: 1, only: 99, many: 3, from: 278, layers: 2, r: 30.0, wide: 64.0, sway: 0.000 }
+    LaProp { land: 6, sort: 5, only: 99, many: 6, from: 280, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 6, sort: 0, only: 11, many: 1, from: 282, layers: 4, r: 86.0, wide: 150.0, sway: 0.000 }
+    LaProp { land: 6, sort: 0, only: 20, many: 1, from: 286, layers: 7, r: 60.0, wide: 110.0, sway: 0.000 }
+    LaProp { land: 6, sort: 0, only: 28, many: 1, from: 293, layers: 4, r: 60.0, wide: 130.0, sway: 0.000 }
+    LaProp { land: 7, sort: 0, only: 99, many: 3, from: 297, layers: 2, r: 62.0, wide: 100.0, sway: 0.000 }
+    LaProp { land: 7, sort: 0, only: 99, many: 3, from: 299, layers: 2, r: 50.0, wide: 88.0, sway: 0.000 }
+    LaProp { land: 7, sort: 1, only: 99, many: 4, from: 301, layers: 3, r: 15.0, wide: 28.0, sway: 0.000 }
+    LaProp { land: 7, sort: 1, only: 99, many: 4, from: 304, layers: 5, r: 40.0, wide: 70.0, sway: 0.000 }
+    LaProp { land: 7, sort: 1, only: 99, many: 6, from: 309, layers: 2, r: 10.0, wide: 22.0, sway: 0.000 }
+    LaProp { land: 7, sort: 2, only: 99, many: 5, from: 311, layers: 3, r: 22.0, wide: 46.0, sway: 0.000 }
+    LaProp { land: 7, sort: 2, only: 99, many: 4, from: 314, layers: 2, r: 26.0, wide: 40.0, sway: 0.000 }
+    LaProp { land: 7, sort: 2, only: 99, many: 4, from: 316, layers: 2, r: 24.0, wide: 42.0, sway: 0.000 }
+    LaProp { land: 7, sort: 2, only: 99, many: 4, from: 318, layers: 1, r: 34.0, wide: 74.0, sway: 0.000 }
+    LaProp { land: 7, sort: 1, only: 99, many: 3, from: 319, layers: 2, r: 20.0, wide: 28.0, sway: 0.000 }
+    LaProp { land: 7, sort: 3, only: 99, many: 6, from: 321, layers: 2, r: 12.0, wide: 30.0, sway: 0.000 }
+    LaProp { land: 7, sort: 3, only: 99, many: 5, from: 323, layers: 1, r: 9.0, wide: 16.0, sway: 0.000 }
+    LaProp { land: 7, sort: 5, only: 99, many: 5, from: 324, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 7, sort: 0, only: 9, many: 1, from: 326, layers: 6, r: 74.0, wide: 120.0, sway: 0.000 }
+    LaProp { land: 7, sort: 0, only: 29, many: 1, from: 332, layers: 3, r: 84.0, wide: 140.0, sway: 0.000 }
+    LaProp { land: 8, sort: 1, only: 99, many: 6, from: 335, layers: 1, r: 18.0, wide: 44.0, sway: 0.004 }
+    LaProp { land: 8, sort: 1, only: 99, many: 6, from: 336, layers: 2, r: 20.0, wide: 42.0, sway: 0.003 }
+    LaProp { land: 8, sort: 2, only: 99, many: 5, from: 338, layers: 1, r: 28.0, wide: 60.0, sway: 0.000 }
+    LaProp { land: 8, sort: 2, only: 99, many: 5, from: 339, layers: 1, r: 24.0, wide: 48.0, sway: 0.000 }
+    LaProp { land: 8, sort: 1, only: 99, many: 6, from: 340, layers: 2, r: 16.0, wide: 40.0, sway: 0.004 }
+    LaProp { land: 8, sort: 0, only: 99, many: 2, from: 342, layers: 2, r: 64.0, wide: 112.0, sway: 0.000 }
+    LaProp { land: 8, sort: 3, only: 99, many: 6, from: 344, layers: 1, r: 0.0, wide: 34.0, sway: 0.000 }
+    LaProp { land: 8, sort: 3, only: 99, many: 5, from: 345, layers: 1, r: 0.0, wide: 20.0, sway: 0.000 }
+    LaProp { land: 8, sort: 3, only: 99, many: 9, from: 346, layers: 1, r: 0.0, wide: 24.0, sway: 0.030 }
+    LaProp { land: 8, sort: 2, only: 99, many: 5, from: 347, layers: 2, r: 18.0, wide: 38.0, sway: 0.000 }
+    LaProp { land: 8, sort: 2, only: 99, many: 6, from: 349, layers: 2, r: 32.0, wide: 62.0, sway: 0.000 }
+    LaProp { land: 8, sort: 0, only: 99, many: 2, from: 351, layers: 3, r: 96.0, wide: 140.0, sway: 0.000 }
+    LaProp { land: 8, sort: 5, only: 99, many: 3, from: 354, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 8, sort: 5, only: 99, many: 4, from: 355, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 8, sort: 0, only: 4, many: 1, from: 357, layers: 3, r: 72.0, wide: 124.0, sway: 0.000 }
+    LaProp { land: 8, sort: 0, only: 14, many: 1, from: 360, layers: 4, r: 104.0, wide: 160.0, sway: 0.000 }
+    LaProp { land: 9, sort: 0, only: 99, many: 3, from: 364, layers: 2, r: 48.0, wide: 66.0, sway: 0.000 }
+    LaProp { land: 9, sort: 1, only: 99, many: 6, from: 366, layers: 3, r: 18.0, wide: 44.0, sway: 0.003 }
+    LaProp { land: 9, sort: 1, only: 99, many: 4, from: 369, layers: 2, r: 10.0, wide: 18.0, sway: 0.000 }
+    LaProp { land: 9, sort: 0, only: 99, many: 2, from: 371, layers: 2, r: 34.0, wide: 70.0, sway: 0.000 }
+    LaProp { land: 9, sort: 2, only: 99, many: 5, from: 373, layers: 2, r: 8.0, wide: 16.0, sway: 0.000 }
+    LaProp { land: 9, sort: 1, only: 99, many: 4, from: 375, layers: 3, r: 14.0, wide: 34.0, sway: 0.000 }
+    LaProp { land: 9, sort: 3, only: 99, many: 8, from: 378, layers: 1, r: 0.0, wide: 16.0, sway: 0.030 }
+    LaProp { land: 9, sort: 3, only: 99, many: 5, from: 379, layers: 2, r: 6.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 9, sort: 1, only: 99, many: 4, from: 381, layers: 2, r: 10.0, wide: 22.0, sway: 0.000 }
+    LaProp { land: 9, sort: 1, only: 99, many: 4, from: 383, layers: 1, r: 24.0, wide: 46.0, sway: 0.000 }
+    LaProp { land: 9, sort: 2, only: 99, many: 5, from: 384, layers: 1, r: 20.0, wide: 54.0, sway: 0.000 }
+    LaProp { land: 9, sort: 2, only: 99, many: 3, from: 385, layers: 2, r: 12.0, wide: 34.0, sway: 0.000 }
+    LaProp { land: 9, sort: 5, only: 99, many: 5, from: 387, layers: 5, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 9, sort: 5, only: 99, many: 5, from: 392, layers: 3, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 9, sort: 0, only: 10, many: 1, from: 395, layers: 3, r: 96.0, wide: 150.0, sway: 0.000 }
+    LaProp { land: 9, sort: 0, only: 22, many: 1, from: 398, layers: 7, r: 40.0, wide: 70.0, sway: 0.000 }
+    LaProp { land: 10, sort: 0, only: 99, many: 3, from: 405, layers: 2, r: 78.0, wide: 120.0, sway: 0.000 }
+    LaProp { land: 10, sort: 0, only: 99, many: 2, from: 407, layers: 2, r: 44.0, wide: 74.0, sway: 0.000 }
+    LaProp { land: 10, sort: 1, only: 99, many: 4, from: 409, layers: 2, r: 22.0, wide: 36.0, sway: 0.000 }
+    LaProp { land: 10, sort: 1, only: 99, many: 4, from: 411, layers: 1, r: 38.0, wide: 62.0, sway: 0.000 }
+    LaProp { land: 10, sort: 2, only: 99, many: 6, from: 412, layers: 1, r: 30.0, wide: 54.0, sway: 0.000 }
+    LaProp { land: 10, sort: 2, only: 99, many: 4, from: 413, layers: 1, r: 26.0, wide: 42.0, sway: 0.000 }
+    LaProp { land: 10, sort: 2, only: 99, many: 5, from: 414, layers: 1, r: 34.0, wide: 62.0, sway: 0.000 }
+    LaProp { land: 10, sort: 2, only: 99, many: 5, from: 415, layers: 1, r: 20.0, wide: 48.0, sway: 0.000 }
+    LaProp { land: 10, sort: 1, only: 99, many: 4, from: 416, layers: 1, r: 34.0, wide: 62.0, sway: 0.000 }
+    LaProp { land: 10, sort: 2, only: 99, many: 6, from: 417, layers: 1, r: 34.0, wide: 66.0, sway: 0.000 }
+    LaProp { land: 10, sort: 3, only: 99, many: 8, from: 418, layers: 1, r: 0.0, wide: 30.0, sway: 0.000 }
+    LaProp { land: 10, sort: 1, only: 99, many: 4, from: 419, layers: 2, r: 12.0, wide: 22.0, sway: 0.000 }
+    LaProp { land: 10, sort: 2, only: 99, many: 5, from: 421, layers: 1, r: 26.0, wide: 48.0, sway: 0.000 }
+    LaProp { land: 10, sort: 3, only: 99, many: 5, from: 422, layers: 1, r: 0.0, wide: 16.0, sway: 0.000 }
+    LaProp { land: 10, sort: 5, only: 99, many: 5, from: 423, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 10, sort: 5, only: 99, many: 4, from: 424, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 10, sort: 0, only: 5, many: 1, from: 425, layers: 4, r: 78.0, wide: 136.0, sway: 0.000 }
+    LaProp { land: 10, sort: 0, only: 23, many: 1, from: 429, layers: 3, r: 98.0, wide: 150.0, sway: 0.000 }
+    LaProp { land: 11, sort: 1, only: 99, many: 6, from: 432, layers: 2, r: 24.0, wide: 48.0, sway: 0.003 }
+    LaProp { land: 11, sort: 0, only: 99, many: 2, from: 434, layers: 2, r: 60.0, wide: 120.0, sway: 0.000 }
+    LaProp { land: 11, sort: 0, only: 99, many: 2, from: 436, layers: 4, r: 56.0, wide: 92.0, sway: 0.000 }
+    LaProp { land: 11, sort: 2, only: 99, many: 7, from: 440, layers: 1, r: 0.0, wide: 26.0, sway: 0.014 }
+    LaProp { land: 11, sort: 3, only: 99, many: 9, from: 441, layers: 1, r: 0.0, wide: 26.0, sway: 0.050 }
+    LaProp { land: 11, sort: 2, only: 99, many: 5, from: 442, layers: 2, r: 20.0, wide: 40.0, sway: 0.000 }
+    LaProp { land: 11, sort: 2, only: 99, many: 4, from: 444, layers: 1, r: 32.0, wide: 78.0, sway: 0.000 }
+    LaProp { land: 11, sort: 2, only: 99, many: 6, from: 445, layers: 2, r: 30.0, wide: 60.0, sway: 0.000 }
+    LaProp { land: 11, sort: 1, only: 99, many: 5, from: 447, layers: 2, r: 10.0, wide: 24.0, sway: 0.000 }
+    LaProp { land: 11, sort: 2, only: 99, many: 3, from: 449, layers: 1, r: 22.0, wide: 48.0, sway: 0.000 }
+    LaProp { land: 11, sort: 3, only: 99, many: 6, from: 450, layers: 1, r: 0.0, wide: 22.0, sway: 0.000 }
+    LaProp { land: 11, sort: 5, only: 99, many: 6, from: 451, layers: 2, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 11, sort: 5, only: 99, many: 3, from: 453, layers: 1, r: 0.0, wide: 14.0, sway: 0.000 }
+    LaProp { land: 11, sort: 0, only: 8, many: 1, from: 454, layers: 4, r: 96.0, wide: 150.0, sway: 0.000 }
+    LaProp { land: 11, sort: 0, only: 17, many: 1, from: 458, layers: 3, r: 60.0, wide: 116.0, sway: 0.000 }
 ]
-const LA_LAYER: [LaLayer; 498] = [
+const LA_LAYER: [LaLayer; 461] = [
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 8, x: -50.0, y: 2.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 1, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 7, x: 106.0, y: -160.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 92.0, y: -162.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 5, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 2, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 3, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: 146.0, y: -150.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: 84.0, y: -210.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: 30.0, y: -188.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: -118.0, y: -132.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: -66.0, y: -164.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 70.0, y: -176.0, cold: false }
+    LaLayer { tint: 3, moves: 3, x: -66.0, y: -150.0, cold: false }
+    LaLayer { tint: 3, moves: 3, x: 24.0, y: -206.0, cold: false }
+    LaLayer { tint: 3, moves: 3, x: -26.0, y: -186.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: -104.0, y: -146.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 9, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: true }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
@@ -466,78 +454,72 @@ const LA_LAYER: [LaLayer; 498] = [
     LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: true }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 3, x: 0.0, y: 0.0, cold: true }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: true }
     LaLayer { tint: 0, moves: 5, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 3, x: 0.0, y: 0.0, cold: true }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 7, x: 62.0, y: -136.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 64.0, y: -186.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 8, x: 2.0, y: -28.0, cold: true }
+    LaLayer { tint: 0, moves: 8, x: 2.0, y: -44.0, cold: true }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 8, x: 0.0, y: -90.0, cold: true }
+    LaLayer { tint: 0, moves: 8, x: 0.0, y: -78.0, cold: true }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 8, x: 0.0, y: -118.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 8, x: 0.0, y: -112.0, cold: false }
     LaLayer { tint: 0, moves: 3, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 8, x: 0.0, y: -196.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 8, x: 0.0, y: -92.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 7, x: -36.0, y: -228.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 7, x: 66.0, y: -132.0, cold: false }
-    LaLayer { tint: 0, moves: 7, x: 32.0, y: -146.0, cold: false }
-    LaLayer { tint: 0, moves: 7, x: -4.0, y: -138.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: 74.0, y: -30.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 40.0, y: -188.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 66.0, y: -178.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 12.0, y: -178.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: -4.0, y: -176.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 74.0, y: -76.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: -5.0, y: -26.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: -60.0, y: -250.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 76.0, y: -262.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 4.0, y: -50.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: -74.0, y: -160.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 76.0, y: -174.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 7, x: 0.0, y: -236.0, cold: false }
@@ -548,16 +530,16 @@ const LA_LAYER: [LaLayer; 498] = [
     LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: -14.0, y: -262.0, cold: false }
+    LaLayer { tint: 1, moves: 7, x: -14.0, y: -232.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 50.0, y: -172.0, cold: false }
+    LaLayer { tint: 1, moves: 1, x: 6.0, y: -174.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
@@ -579,99 +561,101 @@ const LA_LAYER: [LaLayer; 498] = [
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 10.0, y: -290.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: -90.0, y: -16.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 84.0, y: -16.0, cold: false }
+    LaLayer { tint: 1, moves: 1, x: 150.0, y: -240.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 62.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 40.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 1, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 1, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 8.0, y: -148.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 10, x: 86.0, y: -170.0, cold: false }
-    LaLayer { tint: 3, moves: 10, x: 44.0, y: -192.0, cold: false }
-    LaLayer { tint: 3, moves: 10, x: -80.0, y: -98.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 1, x: -36.0, y: -78.0, cold: false }
-    LaLayer { tint: 0, moves: 1, x: 4.0, y: -112.0, cold: false }
-    LaLayer { tint: 0, moves: 1, x: 42.0, y: -52.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 3, moves: 10, x: 86.0, y: -162.0, cold: false }
+    LaLayer { tint: 3, moves: 10, x: 44.0, y: -184.0, cold: false }
+    LaLayer { tint: 3, moves: 10, x: -80.0, y: -90.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: -36.0, y: -80.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 4.0, y: -116.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 42.0, y: -54.0, cold: false }
     LaLayer { tint: 1, moves: 0, x: 4.0, y: -112.0, cold: false }
     LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 2, x: 0.0, y: -118.0, cold: false }
-    LaLayer { tint: 1, moves: 3, x: 0.0, y: -140.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 2, x: 0.0, y: -118.0, cold: false }
+    LaLayer { tint: 3, moves: 3, x: 0.0, y: -118.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: -58.0, y: -118.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 58.0, y: -120.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 3, moves: 3, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 1, moves: 3, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 3, moves: 6, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 10, x: 40.0, y: -118.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 3, x: 0.0, y: -50.0, cold: false }
-    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 3, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 2, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 3, moves: 10, x: 3.0, y: -188.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 3, moves: 3, x: 0.0, y: -48.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 3, moves: 3, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 6, x: 4.0, y: -12.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 2, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 3, moves: 3, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 3, x: 4.0, y: -2.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 3, moves: 6, x: 14.0, y: -20.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: -40.0, y: -140.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 34.0, y: -142.0, cold: false }
     LaLayer { tint: 3, moves: 3, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 3, moves: 3, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 3, moves: 3, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 1, moves: 2, x: 0.0, y: -150.0, cold: false }
-    LaLayer { tint: 3, moves: 10, x: 0.0, y: -150.0, cold: false }
+    LaLayer { tint: 3, moves: 10, x: 140.0, y: -222.0, cold: false }
     LaLayer { tint: 3, moves: 3, x: 0.0, y: -150.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: -2.0, y: -152.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 6.0, y: -152.0, cold: false }
-    LaLayer { tint: 0, moves: 2, x: 2.0, y: -152.0, cold: false }
-    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 6, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 3, x: 0.0, y: -22.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: -4.0, y: -160.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 8.0, y: -160.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 2.0, y: -156.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 3, moves: 6, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 3, moves: 3, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 3, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 9, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 2, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 3, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 9, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 3, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 7, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 6, x: 10.0, y: -132.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 6, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 0.0, y: -64.0, cold: false }
-    LaLayer { tint: 1, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 3, x: 6.0, y: -112.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 0.0, y: -92.0, cold: false }
+    LaLayer { tint: 0, moves: 2, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 2, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 3, x: 6.0, y: -112.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 9, x: 0.0, y: 0.0, cold: false }
@@ -681,23 +665,25 @@ const LA_LAYER: [LaLayer; 498] = [
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 3, moves: 6, x: 12.0, y: -44.0, cold: false }
     LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 6, x: 18.0, y: -48.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 1, moves: 5, x: 0.0, y: -106.0, cold: false }
     LaLayer { tint: 3, moves: 3, x: 0.0, y: -106.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
@@ -707,202 +693,179 @@ const LA_LAYER: [LaLayer; 498] = [
     LaLayer { tint: 0, moves: 3, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 3, moves: 10, x: 0.0, y: -150.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 5, x: -86.0, y: -150.0, cold: false }
-    LaLayer { tint: 2, moves: 5, x: 88.0, y: -152.0, cold: false }
-    LaLayer { tint: 1, moves: 5, x: 4.0, y: -262.0, cold: false }
-    LaLayer { tint: 3, moves: 5, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 1, moves: 5, x: -86.0, y: -120.0, cold: false }
+    LaLayer { tint: 1, moves: 5, x: 86.0, y: -130.0, cold: false }
+    LaLayer { tint: 2, moves: 5, x: 0.0, y: -196.0, cold: false }
+    LaLayer { tint: 0, moves: 5, x: 0.0, y: -188.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 3, x: 160.0, y: -178.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 3, moves: 3, x: 170.0, y: -200.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: 0.0, y: -308.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 0.0, y: -322.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 4, x: 0.0, y: -164.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: -164.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 4, x: -18.0, y: -66.0, cold: false }
-    LaLayer { tint: 0, moves: 4, x: 36.0, y: -40.0, cold: false }
-    LaLayer { tint: 0, moves: 4, x: 24.0, y: -112.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: 40.0, y: -142.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 4, x: -26.0, y: -52.0, cold: false }
+    LaLayer { tint: 0, moves: 4, x: 34.0, y: -38.0, cold: false }
+    LaLayer { tint: 0, moves: 4, x: 30.0, y: -98.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 40.0, y: -150.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 0.0, y: -66.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 5, x: 0.0, y: -56.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: 26.0, y: -132.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 0.0, y: -158.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 3, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: -204.0, cold: false }
     LaLayer { tint: 0, moves: 4, x: 0.0, y: -204.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: -204.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: -204.0, cold: false }
-    LaLayer { tint: 0, moves: 4, x: -52.0, y: -110.0, cold: false }
-    LaLayer { tint: 0, moves: 4, x: -24.0, y: -104.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: -66.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 2.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: 0.0, y: -286.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: -84.0, y: -286.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 34.0, y: -88.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 46.0, y: -154.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 100.0, y: -56.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 0.0, y: -38.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: 0.0, y: -50.0, cold: false }
-    LaLayer { tint: 1, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: 0.0, y: -58.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 6, x: -14.0, y: -92.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 4, x: 0.0, y: -152.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 70.0, y: -206.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 5, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: -64.0, y: -112.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 74.0, y: -154.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: 4.0, y: -92.0, cold: false }
-    LaLayer { tint: 4, moves: 5, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 5, moves: 5, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 0.0, y: -64.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 4, x: 0.0, y: -56.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 7, x: 0.0, y: -88.0, cold: false }
-    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 1, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 4, x: 0.0, y: -214.0, cold: false }
-    LaLayer { tint: 0, moves: 7, x: 0.0, y: -290.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 7, x: 128.0, y: -250.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 0.0, y: -146.0, cold: false }
     LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 0.0, y: -240.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: -56.0, y: -212.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 58.0, y: -212.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 4, x: 0.0, y: -132.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: -58.0, y: -164.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 56.0, y: -150.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 4.0, y: -164.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 0.0, y: -100.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 32.0, y: -124.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 4, moves: 5, x: 0.0, y: -88.0, cold: false }
+    LaLayer { tint: 0, moves: 5, x: 0.0, y: -148.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: 6.0, y: -38.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 46.0, y: -168.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 6, x: 60.0, y: -124.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 10.0, y: -82.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 2, x: 0.0, y: -134.0, cold: false }
-    LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 76.0, y: -236.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 104.0, y: -276.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: 50.0, y: -144.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: 74.0, y: -110.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 2, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: -94.0, y: -178.0, cold: false }
-    LaLayer { tint: 1, moves: 7, x: 70.0, y: -178.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: -66.0, y: -84.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 1, x: 8.0, y: -84.0, cold: false }
-    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 1.0, y: -96.0, cold: false }
     LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 10, x: 42.0, y: -140.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 4, moves: 2, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 14.0, y: -90.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 3, moves: 3, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 6, x: 24.0, y: -182.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 5, x: 184.0, y: -140.0, cold: false }
-    LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: -80.0, y: -272.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: -40.0, y: -272.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 42.0, y: -272.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 82.0, y: -272.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: -56.0, y: -158.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 56.0, y: -158.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: -186.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 136.0, y: -248.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 50.0, y: -152.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 60.0, y: -118.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 5, x: 0.0, y: -160.0, cold: false }
+    LaLayer { tint: 0, moves: 6, x: 0.0, y: -300.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 56.0, y: -150.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 6, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: -76.0, y: -128.0, cold: false }
+    LaLayer { tint: 0, moves: 7, x: 78.0, y: -128.0, cold: false }
+    LaLayer { tint: 0, moves: 8, x: 30.0, y: -62.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
     LaLayer { tint: 2, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 0, moves: 1, x: -58.0, y: -196.0, cold: false }
-    LaLayer { tint: 0, moves: 1, x: 10.0, y: -256.0, cold: false }
-    LaLayer { tint: 0, moves: 1, x: 68.0, y: -148.0, cold: false }
-    LaLayer { tint: 2, moves: 1, x: -58.0, y: -196.0, cold: false }
-    LaLayer { tint: 2, moves: 1, x: 10.0, y: -256.0, cold: false }
-    LaLayer { tint: 2, moves: 1, x: 68.0, y: -148.0, cold: false }
-    LaLayer { tint: 5, moves: 0, x: 0.0, y: 0.0, cold: false }
-    LaLayer { tint: 1, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 1, x: -6.0, y: -96.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 4, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 10, x: 32.0, y: -116.0, cold: false }
+    LaLayer { tint: 0, moves: 2, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 6, x: -2.0, y: -6.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 3, x: 0.0, y: -40.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 4, x: -64.0, y: -84.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
+    LaLayer { tint: 0, moves: 2, x: 0.0, y: -84.0, cold: false }
+    LaLayer { tint: 0, moves: 0, x: 0.0, y: 0.0, cold: false }
 ]
 /// The colours of the small things on the ground: six for each land.
 const LA_MARK_TINT: [u32; 72] = [2, 3, 2, 4, 1, 10, 0, 4, 6, 4, 9, 0, 5, 1, 7, 9, 4, 5, 4, 2, 3, 0, 0, 10, 1, 2, 2, 1, 4, 3, 3, 1, 3, 1, 4, 2, 1, 2, 7, 4, 3, 1, 4, 3, 9, 9, 4, 7, 1, 3, 1, 4, 2, 7, 2, 1, 0, 7, 4, 3, 4, 3, 2, 1, 9, 4, 2, 7, 2, 6, 9, 4]

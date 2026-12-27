@@ -90,7 +90,7 @@ fn Ground.press(mut w: Ground, mut b: Book, mut talk: Talk, mut ears: Ears, h: r
             b.tell(.Saved, 0, w.planet, 1)
             ears.play("win")
             w.burst(p.x, p.y, 40.0, 0, 0xFFB0D9, 14, 220.0)
-            talk.say(P_LOST, "You came down here for me? Then I walk behind you, and I carry nothing.")
+            talk.say(P_LOST, "You came down here for me? I ate a glove. My own. Go first, I walk behind you.")
         }
         9 => { w.read_sign(mut b, mut talk, mut ears, i) }
         _ => {
@@ -125,16 +125,16 @@ fn Ground.open_box(mut w: Ground, mut b: Book, mut ears: Ears, i: u64) {
     let rank = w.rank
     ears.play("gr_open")
     match p.n {
-        0 => { let n = 60 + 55 * rank; b.earn(n); w.card(2, 100, "${n} coins", "Somebody hid them well"); w.drop(p.x, p.y, 100, 6) }
+        0 => { let n = 60 + 55 * rank; b.earn(n); w.card(2, 100, "${n} coins", "The owner is under the box"); w.drop(p.x, p.y, 100, 6) }
         1 => {
             // A find of great value, and it goes to the hold when the backpack is full.
             let item = [I_MASK, I_SHARD][(w.planet % 2).to_u64()]
             let n = 1 + rank / 4
             if b.pick(item, n) < n { w.drop(p.x, p.y, item, 1) }
-            w.card(1, item, ITEM_NAME[item.to_u64()], if n > 1 { "${n} of them, and very old" } else { "Very old, and worth a lot" })
+            w.card(1, item, ITEM_NAME[item.to_u64()], if n > 1 { "${n} of them, in a dead hand" } else { "Its owner bled for it. Sell it" })
         }
-        2 => { b.pets = b.pets | (1u32 << (w.planet % 20)); w.card(3, 0, "A pet egg", "It is warm, and it moves") }
-        3 => { b.songs = b.songs | (1u32 << (w.planet % 11)); w.card(4, 0, "A song disc", "For the music room of your ship") }
+        2 => { b.pets = b.pets | (1u32 << (w.planet % 20)); w.card(3, 0, "A living sac", "It is warm, and it kicks") }
+        3 => { b.songs = b.songs | (1u32 << (w.planet % 11)); w.card(4, 0, "A dead crew's record", "They played it to the end") }
         97 => { let item = PLANET[w.planet.to_u64()].ores[2]; w.drop(p.x, p.y, item, 5); w.drop(p.x, p.y, 100, 8 + rank * 2); w.drop(p.x, p.y, 101, 1) }
         _ => {
             w.drop(p.x, p.y, 100, 5 + rank)
@@ -167,7 +167,7 @@ fn Ground.drill(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
                 // The stone is too hard for this drill, and the drill only makes sparks.
                 d.on = false
                 if gr_h_tick(w.time, 0.4, dt) { ears.play("gr_dull"); w.burst(sx, sy, 24.0, 0, 0xFFF0B0, 5, 260.0) }
-                if w.said[0] <= 0.0 { w.said[0] = 6.0; w.pal_says("Too hard. The drill needs level ${v.hard}.") }
+                if w.said[0] <= 0.0 { w.said[0] = 6.0; w.pal_says("Too hard. The drill needs level ${v.hard}, or good teeth.") }
                 w.dig = d
                 return
             }
@@ -377,7 +377,7 @@ fn Ground.step_loot(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
                 w.said[1] = 14.0
                 w.bag_full = 2.0
                 ears.play("no")
-                w.pal_says("The bag is full. Let us walk to the ship.")
+                w.pal_says("The bag is full. Back to the ship.")
             }
         }
         w.loot[i] = e
@@ -411,6 +411,14 @@ fn Ground.step_loot(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
 
 /// Air goes down, and it comes back near the ship and near a burning lamp.
 fn Ground.breathe(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
+    // At one heart the hauler hears only the own breath and the own heart.
+    if w.hero.life > 0 && w.hero.life <= 2 && w.scene == GR_S_PLAY {
+        let beat: f32 = if w.hero.life == 1 { 0.62 } else { 0.86 }
+        if gr_h_tick(w.time, beat, dt) { ears.play("gr_pulse") }
+        if gr_h_tick(w.time - 0.19, beat, dt) { ears.play_with("gr_pulse", 0.7, 1.2, 0.0) }
+        if gr_h_tick(w.time, 2.1, dt) { ears.play("gr_breath") }
+        if gr_h_tick(w.time - 0.95, 2.1, dt) { ears.play_with("gr_breath", 0.8, 0.8, 0.0) }
+    }
     let most = b.air()
     let q = w.hero
     let (dx, dy) = w.map.door()
@@ -418,12 +426,12 @@ fn Ground.breathe(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
     if home { q.air = rk.min(most, q.air + most * 0.3 * dt) } else if !(w.boss.on && w.fence > 0.5) { q.air = rk.max(0.0, q.air - dt * (if w.map.lit { 0.6 } else { 1.0 })) }
     w.hero = q
     let k = q.air / most
-    if k < 0.25 && !w.air_low { w.air_low = true; w.pal_says("Air is getting low. The arrow shows the ship."); ears.play("gr_air") }
+    if k < 0.25 && !w.air_low { w.air_low = true; w.pal_says("Your air is nearly gone. Follow the arrow."); ears.play("gr_air") }
     if k > 0.4 { w.air_low = false }
     if k < 0.25 {
         // A calm sound, quicker near the end.
         w.air_beat += dt * rk.mix(1.1, 0.35, k * 4.0)
-        if w.air_beat > 1.0 { w.air_beat = 0.0; ears.play_with("gr_beep", 0.7, if k < 0.1 { 1.2 } else { 1.0 }, 0.0) }
+        if w.air_beat > 1.0 { w.air_beat = 0.0; ears.play_with("gr_breath", 1.0, 1.15 - k, 0.0); ears.play_with("gr_beep", 0.7, if k < 0.1 { 1.2 } else { 1.0 }, 0.0) }
     }
 }
 
@@ -456,7 +464,7 @@ fn Ground.guard(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
         let d = hypot(f.x - w.map.lair_x, f.y - w.map.lair_y)
         if f.kind >= BOSS && d > GR_ARENA - 50.0 { f.x = w.map.lair_x + (f.x - w.map.lair_x) / d * (GR_ARENA - 50.0); f.y = w.map.lair_y + (f.y - w.map.lair_y) / d * (GR_ARENA - 50.0); w.foes[i] = f }
     } }
-    if w.boss.on && done && !w.map.lit && w.said[2] <= 0.0 { w.said[2] = 30.0; w.pal_says("It sleeps now. We can light the lamp."); w.stop = 0.25; w.shake += 18.0; w.bads.clear() }
+    if w.boss.on && done && !w.map.lit && w.said[2] <= 0.0 { w.said[2] = 30.0; w.pal_says("It is dead. Now it goes into the furnace."); w.stop = 0.25; w.shake += 18.0; w.bads.clear() }
 }
 /// Leave the arena. The guardian lies down again, and its life comes back.
 fn Ground.give_up(mut w: Ground, mut ears: Ears) {
@@ -472,7 +480,7 @@ fn Ground.give_up(mut w: Ground, mut ears: Ears) {
     }
     w.fence = 0.0
     w.hero.safe = 1.5
-    w.pal_says("Good idea. We come back later.")
+    w.pal_says("Good. The heroes who stayed are in the sand.")
     ears.play("gr_door")
 }
 
@@ -497,7 +505,7 @@ fn Ground.follow(mut w: Ground, b: Book, dt: f32) {
             speed = if w.scene_t < 0.1 { 400.0 } else { 9.0 }
         }
         2 => { speed = if w.scene_t < 0.1 { 400.0 } else { 5.0 } }
-        5 => { x = w.map.lair_x; y = w.map.lair_y * Q - 90.0; zoom = if w.scene_t < 1.2 { 1.25 } else { 0.78 }; speed = 2.2 }
+        5 => { x = w.map.lair_x; y = w.map.lair_y * Q - 90.0; zoom = if w.scene_t < GR_FIRE_AT { 1.25 } else { 0.78 }; speed = 2.2 }
         _ => {}
     }
     w.cam_x += (x - w.cam_x) * rk.ease(speed, dt)
@@ -545,25 +553,25 @@ fn Ground.give_tips(mut w: Ground, b: Book) {
     let q = w.hero
     let new = b.lit() < 5
     let far = hypot(q.x - w.map.lair_x, q.y - w.map.lair_y)
-    if !w.map.cave && !w.map.lit && far < 1250.0 && far > 640.0 && w.tips & 1 == 0 { w.tips |= 1; w.pal_says("Something large sleeps near here. Are you ready?"); return }
+    if !w.map.cave && !w.map.lit && far < 1250.0 && far > 640.0 && w.tips & 1 == 0 { w.tips |= 1; w.pal_says("Something large eats near here. I hear bones."); return }
     if w.said[3] <= 0.0 {
         for f in w.foes {
             let d = hypot(f.x - q.x, f.y - q.y)
-            if f.awake && f.life > 0.0 && !f.under && f.kind < BOSS && d < 230.0 && abs(rk.turn_to(q.aim, atan2(f.y - q.y, f.x - q.x))) > 2.2 { w.said[3] = 26.0; w.pal_says("Behind you."); return }
+            if f.awake && f.life > 0.0 && !f.under && f.kind < BOSS && d < 230.0 && abs(rk.turn_to(q.aim, atan2(f.y - q.y, f.x - q.x))) > 2.2 { w.said[3] = 26.0; w.pal_says("BEHIND YOU."); return }
         }
     }
     for p in w.map.places {
         let d = hypot(p.x - q.x, p.y - q.y)
         if d > 380.0 { continue }
-        if p.kind == 4 && !p.done && w.tips & 2 == 0 { w.tips |= 2; w.pal_says("I hear somebody. Over there."); return }
-        if p.kind == 1 && p.life > 0.0 && w.tips & 4 == 0 && new { w.tips |= 4; w.pal_says("A nest. It makes monsters until it breaks."); return }
-        if p.kind == 2 && !p.done && !w.map.cave && w.tips & 8 == 0 { w.tips |= 8; w.pal_says("A cave. Good stones, and no light."); return }
-        if p.kind == 0 && p.n == 2 && !p.done && w.tips & 16 == 0 { w.tips |= 16; w.pal_says("Something small moves in there."); return }
-        if p.kind == 5 && p.n == 4 && !p.done && w.tips & 32 == 0 { w.tips |= 32; w.pal_says("An old machine. It wants to talk."); return }
+        if p.kind == 4 && !p.done && w.tips & 2 == 0 { w.tips |= 2; w.pal_says("Somebody screams. Over there. Still alive, then."); return }
+        if p.kind == 1 && p.life > 0.0 && w.tips & 4 == 0 && new { w.tips |= 4; w.pal_says("A nest. It makes more of them until you break it."); return }
+        if p.kind == 2 && !p.done && !w.map.cave && w.tips & 8 == 0 { w.tips |= 8; w.pal_says("A cave. Good ore, no light, and a smell."); return }
+        if p.kind == 0 && p.n == 2 && !p.done && w.tips & 16 == 0 { w.tips |= 16; w.pal_says("Something kicks in that sac. Take it, or shoot it."); return }
+        if p.kind == 5 && p.n == 4 && !p.done && w.tips & 32 == 0 { w.tips |= 32; w.pal_says("A log machine. The crew is around it. Listen to it."); return }
     }
     if new && w.tips & 64 == 0 {
-        for k in 0..8u32 { let a = k.to_f32() * 0.785; if w.map.tile(q.x + cos(a) * 90.0, q.y + sin(a) * 90.0) == T_SOFT { w.tips |= 64; w.pal_says("Stone with cracks. The drill can open it."); return } }
+        for k in 0..8u32 { let a = k.to_f32() * 0.785; if w.map.tile(q.x + cos(a) * 90.0, q.y + sin(a) * 90.0) == T_SOFT { w.tips |= 64; w.pal_says("Cracked stone. The drill opens it, like most things."); return } }
     }
-    if new && w.time > 45.0 && w.tips & 128 == 0 && b.in_bag() > 5 { w.tips |= 128; w.pal_says("The ship takes all that is in your bag."); return }
+    if new && w.time > 45.0 && w.tips & 128 == 0 && b.in_bag() > 5 { w.tips |= 128; w.pal_says("The ship takes your bag. The Company takes the rest."); return }
     if b.lit() == 0 && w.time > 16.0 && w.tips & 256 == 0 { w.tips |= 256; w.pal_says("B makes you roll. In a roll nothing hurts.") }
 }

@@ -81,7 +81,7 @@ const GR_ASK_LAMP: u32 = 7
 const GR_ASK_LOST: u32 = 8
 const GR_ASK_READ: u32 = 9
 const GR_ASK_LEAVE: u32 = 10
-const GR_ASK_WORDS: [str; 11] = ["", "Go in", "Hold to dig", "Hold to dig", "Hold to break it", "Open", "Go down", "Light the lamp", "Help", "Look", "Hold to go away"]
+const GR_ASK_WORDS: [str; 11] = ["", "Go in", "Hold to dig", "Hold to dig", "Hold to break it", "Open", "Go down", "Feed the lamp", "Cut loose", "Read", "Hold to run"]
 
 // The scenes in which nobody plays for a moment.
 const GR_S_PLAY: u32 = 0
@@ -109,7 +109,7 @@ struct Ground {
     /// The robot that follows.
     pal_x: f32
     pal_y: f32
-    /// Something that all monsters want more than the hauler, such as the duck, for so many seconds.
+    /// Something that all monsters want more than the hauler, such as the Screaming Bait, for so many seconds.
     lure: Option<(f32, f32)>
     lure_left: f32
     /// Nobody sees the hauler for so many seconds.
@@ -291,11 +291,16 @@ fn Ground.hit_hero(mut w: Ground, b: Book, mut ears: Ears, half: u32, from_x: f3
     w.shake += 9.0
     w.stop = rk.max(w.stop, 0.05)
     w.gun.charge = 0.0
-    w.burst(w.hero.x, w.hero.y, 34.0, 0, 0xFF6B6B, 9, 260.0)
-    ears.play("hurt")
+    // Red blood, away from the thing that bites, and some of it on the own glass.
+    let (dx, dy) = ((w.hero.x - from_x) / far, (w.hero.y - from_y) / far)
+    let much = 1.1 + 0.5 * half.to_f32()
+    w.bleed(w.hero.x, w.hero.y, 38.0, dx, dy, GORE_RED, much)
+    w.wet_glass(w.hero.x, w.hero.y, GORE_RED, 1.0)
+    if w.hero.life <= 2 { w.stain(w.hero.x, w.hero.y, 26.0, GO_POOL, GORE_RED, 0.0) }
+    ears.play_with("gr_hurt", 1.0, w.random.range(0.92, 1.08), 0.0)
     true
 }
-/// Whether a bubble wall is around this point.
+/// Whether a Riot Dome is around this point.
 fn Ground.walled(w: Ground, x: f32, y: f32) -> bool {
     for e in w.helpers { if e.kind == 2 && hypot(e.x - x, e.y - y) < GR_WALL_R { return true } }
     false
@@ -466,7 +471,7 @@ fn Ground.update(mut w: Ground, mut b: Book, mut talk: Talk, mut ears: Ears, h: 
     w.give_tips(b)
     if w.words.contains("dps") { w.measure(mut b, dt) }
     w.follow(b, dt)
-    if w.scene == GR_S_PLAY && (w.hero.life == 0 || w.hero.air <= 0.0) { w.scene = GR_S_FALL; w.scene_t = 0.0; ears.play("gr_fall") }
+    if w.scene == GR_S_PLAY && (w.hero.life == 0 || w.hero.air <= 0.0) { w.gore.end = if w.hero.life > 0 { 2 } else if w.map.land == 1 { 1 } else { 0 }; w.gore.page = w.random.below(3); w.scene = GR_S_FALL; w.scene_t = 0.0; w.plan = false; w.cards.clear(); ears.play(if w.gore.end == 2 { "gr_choke" } else if w.gore.end == 1 { "gr_scream" } else { "gr_fall" }) }
     .Stay
 }
 /// The first frame: a landing, or a test.

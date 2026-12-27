@@ -33,9 +33,9 @@ fn la_things(first: rk.Sheet, second: rk.Sheet, third: rk.Sheet) -> Vec<LaThing>
         let t = LaThing { parts: [], high: 0.0, half: 0.0 }
         for k in 0..p.layers {
             let l = LA_LAYER[p.from + k]
-            let name = "${LA_PROP_NAME[i]}.${k}"
+            let name = if l.moves == 3 || l.moves == 6 || l.moves == 8 || l.moves == 10 { "t${i}.${k}glow" } else { "t${i}.${k}" }
             let part = if p.land < 3 { first.part(name)? } else if p.land < 7 { second.part(name)? } else { third.part(name)? }
-            let (up, half, mid_x, mid_y) = ends.lookup("${LA_PROP_NAME[i]}.${k}") ?? (part.h, part.w * 0.5, 0.0, part.h * -0.5)
+            let (up, half, mid_x, mid_y) = ends.lookup(name) ?? (part.h, part.w * 0.5, 0.0, part.h * -0.5)
             let cold = if l.cold { first.part("${name}c")? } else { part }
             t.parts.push(LaPart { part, cold, tint: l.tint, moves: l.moves, x: l.x, y: l.y, mid_x, mid_y })
             t.high = rk.max(t.high, up - l.y)

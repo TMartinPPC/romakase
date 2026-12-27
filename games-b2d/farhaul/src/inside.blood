@@ -75,9 +75,8 @@ fn Inside.new(b: Book, spot: Spot) -> Inside {
     let y = deck.to_f32() * IN_HIGH + IN_FLOOR
     let pet: u32 = 99
     for i in 0..20u32 { if pet == 99 && in_has(b.pets, i) { pet = i } }
-    if b.pet < 20 && in_has(b.pets, b.pet) { pet = b.pet }
     Inside { spot, x, y, deck, walk: 0.0, speed: 0.0, face: 1.0, alarm: false, climb: 0, to_x: -1.0, down: false, cam_x: x, cam_y: y, zoom: 0.0, whole: 0.0, pick: 0, picked: false, button_x: x - 60.0, button_y: y, button_face: 1.0
-        act: 999, act_age: 99.0, sleep: 0.0, dream: 0, sit: false, song: if b.song > 0 { IN_SONG_FILE[b.song.to_u64()].clone() } else { "" }, pet, pet_x: x - 110.0, pet_y: y, say: "", say_age: 9.0, bits: [], desk: Desk.new(), time: 0.0, uses: 0, beat: false, first: true, shake: rk.Shake.new() }
+        act: 999, act_age: 99.0, sleep: 0.0, dream: 0, sit: false, song: "", pet, pet_x: x - 110.0, pet_y: y, say: "", say_age: 9.0, bits: [], desk: Desk.new(), time: 0.0, uses: 0, beat: false, first: true, shake: rk.Shake.new() }
 }
 fn in_has(bits: u32, i: u32) -> bool { (bits >> i) & 1 == 1 }
 
@@ -126,8 +125,8 @@ fn Inside.update(mut i: Inside, mut b: Book, mut talk: Talk, mut ears: Ears, h: 
     if i.desk.on() {
         let go = i.desk.update(mut b, mut ears, h, dt)
         // The song can change while the list is open.
-        if i.desk.song != "" { i.song = if i.desk.song == "-" { "" } else { i.desk.song.clone() }; for k in 0..11u64 { if IN_SONG_FILE[k] == i.desk.song { b.song = k.to_u32() } }; i.desk.song = "" }
-        if i.desk.pet != 99 { i.pet = i.desk.pet; b.pet = i.desk.pet; i.desk.pet = 99 }
+        if i.desk.song != "" { i.song = if i.desk.song == "-" { "" } else { i.desk.song.clone() }; i.desk.song = "" }
+        if i.desk.pet != 99 { i.pet = i.desk.pet; i.desk.pet = 99 }
         if go { i.act_age = 0.0 }
         i.follow(b, dt)
         // Raiders do not wait.

@@ -62,10 +62,12 @@ fn Dock.new(b: Book, station: u32) -> Dock {
     }
     // A market has everything, so the yard stands at its end.
     if look == 1 { stalls.push(Stall { kind: ST_YARD, x: 210.0 + 7.0 * IN_STEP + 30.0 }) }
+    // Every station has a bar. It is the last thing that closes.
+    if look == 0 || look == 2 || look == 4 { stalls.push(Stall { kind: ST_RUMOUR, x: 210.0 + 7.0 * IN_STEP + 30.0 }) }
     let r = b2d.Random.new(b.day.to_u64() * 91 + k.to_u64() * 7 + 1)
     let goers: Vec<Goer> = []
     let wide = 210.0 + stalls.len().to_f32() * IN_STEP
-    for i in 0..(if look == 1 { 15u32 } else { 11 }) { goers.push(Goer { kind: if i % 5 == 4 { 8 + (i / 5) % 2 } else { (i * 3 + k + r.below(3).to_u32()) % 8 }, x: r.range(100.0, wide), lane: i % 2, way: if r.chance(0.5) { 1.0 } else { -1.0 }, speed: r.range(46.0, 100.0), wait: r.range(0.0, 3.0), walk: r.range(0.0, 9.0) }) }
+    for i in 0..(if look == 1 { 17u32 } else { 14 }) { goers.push(Goer { kind: if i % 5 == 4 { 8 + (i / 5) % 2 } else { (i * 3 + k + r.below(3).to_u32()) % 8 }, x: r.range(100.0, wide), lane: i % 2, way: if r.chance(0.5) { 1.0 } else { -1.0 }, speed: r.range(46.0, 100.0), wait: r.range(0.0, 3.0), walk: r.range(0.0, 9.0) }) }
     Dock { station: k, at: 0, x: 300.0, walk: 0.0, speed: 0.0, face: 1.0, cam: 0.0, to: 99, stalls: move stalls, goers: move goers, button_x: 240.0, desk: Desk.new(), time: 0.0, beat: false, first: true, done: 0, said: 0, talks: 99, talk_age: 9.0, cast: 0, r: move r }
 }
 fn Dock.wide(d: Dock) -> f32 { d.stalls[d.stalls.len() - 1].x + 400.0 }

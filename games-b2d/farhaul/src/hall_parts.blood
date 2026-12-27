@@ -1,8 +1,8 @@
 /// The parts of the sheet `in_inside_halls`. art/sheet_in_inside_halls.py writes this file.
 namespace game
 
-const HA_PARTS: u64 = 103
-const HA_NAMES: [str; 103] = [
+const HA_PARTS: u64 = 129
+const HA_NAMES: [str; 129] = [
     "hc0"
     "hc1"
     "hc2"
@@ -33,12 +33,26 @@ const HA_NAMES: [str; 103] = [
     "hp5a"
     "hp5b"
     "hp5c"
-    "ne0"
-    "ne1"
-    "ne2"
-    "ne3"
-    "ne4"
-    "ne5"
+    "ne_light0"
+    "ne_light1"
+    "ne_light2"
+    "ne_light3"
+    "ne_light4"
+    "ne_light5"
+    "hg_poster"
+    "hg_cart"
+    "hg_fire"
+    "hg_mop"
+    "hg_cage"
+    "hg_door"
+    "hg_boards"
+    "hg_hooks"
+    "hg_crate"
+    "hg_trash"
+    "hg_sign"
+    "fl_blood"
+    "fl_water"
+    "fl_junk"
     "sd_wall0"
     "sd_wall1"
     "sd_wall2"
@@ -103,9 +117,21 @@ const HA_NAMES: [str; 103] = [
     "st_yardf"
     "st_food"
     "st_foodf"
-    "st_sofa"
-    "st_sofaf"
+    "st_bar"
+    "st_barf"
     "st_lift"
+    "hs0"
+    "hs1"
+    "hs2"
+    "hs3"
+    "hs4"
+    "hs5"
+    "hs6"
+    "hs7"
+    "hs8"
+    "hs9"
+    "hs10"
+    "hs11"
 ]
 const Z_HC0: u64 = 0
 const Z_HC1: u64 = 1
@@ -137,78 +163,104 @@ const Z_HP4C: u64 = 26
 const Z_HP5A: u64 = 27
 const Z_HP5B: u64 = 28
 const Z_HP5C: u64 = 29
-const Z_NE0: u64 = 30
-const Z_NE1: u64 = 31
-const Z_NE2: u64 = 32
-const Z_NE3: u64 = 33
-const Z_NE4: u64 = 34
-const Z_NE5: u64 = 35
-const Z_SD_WALL0: u64 = 36
-const Z_SD_WALL1: u64 = 37
-const Z_SD_WALL2: u64 = 38
-const Z_SD_BARE: u64 = 39
-const Z_SD_PATCH0: u64 = 40
-const Z_SD_PATCH1: u64 = 41
-const Z_SD_NOSE: u64 = 42
-const Z_SD_GLASS: u64 = 43
-const Z_SD_TAIL: u64 = 44
-const Z_SD_NOZZLE: u64 = 45
-const Z_SD_LEG: u64 = 46
-const Z_SD_DOOR: u64 = 47
-const Z_SD_RAMP: u64 = 48
-const Z_SD_CAP: u64 = 49
-const Z_SD_BELLY: u64 = 50
-const Z_SR0: u64 = 51
-const Z_SR1: u64 = 52
-const Z_SR2: u64 = 53
-const Z_SR3: u64 = 54
-const Z_SR4: u64 = 55
-const Z_SR5: u64 = 56
-const Z_SR6: u64 = 57
-const Z_SR7: u64 = 58
-const Z_SR8: u64 = 59
-const Z_SR9: u64 = 60
-const Z_SR10: u64 = 61
-const Z_SR11: u64 = 62
-const Z_SR12: u64 = 63
-const Z_SR13: u64 = 64
-const Z_SR14: u64 = 65
-const Z_SR15: u64 = 66
-const Z_SR16: u64 = 67
-const Z_SR17: u64 = 68
-const Z_SR18: u64 = 69
-const Z_SR19: u64 = 70
-const Z_SR20: u64 = 71
-const Z_SR21: u64 = 72
-const Z_SR22: u64 = 73
-const Z_SR23: u64 = 74
-const Z_SR24: u64 = 75
-const Z_SR25: u64 = 76
-const Z_ST6: u64 = 77
-const Z_ST7: u64 = 78
-const Z_ST9: u64 = 79
-const Z_ST11: u64 = 80
-const Z_ST12: u64 = 81
-const Z_ST13: u64 = 82
-const Z_ST14: u64 = 83
-const Z_ST19: u64 = 84
-const Z_ST20: u64 = 85
-const Z_ST22: u64 = 86
-const Z_ST24: u64 = 87
-const Z_ST25: u64 = 88
-const Z_ST_GATE: u64 = 89
-const Z_ST_HOST: u64 = 90
-const Z_ST_TRADE: u64 = 91
-const Z_ST_TRADEF: u64 = 92
-const Z_ST_BO: u64 = 93
-const Z_ST_BOF: u64 = 94
-const Z_ST_BOARD: u64 = 95
-const Z_ST_YARD: u64 = 96
-const Z_ST_YARDF: u64 = 97
-const Z_ST_FOOD: u64 = 98
-const Z_ST_FOODF: u64 = 99
-const Z_ST_SOFA: u64 = 100
-const Z_ST_SOFAF: u64 = 101
-const Z_ST_LIFT: u64 = 102
-const IN_SR: [u64; 26] = [51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76]
-const IN_ST: [u64; 26] = [999, 999, 999, 999, 999, 999, 77, 78, 999, 79, 999, 80, 81, 82, 83, 999, 999, 999, 999, 84, 85, 999, 86, 999, 87, 88]
+const Z_NE_LIGHT0: u64 = 30
+const Z_NE_LIGHT1: u64 = 31
+const Z_NE_LIGHT2: u64 = 32
+const Z_NE_LIGHT3: u64 = 33
+const Z_NE_LIGHT4: u64 = 34
+const Z_NE_LIGHT5: u64 = 35
+const Z_HG_POSTER: u64 = 36
+const Z_HG_CART: u64 = 37
+const Z_HG_FIRE: u64 = 38
+const Z_HG_MOP: u64 = 39
+const Z_HG_CAGE: u64 = 40
+const Z_HG_DOOR: u64 = 41
+const Z_HG_BOARDS: u64 = 42
+const Z_HG_HOOKS: u64 = 43
+const Z_HG_CRATE: u64 = 44
+const Z_HG_TRASH: u64 = 45
+const Z_HG_SIGN: u64 = 46
+const Z_FL_BLOOD: u64 = 47
+const Z_FL_WATER: u64 = 48
+const Z_FL_JUNK: u64 = 49
+const Z_SD_WALL0: u64 = 50
+const Z_SD_WALL1: u64 = 51
+const Z_SD_WALL2: u64 = 52
+const Z_SD_BARE: u64 = 53
+const Z_SD_PATCH0: u64 = 54
+const Z_SD_PATCH1: u64 = 55
+const Z_SD_NOSE: u64 = 56
+const Z_SD_GLASS: u64 = 57
+const Z_SD_TAIL: u64 = 58
+const Z_SD_NOZZLE: u64 = 59
+const Z_SD_LEG: u64 = 60
+const Z_SD_DOOR: u64 = 61
+const Z_SD_RAMP: u64 = 62
+const Z_SD_CAP: u64 = 63
+const Z_SD_BELLY: u64 = 64
+const Z_SR0: u64 = 65
+const Z_SR1: u64 = 66
+const Z_SR2: u64 = 67
+const Z_SR3: u64 = 68
+const Z_SR4: u64 = 69
+const Z_SR5: u64 = 70
+const Z_SR6: u64 = 71
+const Z_SR7: u64 = 72
+const Z_SR8: u64 = 73
+const Z_SR9: u64 = 74
+const Z_SR10: u64 = 75
+const Z_SR11: u64 = 76
+const Z_SR12: u64 = 77
+const Z_SR13: u64 = 78
+const Z_SR14: u64 = 79
+const Z_SR15: u64 = 80
+const Z_SR16: u64 = 81
+const Z_SR17: u64 = 82
+const Z_SR18: u64 = 83
+const Z_SR19: u64 = 84
+const Z_SR20: u64 = 85
+const Z_SR21: u64 = 86
+const Z_SR22: u64 = 87
+const Z_SR23: u64 = 88
+const Z_SR24: u64 = 89
+const Z_SR25: u64 = 90
+const Z_ST6: u64 = 91
+const Z_ST7: u64 = 92
+const Z_ST9: u64 = 93
+const Z_ST11: u64 = 94
+const Z_ST12: u64 = 95
+const Z_ST13: u64 = 96
+const Z_ST14: u64 = 97
+const Z_ST19: u64 = 98
+const Z_ST20: u64 = 99
+const Z_ST22: u64 = 100
+const Z_ST24: u64 = 101
+const Z_ST25: u64 = 102
+const Z_ST_GATE: u64 = 103
+const Z_ST_HOST: u64 = 104
+const Z_ST_TRADE: u64 = 105
+const Z_ST_TRADEF: u64 = 106
+const Z_ST_BO: u64 = 107
+const Z_ST_BOF: u64 = 108
+const Z_ST_BOARD: u64 = 109
+const Z_ST_YARD: u64 = 110
+const Z_ST_YARDF: u64 = 111
+const Z_ST_FOOD: u64 = 112
+const Z_ST_FOODF: u64 = 113
+const Z_ST_BAR: u64 = 114
+const Z_ST_BARF: u64 = 115
+const Z_ST_LIFT: u64 = 116
+const Z_HS0: u64 = 117
+const Z_HS1: u64 = 118
+const Z_HS2: u64 = 119
+const Z_HS3: u64 = 120
+const Z_HS4: u64 = 121
+const Z_HS5: u64 = 122
+const Z_HS6: u64 = 123
+const Z_HS7: u64 = 124
+const Z_HS8: u64 = 125
+const Z_HS9: u64 = 126
+const Z_HS10: u64 = 127
+const Z_HS11: u64 = 128
+const IN_SR: [u64; 26] = [65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]
+const IN_ST: [u64; 26] = [999, 999, 999, 999, 999, 999, 91, 92, 999, 93, 999, 94, 95, 96, 97, 999, 999, 999, 999, 98, 99, 999, 100, 999, 101, 102]

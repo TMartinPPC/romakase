@@ -11,7 +11,7 @@ T0, T1, T2, T3 = "#ffffff", "#bfb2d8", "#8d80b2", "#fffdf4"
 TINTS = ["", "a", "b", "c", "rock", "cap", "other", "foam", "road", "shade"]
 MOVES = ["", "sway", "breathe", "glow", "turn", "bob", "blink", "swing", "flame", "flow", "light"]
 SORTS = ["mark", "large", "middle", "small", "rim", "deep"]
-LIST = []
+LIST, OLD = [], {}
 
 
 class L:
@@ -22,8 +22,8 @@ class L:
 
 
 def P(name, land, sort, r, *layers, only=99, many=4, sway=0.0, wide=None, scale=0.6):
-    """`r` is how much of it stops a walker, `many` how often it grows, `sway` how far it leans in the wind, `wide` its shadow."""
-    LIST.append(dict(name=name, land=land, sort=sort, r=r, layers=layers, only=only, many=many, sway=sway, wide=wide or max(r * 1.5, 14), scale=scale))
+    """A thing that stayed as it was. `r` is how much of it stops a walker, `many` how often it grows, `sway` how far it leans in the wind, `wide` its shadow."""
+    OLD[name] = dict(name=name, land=land, sort=sort, r=r, layers=layers, only=only, many=many, sway=sway, wide=wide or max(r * 1.5, 14), scale=scale)
 
 
 # ------------------------------------------------------------------------------------------ shapes

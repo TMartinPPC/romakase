@@ -47,6 +47,8 @@ fn Ground.darken(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, b: Book, cx
     let lamp = w.lamp_now()
     // A soft light around the hauler, so that one always finds them.
     if night > 0.05 { gr_lamp(mut g, a, q.x, q.y * Q - 24.0, 178.0 + 22.0 * w.lamp, 0xFFE2B8, 0.74 * much) }
+    // The hauler is always the clearest thing in the picture.
+    if night > 0.05 && w.scene != GR_S_FALL { gr_lamp(mut g, a, q.x, q.y * Q - 30.0, 82.0, 0xFFF4E4, 0.8 * much) }
     if night > 0.3 {
         // The head lamp: a cone ahead.
         let long = w.lamp_long() * 1.25
@@ -283,15 +285,12 @@ fn Ground.shine(w: Ground, mut g: b2d.Game, a: Art, x0: f32, x1: f32, y0: f32, y
         let y = e.y * Q - 26.0
         g.color(hex(0x3A5A78).with_alpha((0.2 + 0.25 * e.kick) * low))
         g.ellipse(e.x, y, r, r * 0.86)
-        // The plates: rows of bars that bend with the dome.
-        g.color(hex(0x9CC4E0).with_alpha((0.3 + 0.4 * e.kick) * low))
+        // The bars of the dome bend with it.
+        g.color(hex(0x9CC4E0).with_alpha((0.26 + 0.4 * e.kick) * low))
         g.line_width(3.0)
-        for n in 1..6u32 {
-            let q = n.to_f32() / 3.0 - 1.0
-            let half = std.f32.sqrt(1.0 - q * q)
-            g.line(e.x + r * q, y - r * 0.86 * half, e.x + r * q, y + r * 0.86 * half)
-        }
-        for n in 1..4u32 { let q = n.to_f32() / 2.0 - 1.0; let half = std.f32.sqrt(rk.max(0.0, 1.0 - q * q)); g.line(e.x - r * half, y + r * 0.86 * q, e.x + r * half, y + r * 0.86 * q) }
+        g.ellipse_line(e.x, y, r * 0.36, r * 0.86)
+        g.ellipse_line(e.x, y, r * 0.74, r * 0.86)
+        g.ellipse_line(e.x, y, r, r * 0.3)
         g.color(hex(0xD0E8FF).with_alpha((0.6 + 0.4 * e.kick) * low))
         g.line_width(6.0)
         g.ellipse_line(e.x, y, r, r * 0.86)

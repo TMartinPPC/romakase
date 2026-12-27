@@ -30,8 +30,8 @@ fn Ground.use_gadget(mut w: Ground, mut b: Book, mut ears: Ears) {
     if b.gadgets[k] == 0 { ears.play("no"); w.pal_says("No ${GADGET_NAME[k]} left. A station sells them."); return }
     let (ax, ay) = (cos(q.aim), sin(q.aim))
     // Things that would do nothing stay in the bag.
-    if k == 0 && q.life >= b.hearts() * 2 { ears.play("no"); w.pal_says("All hearts are full."); return }
-    if k == 5 && q.air > b.air() * 0.92 { ears.play("no"); w.pal_says("The tank is full."); return }
+    if k == 0 && q.life >= b.hearts() * 2 { ears.play("no"); w.pal_says("You bleed less than usual. Keep the dressing."); return }
+    if k == 5 && q.air > b.air() * 0.92 { ears.play("no"); w.pal_says("The tank is full. Breathe slower."); return }
     b.gadgets[k] -= 1
     match b.gadget {
         0 => { w.hero.life = std.num.min(b.hearts() * 2, q.life + 6); w.hero.glad = 1.0; w.burst(q.x, q.y, 50.0, 0, 0xFF6B8A, 14, 200.0); w.booms.push(GrBoom { x: q.x, y: q.y, r: 90.0, kind: 6, color: 0xFFB0C0, long: 0.8 }); ears.play("gr_heal") }
@@ -47,7 +47,7 @@ fn Ground.use_gadget(mut w: Ground, mut b: Book, mut ears: Ears) {
             // It shows where hidden things are, also on the map.
             let n: u32 = 0
             for i in 0..w.map.places.len() { let p = w.map.places[i]; if p.kind == 0 && !p.done || p.n == 4 && !p.done { n += 1 } }
-            w.pal_says(if n > 0 { "Snff. It smells ${n} hidden things." } else { "Snff. Nothing. We found it all." })
+            w.pal_says(if n > 0 { "It smells ${n} graves with something in them." } else { "Nothing. Only the usual dead." })
         }
     }
 }
@@ -85,7 +85,7 @@ fn Ground.step_helpers(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
                 }
                 let k: u64 = 0
                 while k < w.bads.len() { let s = w.bads[k]; if hypot(s.vx, s.vy) > 20.0 && hypot(s.x - e.x, s.y - e.y) < GR_WALL_R { w.burst(s.x, s.y, s.z, 0, 0x9BF0FF, 4, 180.0); let _ = try w.bads.swap_remove(k); e.kick = 1.0 } else { k += 1 } }
-                if gone { w.burst(e.x, e.y, 40.0, 8, 0xFFFFFF, 12, 260.0); ears.play("gr_bubble") }
+                if gone { w.burst(e.x, e.y, 40.0, 0, 0xB8D8F0, 16, 300.0); ears.play("gr_dull") }
             }
             3 => {
                 let (best, near): (Option<u64>, f32) = (.None, 400.0)
@@ -99,6 +99,7 @@ fn Ground.step_helpers(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
                         let (ax, ay) = (cos(e.aim), sin(e.aim))
                         w.shots.push(Shot { x: e.x + ax * 34.0, y: e.y + ay * 34.0, z: 32.0, vx: ax * 760.0, vy: ay * 760.0, gun: 0, left: 0.6, hurt: power * 0.2, r: 9.0 })
                         w.booms.push(GrBoom { x: e.x + ax * 36.0, y: e.y + ay * 36.0, z: 32.0, r: 22.0, kind: 1, color: 0xFFD873, turn: atan2(ay * Q, ax), long: 0.08 })
+                        if w.gore.bits.len() < 200 { w.gore.bits.push(GoBit { x: e.x, y: e.y, z: 32.0, vx: -ay * 90.0, vy: ax * 60.0, vz: 190.0, kind: GO_CASE, color: 0x111111, size: 0.17, spin: 14.0 }) }
                         ears.play_with("rivet", 0.6, 1.25, rk.clamp((e.x - w.hero.x) / 600.0, -0.8, 0.8))
                     }
                 } else { e.aim += 0.8 * sin(e.age * 1.3) * dt }
@@ -107,8 +108,12 @@ fn Ground.step_helpers(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
             4 => {
                 w.lure = .Some((e.x, e.y))
                 w.lure_left = rk.max(w.lure_left, 0.1)
-                if gr_h_tick(e.age, 1.1, dt) { e.kick = 1.0; ears.play_with("gr_duck", 0.7, w.random.range(0.9, 1.2), 0.0) }
-                if gone { w.boom(mut b, mut ears, e.x, e.y, 96.0, power * 1.1) }
+                if gr_h_tick(e.age, 1.1, dt) { e.kick = 1.0; ears.play_with("gr_duck", 0.9, w.random.range(0.85, 1.05), 0.0) }
+                // Who comes near tears at him, and he bleeds.
+                let near = false
+                for f in w.foes { if f.life > 0.0 && !f.under && hypot(f.x - e.x, f.y - e.y) < f.r + 46.0 { near = true; break } }
+                if near && w.random.chance(dt * 7.0) { let a = w.random.range(0.0, TURN); w.bleed(e.x, e.y, 40.0, cos(a), sin(a), GORE_RED, w.random.range(0.5, 1.3)); e.kick = rk.max(e.kick, 0.5); if w.random.chance(0.25) { ears.play("gr_hit") } }
+                if gone { w.boom(mut b, mut ears, e.x, e.y, 96.0, power * 1.1); w.tear(e.x, e.y, 40.0, 0.0, 0.0, GORE_RED, 0.8, TORN) }
             }
             6 => {
                 if w.random.chance(dt * 9.0) {

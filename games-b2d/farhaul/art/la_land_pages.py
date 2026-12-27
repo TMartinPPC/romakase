@@ -4,12 +4,13 @@ from pathlib import Path
 
 from kit import Page
 from la_land_bits import LIST, MOVES, SORTS, TINTS
-import la_land_1  # noqa: F401
+import la_land_dark
 import la_land_marks
 import la_land_places
-for more in ("la_land_2", "la_land_3", "la_land_4", "la_land_5", "la_land_6"):
-    if (Path(__file__).parent / f"{more}.py").exists():
-        __import__(more)
+for more in ("1", "2", "3", "4", "5", "graves_fire", "ice_sand", "night_nest", "glass_city", "coast_sky", "scrap_swamp"):
+    if (Path(__file__).parent / f"la_land_{more}.py").exists():
+        __import__(f"la_land_{more}")
+la_land_dark.finish()
 # One unit is about one pixel at 1280 by 720, and two thirds of a pixel on the handheld.
 DENSE = .88
 LIGHTS = ("glow", "blink", "flame", "flow")
@@ -35,7 +36,9 @@ def draw(out, sheet):
         page = Page(out, f"p{k:03}", "-280 -340 560 400", p["scale"] * DENSE)
         for i, l in enumerate(p["layers"]):
             x, y = l.at
-            for name, body in ((f"{p['name']}.{i}", l.body), (f"{p['name']}.{i}c", blue(l.body) if is_fire(p, l) else None)):
+            # The numbers are the names on the sheet. What shines has `glow` in its name, so that art/grit.py puts no dirt on it.
+            name = f"t{k}.{i}{'glow' if l.move in ('glow', 'blink', 'flame', 'light') else ''}"
+            for name, body in ((name, l.body), (f"{name}c", blue(l.body) if is_fire(p, l) else None)):
                 if body:
                     page.add(name, f'<g transform="translate({x},{y})">{body}</g>' if (x or y) else body, f"{x},{y}")
         page.save()

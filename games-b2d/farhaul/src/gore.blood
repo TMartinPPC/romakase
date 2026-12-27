@@ -80,8 +80,11 @@ struct Gore {
     tears: u32
     /// When the last hit stopped the world.
     rest: f32
+    /// How the hauler died: 0 torn, 1 burned, 2 without air. And which page tells it.
+    end: u32
+    page: u64
 }
-fn Gore.new() -> Gore { Gore { big: [], big_at: 0, small: [], small_at: 0, bits: [], pools: [], lens: [], flies: [], stuck: [], fires: [], any: false, wait: 0, wet: 0.0, wet_color: GORE_RED, side: 1.0, wet_saw: GORE_RED, bleeds: 0, tears: 0, rest: 0.0 } }
+fn Gore.new() -> Gore { Gore { big: [], big_at: 0, small: [], small_at: 0, bits: [], pools: [], lens: [], flies: [], stuck: [], fires: [], any: false, wait: 0, wet: 0.0, wet_color: GORE_RED, side: 1.0, wet_saw: GORE_RED, bleeds: 0, tears: 0, rest: 0.0, end: 0, page: 0 } }
 /// Another floor: nothing lies there.
 fn Gore.clean(mut o: Gore) { o.big.clear(); o.small.clear(); o.bits.clear(); o.pools.clear(); o.flies.clear(); o.stuck.clear(); o.fires.clear(); o.big_at = 0; o.small_at = 0; o.any = false; o.wet = 0.0 }
 
@@ -482,12 +485,84 @@ fn Ground.go_flying(w: Ground, mut g: b2d.Game, a: Art, x0: f32, x1: f32) needs 
     }
     g.color(hex(0xFFFFFF))
 }
+/// Lost hearts are seen on the suit: more blood for each of them, and at one heart the glass of the helmet breaks.
+fn Ground.go_suit(w: Ground, mut g: b2d.Game, a: Art, b: Book, lying: f32) needs { b2d.Host } {
+    let most = rk.max(1.0, (b.hearts() * 2).to_f32())
+    let lost = 1.0 - w.hero.life.to_f32() / most
+    if lost < 0.12 || w.hero.roll > 0.0 { return }
+    let q = w.hero
+    let f = q.face
+    let s = GR_HERO_SIZE / 0.68
+    g.push()
+    g.move_by(q.x, q.y * Q + lying * 8.0)
+    g.turn(-1.35 * lying * f)
+    g.scale(f * s, s)
+    let spots: [(f32, f32, f32, f32); 7] = [(5.0, -27.0, 5.4, 4.2), (-6.0, -20.0, 4.6, 5.6), (1.0, -17.0, 6.6, 3.8), (-3.0, -29.0, 5.0, 3.6), (7.0, -13.0, 3.6, 4.6), (-7.0, -9.0, 3.4, 4.4), (2.0, -23.0, 7.4, 6.0)]
+    let many = rk.min(7.0, 1.0 + lost * 7.0).to_u64()
+    for i in 0..many {
+        let (x, y, rx, ry) = spots[i]
+        g.color(hex(0x5A0610).with_alpha(0.9))
+        g.ellipse(x, y, rx, ry)
+        // A drop runs down.
+        g.color(hex(0x6E0812).with_alpha(0.9))
+        g.round_rect(x - 1.1, y, 2.2, ry + 5.0 + (i % 3).to_f32() * 2.0, 1.1)
+        g.color(hex(0xB42430).with_alpha(0.6))
+        g.ellipse(x - rx * 0.3, y - ry * 0.35, rx * 0.3, ry * 0.22)
+    }
+    if q.life <= 2 {
+        g.color(hex(0xF4FAFF).with_alpha(0.85))
+        rk.put_with(mut g, a.fight.gore.crack[0], 8.0, -50.0, 0.4, 0.15, 0.15)
+        g.color(hex(0x5A0610).with_alpha(0.7))
+        g.ellipse(-3.0, -40.0, 9.0, 3.4)
+    }
+    g.pop()
+    g.color(hex(0xFFFFFF))
+}
+/// The dark page after a death: what happened, in two lines.
+fn Ground.death_page(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book) needs { b2d.Host } {
+    let t = w.scene_t
+    let k = rk.smooth((t - 1.9) / 0.9)
+    if k <= 0.0 { return }
+    v.hud(mut g)
+    g.color(hex(0x050204).with_alpha(0.96 * k))
+    g.rect(0.0, 0.0, v.w, v.h)
+    let (x, y) = (v.w * 0.5, v.h * 0.46)
+    // Blood behind the words.
+    let grow = 1.0 + 0.06 * (t - 1.9)
+    let ink = match w.gore.end { 1 => 0x3A1408u32, 2 => 0x141C2A, _ => 0x4A0610 }
+    g.color(hex(ink).with_alpha(0.9 * k))
+    gr_put(mut g, a.fight.gore.splash[w.gore.page % 2], x, y - 26.0, 0.2, 2.6 * grow)
+    let n = (w.gore.end * 3).to_u64() + w.gore.page
+    big_words(mut g, a.title, GO_DEATH[w.gore.end.to_u64()], x, y - 24.0, 84.0, hex(0xE8DCC8).with_alpha(k))
+    let late = rk.clamp((t - 2.7) * 1.6, 0.0, 1.0)
+    rk.words(mut g, l, GO_DEATH_LINE[n], x, y + 58.0, 30.0, hex(0xC8B8A4).with_alpha(late), .Middle)
+    rk.words(mut g, l, "Death number ${b.falls + 1}. The Company still wants its 400,000.", x, y + 104.0, 24.0, hex(0x8A7A70).with_alpha(late), .Middle)
+    g.color(hex(0xFFFFFF))
+}
+const GO_DEATH: [str; 3] = ["Torn open", "Burned out", "No air left"]
+const GO_DEATH_LINE: [str; 9] = [
+    "It ate the left glove first. It took its time."
+    "The suit held. What was in it did not."
+    "They pulled in two directions. Both of them won."
+    "The skin of the suit melted, and then there was only one skin."
+    "It smells like the furnaces. You know that smell. You carried it."
+    "The fire here has no name. It has yours now."
+    "Two minutes of scratching at the glass, from the inside."
+    "The lungs still pull. There is nothing to pull."
+    "You wrote something on the visor. Nobody can read it."
+]
 /// Blood on the glass, over the picture and under the signs.
 fn Ground.go_glass(w: Ground, mut g: b2d.Game, v: rk.View, a: Art) needs { b2d.Host } {
     for e in w.gore.lens {
         let k = rk.min(1.0, e.left * 1.6)
         g.color(go_dark(e.color, 0.62).with_alpha(0.8 * k))
         gr_put(mut g, a.fight.gore.lens[e.look], e.x * v.w, e.y * v.h, e.turn, e.r / 84.0)
+    }
+    // At one heart the glass breaks at two corners.
+    if w.hero.life <= 2 && w.scene != GR_S_LAND && w.scene != GR_S_LAMP {
+        g.color(hex(0xDCE8F0).with_alpha(0.4))
+        rk.put_with(mut g, a.fight.gore.crack[0], v.w - 6.0, v.h * 0.3, 0.6, 1.0, 1.0)
+        if w.hero.life <= 1 { rk.put_with(mut g, a.fight.gore.crack[1], 40.0, v.h - 90.0, 2.2, 1.15, 1.15) }
     }
     g.color(hex(0xFFFFFF))
 }

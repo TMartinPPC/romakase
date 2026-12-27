@@ -165,7 +165,7 @@ fn Ground.draw(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
                 3 => { draw_foe(mut g, a, w, i); if w.gore.stuck.len() > 0 { w.go_nails(mut g, a, w.foes[i]) } }
                 4 => w.draw_loot(mut g, a, w.loot[i])
                 5 => w.draw_hauler(mut g, a, b)
-                6 => { let air = w.scene == GR_S_FALL && w.scene_t > 0.9; draw_button(mut g, a, w.pal_x, w.pal_y * Q - (if air { (w.scene_t - 0.9) * (w.scene_t - 0.9) * 190.0 + 34.0 } else { 0.0 }), 0.66, if air { 1.0 } else if w.pal_x < q.x { 1.0 } else { -1.0 }, t) }
+                6 => { let air = false; draw_button(mut g, a, w.pal_x, w.pal_y * Q - (if air { (w.scene_t - 0.9) * (w.scene_t - 0.9) * 190.0 + 34.0 } else { 0.0 }), 0.66, if air { 1.0 } else if w.pal_x < q.x { 1.0 } else { -1.0 }, t) }
                 7 => w.draw_helper(mut g, a, w.helpers[i])
                 8 => w.draw_shot(mut g, a, w.shots[i])
                 9 => w.draw_ship(mut g, a, b)
@@ -292,10 +292,13 @@ fn Ground.draw_hauler(w: Ground, mut g: b2d.Game, a: Art, b: Book) needs { b2d.H
     let q = w.hero
     let gun = b.hands[b.up.to_u64()]
     if w.scene == GR_S_FALL {
-        // They lie down, and Button lifts them.
-        let k = rk.smooth(w.scene_t * 2.2)
-        let up = if w.scene_t > 0.9 { (w.scene_t - 0.9) * (w.scene_t - 0.9) * 190.0 } else { 0.0 }
-        draw_hero(mut g, a, b.who, Pose { x: q.x, y: q.y * Q - up + 8.0 * k, size: GR_HERO_SIZE, face: q.face, spin: -1.35 * k * q.face + (if up > 0.0 { 0.1 * sin(w.time * 5.0) } else { 0.0 }), asleep: true, hurt: q.hurt })
+        // They fall. Without air they first fight for it. Then Button drags them away by one leg.
+        let late: f32 = if w.gore.end == 2 { 0.8 } else { 0.0 }
+        let k = rk.smooth((w.scene_t - late) * 2.4)
+        let fight = if w.scene_t < late + 0.6 { sin(w.scene_t * 38.0) * (1.0 - w.scene_t / (late + 0.6)) } else { 0.0 }
+        if w.gore.end == 1 { g.color(hex(0xFFFFFF).mix(hex(0x1E1416), rk.min(0.9, w.scene_t * 0.9))) }
+        draw_hero(mut g, a, b.who, Pose { x: q.x + 2.0 * fight, y: q.y * Q + 8.0 * k, size: GR_HERO_SIZE, face: q.face, spin: -1.35 * k * q.face + 0.12 * fight, asleep: k > 0.4, hurt: q.hurt })
+        w.go_suit(mut g, a, b, k)
         return
     }
     let blink = q.safe > 0.12 && q.roll <= 0.0 && q.hurt < 0.4 && std.f32.fract(q.safe * 7.0) > 0.62
@@ -309,13 +312,15 @@ fn Ground.draw_hauler(w: Ground, mut g: b2d.Game, a: Art, b: Book) needs { b2d.H
     }
     let spin = if q.roll > 0.0 { (0.36 - q.roll) / 0.36 * TURN * q.face } else { 0.0 }
     let hold: u32 = if w.dig.on { 2 } else if w.scene == GR_S_HOME || w.scene == GR_S_LAMP { 0 } else if q.glad > 0.0 && q.kick <= 0.0 && q.speed < 0.2 { 4 } else { 1 }
-    if w.scene == GR_S_LAMP && w.scene_t > 1.3 { hold = 4 }
+    if w.scene == GR_S_LAMP && w.scene_t > GR_FIRE_AT + 0.4 { hold = 4 }
+    if w.scene == GR_S_LAMP && w.scene_t < GR_PUSHED { w.draw_drag(mut g, a) }
     if w.hidden > 0.0 { g.color(hex(0xFFFFFF).with_alpha(0.55)) }
     let up = if q.roll > 0.0 { sin((0.36 - q.roll) / 0.36 * 3.1416) * 13.0 } else if q.glad > 0.0 && q.speed < 0.2 { abs(sin(w.time * 9.0)) * 8.0 } else { 0.0 }
     draw_hero(mut g, a, b.who, Pose {
         x: q.x, y: q.y * Q - up, size: GR_HERO_SIZE, face: q.face, walk: q.walk, speed: if q.roll > 0.0 { 0.0 } else { q.speed }, hold, gun, aim: if w.dig.on { atan2((w.dig.y - q.y) * Q, w.dig.x - q.x) } else { atan2(sin(aim) * Q, cos(aim)) }
         kick: if w.dig.on { 0.5 + 0.4 * sin(w.time * 50.0) } else { kick }, hurt: q.hurt, spin, glad: q.glad > 0.0
     })
+    w.go_suit(mut g, a, b, 0.0)
     // Feet in water or in mud.
     if w.map.tile(q.x, q.y) == T_SLOW && q.roll <= 0.0 {
         let c = hex(PLANET[w.planet.to_u64()].air).mix(hex(PLANET[w.planet.to_u64()].color), 0.4)
@@ -560,5 +565,47 @@ fn Ground.draw_marks(w: Ground, mut g: b2d.Game, l: rk.Look, a: Art, b: Book) ne
         g.round_rect(x + 2.5, y + 2.5, 63.0 * k, 7.0, 3.5)
     }
     let _ = a
+    g.color(hex(0xFFFFFF))
+}
+
+/// The dead guardian on its way into the lamp: a chain, the body on its side, and then the furnace door takes it.
+fn Ground.draw_drag(w: Ground, mut g: b2d.Game, a: Art) needs { b2d.Host } {
+    let t = w.scene_t
+    let kind = if w.planet == LAST { HUSH } else { BOSS + w.map.land }
+    let q = w.hero
+    let (lx, ly) = (w.map.lair_x, w.map.lair_y - 160.0)
+    // It follows the chain, and then it slides through the door.
+    let into = rk.smooth((t - GR_PUSH_AT) / (GR_PUSHED - GR_PUSH_AT))
+    let (bx, by) = (rk.mix(q.x + 108.0, lx + 4.0, into), rk.mix(q.y + 12.0, ly + 8.0, into))
+    let high = rk.max(60.0, FO[kind.to_u64()].high)
+    let size = 104.0 / high * rk.mix(1.0, 0.24, into)
+    let jerk = abs(sin(t * 7.0)) * (1.0 - into)
+    g.color(hex(0x05030A).with_alpha(0.5))
+    g.ellipse(bx, by * Q + 4.0, 74.0 * rk.mix(1.0, 0.3, into), 17.0)
+    if t < GR_PUSH_AT {
+        // The chain over the shoulder.
+        g.color(hex(0xFFFFFF))
+        let (sx, sy) = (q.x + 10.0, q.y * Q - 34.0)
+        let (ex, ey) = (bx - 42.0, by * Q - 18.0)
+        let n = 5u32
+        for i in 0..n {
+            let k = (i.to_f32() + 0.5) / n.to_f32()
+            let sag = 12.0 * (1.0 - jerk) * k * (1.0 - k) * 4.0
+            rk.put_with(mut g, a.fight.chain, rk.mix(sx, ex, k), rk.mix(sy, ey, k) + sag, atan2(ey - sy, ex - sx), 0.3, 0.3)
+        }
+        gr_put(mut g, a.fight.hook, ex, ey, 0.3, 0.42)
+    }
+    g.push()
+    g.move_by(bx + 54.0 * rk.mix(1.0, 0.1, into), by * Q - 2.0 * jerk)
+    g.turn(-1.5)
+    g.scale(size, size)
+    fo_figure(mut g, a, kind, FoPose { open: 0.8 }, hex(0xFFFFFF).mix(hex(0x5A4048), 0.55), 0.0)
+    g.pop()
+    if into > 0.0 {
+        g.blend(.Add)
+        g.color(hex(0xB02A10).with_alpha(0.7 * into))
+        rk.glow_at(mut g, a.glow, lx, ly * Q - 26.0, 70.0 + 30.0 * into)
+        g.blend(.Alpha)
+    }
     g.color(hex(0xFFFFFF))
 }
