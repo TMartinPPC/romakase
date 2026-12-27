@@ -300,10 +300,12 @@ void RomakaseUi::draw_list_panels(const ListPanels& list, float open) {
     const float head_x = g.right + (g.wide ? 22.0f : 36.0f), head_size = g.wide ? 45.0f : 60.0f;
     const float head_right = g.wide ? g.right + 532.0f : vw - 45.0f;
     // The battery leaves its place first when the name is long.
-    const float head_w = std::min(fonts_.measure_width(FontWeight::Display, head_size, list.header), head_right - head_x - 170.0f);
+    const float clock_reserve = std::max(170.0f, fonts_.measure_width(FontWeight::Display, head_size, clock_text()) + 48.0f);
+    const float head_w = std::min(fonts_.measure_width(FontWeight::Display, head_size, list.header),
+                                  std::max(0.0f, head_right - head_x - clock_reserve));
     const float status_x = draw_status(head_right, g.head_y, head_x + head_w + 24.0f, head_size, shown);
     fonts_.draw_text(renderer_, FontWeight::Display, head_size, list.header, head_x, g.head_y, sc.bright_fg.with_alpha(shown),
-                     TextAlign::Left, std::max(head_w, status_x - head_x - 20.0f));
+                     TextAlign::Left, std::max(0.0f, status_x - head_x - 20.0f));
 
     draw_rows(list, rows_alpha);
     if (g.wide && list.ring) draw_ring(shown);

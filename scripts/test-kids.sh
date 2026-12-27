@@ -464,6 +464,39 @@ int main(int, char** argv) {
         check("the developer mode keeps the device awake", has(read(paths.conf_path), "system.nosleep=1\n"));
     }
 
+    // Time format (24-hour and 12-hour).
+    {
+        const auto fmt = [](int hour, int min, bool use_12h) {
+            std::tm tm{};
+            tm.tm_hour = hour;
+            tm.tm_min = min;
+            return rk::format_clock_time(tm, use_12h);
+        };
+        check("24-hour time formatting",
+              fmt(0, 0, false) == "00:00" && fmt(1, 5, false) == "01:05" &&
+              fmt(12, 0, false) == "12:00" && fmt(13, 5, false) == "13:05" &&
+              fmt(23, 59, false) == "23:59");
+        check("12-hour time formatting",
+              fmt(0, 0, true) == "12:00 AM" && fmt(1, 5, true) == "1:05 AM" &&
+              fmt(12, 0, true) == "12:00 PM" && fmt(13, 5, true) == "1:05 PM" &&
+              fmt(23, 59, true) == "11:59 PM");
+    }
+    write(paths.conf_path, "ui.welcome=done\n");
+    {
+        Launcher l(paths);
+        check("time format defaults to 24-hour", !l.ui.is_clock_12h());
+        l.press("start up a down down right");
+        check("System > Time format switches to 12-hour", l.ui.is_clock_12h() && has(read(paths.conf_path), "ui.clock=12h\n"));
+        l.press("left");
+        check("System > Time format switches back to 24-hour", !l.ui.is_clock_12h() && has(read(paths.conf_path), "ui.clock=24h\n"));
+        l.press("a");
+        check("A toggles Time format to 12-hour", l.ui.is_clock_12h() && has(read(paths.conf_path), "ui.clock=12h\n"));
+    }
+    {
+        Launcher l(paths);
+        check("12-hour time format persists after restart", l.ui.is_clock_12h());
+    }
+
     // The home screen and the menu. The systems are Continue Playing, Romakase and Super Nintendo.
     write(data / "roms/snes/one.sfc", "x");
     write(data / "roms/snes/two.sfc", "x");
