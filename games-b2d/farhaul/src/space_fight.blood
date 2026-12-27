@@ -83,7 +83,8 @@ struct SpFight {
 }
 fn SpFight.new(seed: u64) -> SpFight {
     let dice = b2d.Random.new(seed * 17 + 5)
-    let wait = dice.range(60.0, 110.0)
+    // Most ways are 20 to 60 seconds long, so that about every third way has raiders.
+    let wait = dice.range(14.0, 90.0)
     SpFight { dice: move dice, rocks: [], gone: [], shots: [], foes: [], loot: [], bits: [], raid_wait: wait }
 }
 fn SpFight.clear(mut s: SpFight) { s.foes.clear(); s.shots.clear(); s.loot.clear(); s.rocks.clear(); s.c1 = s.c0 - 1; s.near = 0.0; s.alarm = 0.0; s.guard_on = false }
@@ -294,7 +295,7 @@ fn SpFight.tell_got(mut s: SpFight, mut b: Book) {
 /// Put one treasure into the ship. False when there is no place for it.
 fn Flight.take(mut f: Flight, mut b: Book, mut ears: Ears, o: SpLoot) -> bool {
     let n = o.many
-    if o.what == 101 { b.hull = rk.min(1.0, b.hull + 0.1); ears.play("sp_mend"); b.say("The hull is better", 99, 0x9BE564); return true }
+    if o.what == 101 { b.hull = rk.min(1.0, b.hull + 0.18); ears.play("sp_mend"); b.say("The hull is better", 99, 0x9BE564); return true }
     if o.what == 100 { b.earn(n); ears.play("sp_coin") } else {
         n = b.store(o.what, o.many)
         if n == 0 { if f.fight.full_wait <= 0.0 { f.fight.full_wait = 14.0; b.say("The hold is full", 99, 0xFF6B6B); ears.play("sp_no") }; return false }
@@ -324,7 +325,7 @@ fn Flight.target(f: Flight, wide: f32, far: f32, stones: bool) -> Option<(f32, f
         if v < best {
             // Aim where it is going to be.
             let t = rk.min(0.6, d / 1900.0)
-            best = v; x = e.x + (e.vx - f.vx * 0.4) * t; y = e.y + (e.vy - f.vy * 0.4) * t; at = i
+            best = v; x = e.x + e.vx * t; y = e.y + e.vy * t; at = i
         }
     }
     if at != 999 { return .Some((x, y, at)) }
@@ -332,7 +333,7 @@ fn Flight.target(f: Flight, wide: f32, far: f32, stones: bool) -> Option<(f32, f
         for r in f.fight.rocks {
             let d = hypot(r.x - f.x, r.y - f.y)
             let off = abs(rk.turn_to(f.angle, atan2(r.y - f.y, r.x - f.x)))
-            if d > 900.0 + r.r || off > wide * 0.8 + r.r / d { continue }
+            if d > 900.0 + r.r || off > 0.5 + r.r / d { continue }
             let v = d * (1.0 + off * 2.0) * (if r.ore != 99 { 0.7 } else { 1.0 })
             if v < best { best = v; x = r.x; y = r.y; at = 1000 }
         }
@@ -350,9 +351,9 @@ fn Flight.guns(mut f: Flight, mut b: Book, mut ears: Ears, h: rk.Hand, dt: f32) 
     f.fight.kick = rk.max(0.0, f.fight.kick - dt * 7.0)
     f.fight.big_kick = rk.max(0.0, f.fight.big_kick - dt * 2.5)
     f.fight.beam = rk.max(0.0, f.fight.beam - dt * 6.0)
-    // The help with the aim: the guns turn to what is in front of the ship.
+    // The help with the aim: the guns turn to raiders nearly all around, and to stones that are right ahead.
     let want = f.angle
-    if f.target(0.62, 1150.0, h.a) is .Some((x, y, _)) { want = atan2(y - f.y, x - f.x) }
+    if f.target(2.4, 1250.0, h.a) is .Some((x, y, _)) { want = atan2(y - f.y - sin(f.angle) * front * 0.75, x - f.x - cos(f.angle) * front * 0.75) }
     f.fight.aim += rk.turn_to(f.fight.aim, want) * rk.ease(14.0, dt)
     let q = f.fight.aim
     let (x, y) = (f.x + cos(f.angle) * front * 0.75, f.y + sin(f.angle) * front * 0.75)

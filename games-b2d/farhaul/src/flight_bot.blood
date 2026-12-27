@@ -17,14 +17,16 @@ fn Flight.bot(f: Flight, b: Book) -> rk.Hand {
     for e in f.fight.foes { let d = hypot(e.x - f.x, e.y - f.y); if e.kind < SP_K_JELLY && d < best { best = d; x = e.x + e.vx * 0.25; y = e.y + e.vy * 0.25; big = e.kind >= SP_K_GUARD } }
     if best < 2300.0 {
         let q = atan2(y - f.y, x - f.x)
-        let keep = far + (if big { 480.0 } else { 330.0 })
+        let keep = far + (if big { 560.0 } else { 330.0 })
         let way: f32 = if sin(f.time * 0.4) > 0.0 { 1.0 } else { -1.0 }
         let go = if best > keep + 250.0 { q + 0.2 * way } else if best < keep - 90.0 { q + 1.9 * way } else { q + 0.75 * way }
         // Shots that come: to the side.
         for s in f.fight.shots { if s.foe && hypot(s.x + s.vx * 0.35 - f.x, s.y + s.vy * 0.35 - f.y) < far + 60.0 { go = atan2(s.vy, s.vx) + 1.4 * way; break } }
+        // A wrench that floats near is worth more than all else.
+        if b.hull < 0.75 { for o in f.fight.loot { if o.what == 101 && o.age > 0.3 && hypot(o.x - f.x, o.y - f.y) < 900.0 { go = atan2(o.y - f.y, o.x - f.x) } } }
         h.x = cos(go)
         h.y = sin(go)
-        h.a = best < 1200.0 && abs(rk.turn_to(f.angle, q)) < 0.75
+        h.a = best < 1200.0 && abs(rk.turn_to(f.angle, q)) < 2.3
         h.b = (best > 1300.0 || b.hull < 0.3) && f.heat < 0.6
         h.l_hit = press && f.fight.big_cool <= 0.0 && best < 900.0
         return h

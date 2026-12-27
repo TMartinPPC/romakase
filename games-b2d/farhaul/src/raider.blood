@@ -108,7 +108,7 @@ fn SpFight.add_foe(mut s: SpFight, b: Book, kind: u32, x: f32, y: f32) {
     let id = s.next_id
     s.next_id += 1
     let hard = (1.0 + 0.85 * b.sun.to_f32()) * (if b.calm { 0.75 } else { 1.0 })
-    let (life, r) = if kind < 11 { (SP_KIND[kind.to_u64()].life * hard, SP_KIND[kind.to_u64()].r) } else if kind < SP_K_JELLY { ((if kind == 22 { 520.0f32 } else { 820.0f32 + 60.0 * b.sun.to_f32() }) * hard, [170.0f32, 180.0, 150.0, 170.0, 175.0, 205.0][(kind - SP_K_GUARD).to_u64()]) } else { (60.0 * hard, if kind == SP_K_WHALE { 260.0f32 } else { 40.0f32 }) }
+    let (life, r) = if kind < 11 { (SP_KIND[kind.to_u64()].life * hard, SP_KIND[kind.to_u64()].r) } else if kind < SP_K_JELLY { ((if kind == 22 { 330.0f32 } else { 560.0f32 + 60.0 * b.sun.to_f32() }) * (1.0 + 0.4 * b.sun.to_f32()) * (if b.calm { 0.75 } else { 1.0 }), [170.0f32, 180.0, 150.0, 170.0, 175.0, 205.0][(kind - SP_K_GUARD).to_u64()]) } else { (60.0 * hard, if kind == SP_K_WHALE { 260.0f32 } else { 40.0f32 }) }
     let way: f32 = if s.dice.chance(0.5) { 1.0 } else { -1.0 }
     let cool = s.dice.range(1.4, 3.0)
     s.foes.push(SpRaider { id, kind, x, y, life, full: life, r, cool, way, angle: atan2(-y, -x), home_x: x, home_y: y })
@@ -167,7 +167,7 @@ fn Flight.raiders_step(mut f: Flight, mut b: Book, mut ears: Ears, dt: f32) {
         if d < e.r + half && e.bump <= 0.0 && e.kind != SP_K_WHALE && e.kind != SP_K_MOTH {
             let q = atan2(e.y - f.y, e.x - f.x)
             e.bump = 0.7
-            let hard = if e.kind < 11 { SP_KIND[e.kind.to_u64()].bump * (1.0 + 0.25 * b.sun.to_f32()) } else if e.kind < SP_K_JELLY { 12.0 + 2.0 * b.sun.to_f32() } else { 2.0 }
+            let hard = if e.kind < 11 { SP_KIND[e.kind.to_u64()].bump * (1.0 + 0.25 * b.sun.to_f32()) } else if e.kind < SP_K_JELLY { 9.0 + 2.0 * b.sun.to_f32() } else { 2.0 }
             f.hit(mut b, mut ears, hard, q)
             f.vx -= cos(q) * 300.0
             f.vy -= sin(q) * 300.0
@@ -313,7 +313,7 @@ fn Flight.guard_think(mut f: Flight, mut b: Book, mut ears: Ears, mut e: SpRaide
     let v = sp_pace(b) * 0.72
     let to = atan2(f.y - e.y, f.x - e.x)
     let part = e.life / e.full
-    let hard = 5.0 + 1.7 * b.sun.to_f32()
+    let hard = (3.6 + 1.1 * b.sun.to_f32()) * (if which == 2 { 0.7 } else { 1.0 })
     let shot = [SP_S_DROP, SP_S_COAL, SP_S_SOAP, SP_S_NOTE, SP_S_CUBE, SP_S_TOAST][which.to_u64()]
     let quick = if part < 0.34 { 0.62 } else if part < 0.67 { 0.8 } else { 1.0 }
     let pan = rk.clamp((e.x - f.x) / 1100.0, -0.8, 0.8)
@@ -361,7 +361,7 @@ fn Flight.guard_think(mut f: Flight, mut b: Book, mut ears: Ears, mut e: SpRaide
         }
         4 => {
             // Helpers, and a fan of shots.
-            if step == 0.0 { e.home_y = 1.0; let n: u32 = if b.calm { 1 } else { 2 }; for i in 0..n { f.fight.add_foe(b, [SP_K_COLANDER, SP_K_PAN, SP_K_TUB, SP_K_BELL, SP_K_FORK, SP_K_FORK][which.to_u64()], e.x + cos(i.to_f32() * 3.0) * 240.0, e.y + sin(i.to_f32() * 3.0) * 240.0) }; ears.play_with("sp_door", 0.9, 0.8, pan) } else if t > step * 0.45 { e.home_y += 1.0; f.fight.fan(shot, e.x + cos(to) * e.r * 0.8, e.y + sin(to) * e.r * 0.8, 5, to, 0.2, 520.0, hard); ears.play_with("sp_spit", 0.8, 0.8, pan) }
+            if step == 0.0 { e.home_y = 1.0; let small: u32 = 0; for o in f.fight.foes { if o.kind < SP_K_GUARD { small += 1 } }; let most: u32 = if b.calm || which == 2 || which == 3 { 1 } else { 2 }; for i in small..std.num.max(small, most) { f.fight.add_foe(b, [SP_K_COLANDER, SP_K_PAN, SP_K_TUB, SP_K_BELL, SP_K_FORK, SP_K_FORK][which.to_u64()], e.x + cos(i.to_f32() * 3.0) * 240.0, e.y + sin(i.to_f32() * 3.0) * 240.0) }; ears.play_with("sp_door", 0.9, 0.8, pan) } else if t > step * 0.45 { e.home_y += 1.0; f.fight.fan(shot, e.x + cos(to) * e.r * 0.8, e.y + sin(to) * e.r * 0.8, 5, to, 0.2, 520.0, hard); ears.play_with("sp_spit", 0.8, 0.8, pan) }
             done = step >= 4.0
         }
         _ => {
@@ -392,6 +392,8 @@ fn Flight.hurt_foe(mut f: Flight, mut b: Book, mut ears: Ears, i: u64, hard: f32
     if e.kind < SP_K_GUARD { let q = atan2(e.y - from_y, e.x - from_x); e.vx += cos(q) * rk.min(160.0, hard * 5.0); e.vy += sin(q) * rk.min(160.0, hard * 5.0) }
     ears.play_with("sp_hit", 0.45, 1.0 + 0.3 * (1.0 - e.life / e.full), rk.clamp((e.x - f.x) / 1100.0, -0.8, 0.8))
     f.fight.foes[i] = e
+    // A guardian loses a wrench each time that a fifth of its life is gone.
+    if e.kind >= SP_K_GUARD && e.kind < SP_K_JELLY && floor(e.life / e.full * 5.0) < floor((e.life + hard) / e.full * 5.0) { f.fight.drop(e.x, e.y, 101, 1); f.fight.drop(e.x, e.y, 100, 5 + 10 * b.sun) }
     if e.life > 0.0 { return false }
     let _ = try f.fight.foes.swap_remove(i)
     let big = e.kind >= SP_K_GUARD

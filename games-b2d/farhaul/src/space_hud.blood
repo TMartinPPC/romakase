@@ -274,7 +274,7 @@ fn Flight.radio(f: Flight, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: B
         // The time that is left for an answer, and the two buttons.
         g.color(hex(0xFFC83B).with_alpha(alpha))
         g.round_rect(x + 18.0, y + h - 12.0, (w - 36.0) * rk.clamp(e.left / 13.0, 0.0, 1.0), 5.0, 2.5)
-        rk.help(mut g, l, v, if e.kind == SP_E_TOLL { ["A", "Pay", "B", "SpFight"] } else if e.kind == SP_E_RACE { ["A", "Race", "B", "Not today"] } else if e.kind == SP_E_CUSTOMS { ["A", "Show it", "B", "Fly away"] } else { ["A", "Yes, please", "B", "No, thanks"] })
+        rk.help(mut g, l, v, if e.kind == SP_E_TOLL { ["A", "Pay", "B", "Fight"] } else if e.kind == SP_E_RACE { ["A", "Race", "B", "Not today"] } else if e.kind == SP_E_CUSTOMS { ["A", "Show it", "B", "Fly away"] } else { ["A", "Yes, please", "B", "No, thanks"] })
     }
     let _ = b
 }
