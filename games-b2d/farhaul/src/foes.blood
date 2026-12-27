@@ -172,17 +172,17 @@ const FO: [FoKind; 61] = [
     FoKind { r: 24.0, high: 122.0, speed: 0.0, life: 1.2, sight: 210.0, sign: 0.5, voice: 2, goo: 0x8FB05A, coins: 2, item: 19 }
     FoKind { r: 34.0, high: 68.0, speed: 90.0, life: 1.5, sight: 440.0, sign: 0.6, voice: 3, goo: 0x5FB07A, heavy: 1.8, coins: 2 }
     FoKind { r: 18.0, high: 64.0, speed: 120.0, life: 0.8, sight: 520.0, sign: 0.6, voice: 6, goo: 0x9BE5B0, heavy: 0.6, fly: true, item: 20 }
-    FoKind { r: 104.0, high: 215.0, speed: 66.0, life: 70.0, sight: 900.0, sign: 0.8, voice: 1, goo: 0x7FD06A, heavy: 60.0, item: 19 }
+    FoKind { r: 104.0, high: 215.0, speed: 66.0, life: 94.5, sight: 900.0, sign: 0.8, voice: 1, goo: 0x7FD06A, heavy: 60.0, item: 19 }
     FoKind { r: 96.0, high: 230.0, speed: 54.0, life: 98.8, sight: 900.0, sign: 0.8, voice: 4, goo: 0xFF8A3D, heavy: 60.0, item: 18 }
     FoKind { r: 96.0, high: 215.0, speed: 84.0, life: 98.8, sight: 900.0, sign: 0.75, voice: 6, goo: 0xE8FBFF, heavy: 40.0, item: 20 }
     FoKind { r: 92.0, high: 200.0, speed: 215.0, life: 101.4, sight: 900.0, sign: 0.8, voice: 3, goo: 0xE8B45C, heavy: 60.0, item: 19 }
-    FoKind { r: 86.0, high: 200.0, speed: 96.0, life: 109.2, sight: 900.0, sign: 0.75, voice: 3, goo: 0x5A4FB0, heavy: 40.0, fly: true, item: 20 }
-    FoKind { r: 86.0, high: 200.0, speed: 110.0, life: 111.8, sight: 900.0, sign: 0.7, voice: 2, goo: 0xFFC83B, heavy: 40.0, fly: true, item: 17 }
+    FoKind { r: 86.0, high: 200.0, speed: 96.0, life: 125.6, sight: 900.0, sign: 0.75, voice: 3, goo: 0x5A4FB0, heavy: 40.0, fly: true, item: 20 }
+    FoKind { r: 86.0, high: 200.0, speed: 110.0, life: 128.6, sight: 900.0, sign: 0.7, voice: 2, goo: 0xFFC83B, heavy: 40.0, fly: true, item: 17 }
     FoKind { r: 74.0, high: 200.0, speed: 105.0, life: 111.8, sight: 900.0, sign: 0.75, voice: 5, goo: 0xB0D8FF, heavy: 40.0, fly: true, item: 17 }
     FoKind { r: 86.0, high: 250.0, speed: 82.0, life: 114.4, sight: 900.0, sign: 0.8, voice: 4, goo: 0x9FB0C9, heavy: 60.0, item: 18 }
     FoKind { r: 104.0, high: 220.0, speed: 130.0, life: 106.6, sight: 900.0, sign: 0.7, voice: 2, goo: 0xFF7A6A, heavy: 60.0, item: 17 }
-    FoKind { r: 88.0, high: 230.0, speed: 135.0, life: 111.8, sight: 900.0, sign: 0.75, voice: 7, goo: 0xFFF6A8, heavy: 40.0, item: 17 }
-    FoKind { r: 100.0, high: 250.0, speed: 72.0, life: 106.6, sight: 900.0, sign: 0.85, voice: 4, goo: 0xFFC83B, heavy: 60.0, item: 18 }
+    FoKind { r: 88.0, high: 230.0, speed: 135.0, life: 162.1, sight: 900.0, sign: 0.75, voice: 7, goo: 0xFFF6A8, heavy: 40.0, item: 17 }
+    FoKind { r: 100.0, high: 250.0, speed: 72.0, life: 191.9, sight: 900.0, sign: 0.85, voice: 4, goo: 0xFFC83B, heavy: 60.0, item: 18 }
     FoKind { r: 108.0, high: 210.0, speed: 80.0, life: 111.8, sight: 900.0, sign: 0.75, voice: 3, goo: 0x7FB05A, heavy: 60.0, item: 20 }
     FoKind { r: 88.0, high: 260.0, speed: 100.0, life: 162.5, sight: 900.0, sign: 0.7, voice: 6, goo: 0xC8C0E8, heavy: 60.0, fly: true, item: 20 }
 ]
@@ -430,7 +430,9 @@ fn Ground.step_foes(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
 }
 fn Ground.fo_sense(w: Ground, f: Foe, dt: f32, fly: bool) -> Sense {
     let quick = (0.84 + 0.022 * w.rank.to_f32()) * (if f.rage > 0.0 { 1.25 } else { 1.0 })
-    if w.target(f.x, f.y) is .Some((x, y)) {
+    // The fence of the arena keeps the others out of the fight with the guardian.
+    let shut = w.boss.on && w.fence > 0.4 && f.kind < BOSS && !f.empty && hypot(f.x - w.map.lair_x, f.y - w.map.lair_y) > GR_ARENA - 10.0
+    if !shut && w.target(f.x, f.y) is .Some((x, y)) {
         let far = rk.max(1.0, hypot(x - f.x, y - f.y))
         let (dx, dy) = ((x - f.x) / far, (y - f.y) / far)
         let (wx, wy) = if fly || far > 1000.0 { (dx, dy) } else { w.way(f.x, f.y) }
