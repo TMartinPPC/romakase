@@ -75,6 +75,11 @@ std::string lowercase_ascii(std::string s) {
     return s;
 }
 
+bool is_12h_clock(const std::string& value) {
+    const std::string lower = lowercase_ascii(value);
+    return lower == "12h" || lower == "12";
+}
+
 constexpr const char* kPad[] = {
     "..###.....###..", ".#############.", ".##.#######.##.", "##...####.#####",
     "###.#######.###", "#####.....#####", "####.......####", ".##.........##."
@@ -120,6 +125,18 @@ std::string local_day() {
 
 std::string count_minutes(int minutes) {
     return std::to_string(minutes) + (minutes == 1 ? " minute" : " minutes");
+}
+
+std::string format_clock_time(const std::tm& tm, bool use_12h) {
+    char buf[16]{};
+    if (!use_12h) {
+        std::snprintf(buf, sizeof(buf), "%02d:%02d", tm.tm_hour, tm.tm_min);
+    } else {
+        const int hour = tm.tm_hour % 12;
+        std::snprintf(buf, sizeof(buf), "%d:%02d %s", hour == 0 ? 12 : hour, tm.tm_min,
+                      tm.tm_hour < 12 ? "AM" : "PM");
+    }
+    return buf;
 }
 
 RomakaseUi::RomakaseUi(Paths paths, GlRenderer& renderer, FontManager& fonts,
@@ -208,6 +225,8 @@ void RomakaseUi::load_settings(const std::string& initial_scheme_override) {
 
     std::string music_val = lowercase_ascii(conf_.get("ui", "", "music"));
     music_enabled_ = !(music_val == "0" || music_val == "false" || music_val == "no" || music_val == "off");
+    clock_12h_ = is_12h_clock(conf_.get("ui", "", "clock"));
+    clock_minute_ = -1;
     kids_mode_ = is_on(profile_setting("kids", "enabled"));
     kids_minutes_ = std::clamp(std::atoi(profile_setting("kids", "minutes").c_str()), 0, 24 * 60);
 
@@ -400,7 +419,13 @@ void RomakaseUi::open_menu() {
     menu_open_ = true;
     menu_page_ = MenuPage::Main;
     confirm_armed_ = false;
-    conf_.load(paths_.conf_path);
+    if (conf_.load(paths_.conf_path)) {
+        const bool next_12h = is_12h_clock(conf_.get("ui", "", "clock"));
+        if (next_12h != clock_12h_) {
+            clock_12h_ = next_12h;
+            clock_minute_ = -1;
+        }
+    }
     volume_pct_ = read_volume_percent();
     refresh_access();
     load_update_state();
@@ -458,7 +483,7 @@ void RomakaseUi::build_menu_rows() {
                         {"Games", {Kind::WebDropQr, Kind::Community, Kind::Rescan}},
                         {"Connections", {Kind::PadQr, Kind::Bluetooth, Kind::Wifi, Kind::Access}},
                         {"Players", {Kind::Profiles, Kind::Kids}},
-                        {"System", {Kind::Update, Kind::Developer, Kind::Reboot, Kind::Poweroff, Kind::Quit}}};
+                        {"System", {Kind::Update, Kind::Developer, Kind::ClockFormat, Kind::Reboot, Kind::Poweroff, Kind::Quit}}};
     }
     menu_group_ = menu_cursor_ = 0;
     for (size_t i = 0; i < menu_groups_.size(); ++i) {
@@ -549,6 +574,12 @@ void RomakaseUi::cycle_menu_value(MenuRowKind kind, int dir) {
         set_volume_percent(volume_pct_);
         return;
     }
+    if (kind == MenuRowKind::ClockFormat) {
+        clock_12h_ = !clock_12h_;
+        clock_minute_ = -1;
+        save_setting("ui", "", "clock", clock_12h_ ? "12h" : "24h");
+        return;
+    }
 
     std::string scope = current_scope_name();
     std::string game = current_scope_game();
@@ -586,8 +617,9 @@ std::string RomakaseUi::menu_row_label(MenuRowKind kind) const {
         case MenuRowKind::Rewind:    return "Rewind";
         case MenuRowKind::Autosave:  return "Auto-save";
         case MenuRowKind::ShowFps:   return "Show FPS";
-        case MenuRowKind::Volume:    return "Volume";
-        case MenuRowKind::Wifi:      return "Wi-Fi";
+        case MenuRowKind::Volume:      return "Volume";
+        case MenuRowKind::ClockFormat: return "Time format";
+        case MenuRowKind::Wifi:        return "Wi-Fi";
         case MenuRowKind::Bluetooth: return "Bluetooth";
         case MenuRowKind::Community: return "Community";
         case MenuRowKind::WebDropQr: return "Upload games";
@@ -635,8 +667,9 @@ std::string RomakaseUi::menu_row_value(MenuRowKind kind) const {
         case MenuRowKind::Rewind:    return setting("rewind");
         case MenuRowKind::Autosave:  return setting("autosave");
         case MenuRowKind::ShowFps:   return setting("show_fps");
-        case MenuRowKind::Volume:    return std::to_string(volume_pct_) + "%";
-        case MenuRowKind::Wifi:      return "Networks >";
+        case MenuRowKind::Volume:      return std::to_string(volume_pct_) + "%";
+        case MenuRowKind::ClockFormat: return clock_12h_ ? "12-hour" : "24-hour";
+        case MenuRowKind::Wifi:        return "Networks >";
         case MenuRowKind::Bluetooth: return "Devices >";
         case MenuRowKind::Community: return installing_ ? "Installing >" : "Browse >";
         case MenuRowKind::WebDropQr:
@@ -1980,22 +2013,25 @@ void RomakaseUi::render(double now_sec) {
     volume_osd_.render(renderer_, fonts_, scheme(), now_sec, 24.0f);
 }
 
-float RomakaseUi::draw_status(float right, float y, float min_x, float size, float alpha) {
-    const Color ink = scheme().fg.with_alpha(alpha), bright = scheme().bright_fg.with_alpha(alpha);
-    const float k = size / 54.0f;
-
+const std::string& RomakaseUi::clock_text() {
     std::time_t t = std::time(nullptr);
     std::int64_t minute = static_cast<std::int64_t>(t) / 60;
     if (minute != clock_minute_) {
         clock_minute_ = minute;
         std::tm tm{};
         localtime_r(&t, &tm);
-        char clock_buf[8]{};
-        std::strftime(clock_buf, sizeof(clock_buf), "%H:%M", &tm);
-        clock_str_ = clock_buf;
+        clock_str_ = format_clock_time(tm, clock_12h_);
     }
-    fonts_.draw_text(renderer_, FontWeight::Display, size, clock_str_, right, y, ink, TextAlign::Right);
-    right -= fonts_.measure_width(FontWeight::Display, size, clock_str_) + 24 * k;
+    return clock_str_;
+}
+
+float RomakaseUi::draw_status(float right, float y, float min_x, float size, float alpha) {
+    const Color ink = scheme().fg.with_alpha(alpha), bright = scheme().bright_fg.with_alpha(alpha);
+    const float k = size / 54.0f;
+
+    const std::string& clock = clock_text();
+    fonts_.draw_text(renderer_, FontWeight::Display, size, clock, right, y, ink, TextAlign::Right);
+    right -= fonts_.measure_width(FontWeight::Display, size, clock) + 24 * k;
 
     if (battery_pct_ >= 0) {
         const float w = 48 * k, h = 28 * k, line = 4 * k, step = k;

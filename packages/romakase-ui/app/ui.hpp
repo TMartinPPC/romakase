@@ -16,6 +16,7 @@
 #include "volume_osd.hpp"
 
 #include <atomic>
+#include <ctime>
 #include <functional>
 #include <mutex>
 #include <optional>
@@ -44,6 +45,7 @@ inline constexpr float kWideMin = 1660.0f;
 inline constexpr int kMoreMinutes = 30;  // the play time that the PIN adds
 std::string local_day();                 // the date in the time zone of the device, as 2026-12-24
 std::string count_minutes(int minutes);
+std::string format_clock_time(const std::tm& tm, bool use_12h);
 
 class RomakaseUi {
 public:
@@ -81,6 +83,7 @@ public:
     }
     bool is_screensaver_active() const { return screensaver_dim_ > 0.01f; }
     bool is_music_enabled() const { return music_enabled_; }
+    bool is_clock_12h() const { return clock_12h_; }
     const Scheme& active_scheme() const { return scheme(); }
     const std::string& profile() const { return profile_; }
     void open_menu_for_screenshot() { open_menu(); }
@@ -111,6 +114,7 @@ private:
         Autosave,
         ShowFps,
         Volume,
+        ClockFormat,
         Wifi,
         Bluetooth,
         Community,
@@ -330,6 +334,7 @@ private:
     void render_toast(double now_sec);
 
     // Draw the clock, the battery and the controller count from right to left, down to min_x. Return their left end.
+    const std::string& clock_text();
     float draw_status(float right, float y, float min_x, float size, float alpha);
 
     Paths paths_;
@@ -346,6 +351,7 @@ private:
     int selected_sys_ = 0;
     int scheme_idx_ = 0;
     bool music_enabled_ = true;
+    bool clock_12h_ = false;
     ViewMode view_ = ViewMode::System;
 
     bool favorites_only_ = false;

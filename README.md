@@ -761,6 +761,7 @@ These system keys apply at the next boot:
 |---|---|---|
 | `ui.scheme` | `romakase` | active colour scheme |
 | `ui.music` | `on` | menu background music |
+| `ui.clock` | `24h` | clock format, `24h` or `12h` |
 | `ui.welcome` | not set | `done` after the introduction |
 | `profile.active`, `profile.list` | the first profile | the [profiles](#profiles), set them in the launcher |
 | `profile.<id>.name` | `Player <number>` | name of a profile, the first one has the id `main` |
