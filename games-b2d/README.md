@@ -5,6 +5,7 @@ These games are for RomakaseOS. They use [b2d](https://github.com/bjarneo/b2d), 
 | Folder | Game | Players |
 |---|---|---|
 | `curling` | Curling Night: slide, sweep and win the cup of a village at night | 1-2 |
+| `farhaul` | Far Haul: fly between 30 planets, dig, trade, and build a ship larger and larger | 1 |
 | `firefly` | Firefly Jar: light up ten dark forests, for small children | 1-2 |
 | `fishing` | Ice Fishing: drop a hook into five depths of a living lake | 1-2 |
 | `goats` | Goat Football: two goats against two goats, and one huge ball | 1-2 |
@@ -20,7 +21,7 @@ These games are for RomakaseOS. They use [b2d](https://github.com/bjarneo/b2d), 
 | Path | What it has |
 |---|---|
 | `SLUG/src/main.blood` | The game. The namespace is `game`. More files in `src/` are fine. |
-| `SLUG/art/` | The drawings: SVG files, or `make.py`, which writes SVG files. |
+| `SLUG/art/` | The drawings: SVG files, or `make.py`, which writes SVG files. A large game has one `sheet_NAME.py` for each sheet, and `tools/build.sh SLUG art NAME` makes only that one. |
 | `SLUG/data/` | What goes in the program: `art.png`, `art.txt`, `font.ttf`, sounds and music. |
 | `SLUG/sounds.txt` | Where each sound comes from. `tools/sound.sh` writes it. |
 | `shared/src/rk.blood` | The kit for all games: screen size, picture parts, text, players, menus, pause. |
@@ -68,7 +69,7 @@ The compiler is in `~/.cache/romakase-b2d/blood`, and the Python tools are in `~
 
 ### Sound
 
-- Use files with the CC0 licence only. `tools/sound.sh` makes them equally loud. One piece of music has 90 to 120 seconds at most, and a game has 6 MB at most.
+- Use files with the CC0 licence only. `tools/sound.sh` makes them equally loud. One piece of music has 90 to 120 seconds at most, and a game has 6 MB at most. `farhaul` is much larger than the others and can have 16 MB.
 - `music_volume` is 0.5 to 0.6. A sound that plays often gets a random pitch between 0.9 and 1.1.
 
 ### Speed
