@@ -58,3 +58,46 @@ fn start_at(mut w: World, mut menus: Menus, words: Vec<str>) {
         _ => { w.bot = false; menus.show(mut w) }
     }
 }
+
+/// "cast": all poses and all small pictures on one page. "cast 1" shows the haulers only.
+fn draw_cast(mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, page: u32) needs { b2d.Host } {
+    v.hud(mut g)
+    let t = g.time().to_f32()
+    g.color(hex(0x55698F))
+    g.rect(0.0, 0.0, v.w, v.h)
+    if page == 1 {
+        for who in 0..4u32 {
+            let y = 170.0 + who.to_f32() * 172.0
+            for i in 0..8u32 {
+                let x = 70.0 + i.to_f32() * 116.0
+                let p = Pose { x, y, size: 1.2, walk: t * 9.0, gun: (who * 4 + i) % 14 }
+                match i {
+                    0 => { p.helmet = false }
+                    1 => { p.speed = 1.0 }
+                    2 => { p.speed = 1.0; p.hold = 1; p.face = -1.0; p.aim = TURN * 0.5 }
+                    3 => { p.hold = 1; p.aim = -TURN * 0.25 }
+                    4 => { p.hold = 1; p.aim = TURN * 0.2 }
+                    5 => { p.hold = 2; p.kick = 0.5; p.hurt = 0.6 }
+                    6 => { p.glad = true; p.helmet = false }
+                    _ => { p.hold = 4; p.helmet = false }
+                }
+                draw_hero(mut g, a, who, p)
+            }
+        }
+        return
+    }
+    let n: u64 = 0
+    for i in 0..ITEMS { let (x, y) = cast_at(n); draw_item(mut g, a, i.to_u32(), x, y, 1.2); n += 1 }
+    for i in 0..GUNS { let (x, y) = cast_at(n); draw_gun(mut g, a, i.to_u32(), x, y, -0.3, 0.8); n += 1 }
+    for i in 0..GADGETS { let (x, y) = cast_at(n); draw_gadget(mut g, a, i.to_u32(), x, y, 1.2); n += 1 }
+    for i in 0..CANNONS { let (x, y) = cast_at(n); draw_cannon(mut g, a, i.to_u32(), x, y, 0.0, 1.0); n += 1 }
+    for i in 0..SUIT_UPS { let (x, y) = cast_at(n); draw_suit(mut g, a, i.to_u32(), x, y, 1.2); n += 1 }
+    for i in 0..6u32 { let (x, y) = cast_at(n); draw_sign(mut g, a, i, x, y, 0.0, 1.2); n += 1 }
+    for i in 0..3u32 { let (x, y) = cast_at(n); draw_heart(mut g, a, x, y, 1.2, i); n += 1 }
+    let (cx, cy) = cast_at(n)
+    draw_coin(mut g, a, cx, cy, 1.2)
+    draw_button(mut g, a, 100.0, 700.0, 2.0, 1.0, t)
+    for i in 0..4u32 { let x = 260.0 + i.to_f32() * 160.0; g.color(tone(HERO_COLORS[i.to_u64()], 0.6)); g.round_rect(x - 71.0, 549.0, 142.0, 142.0, 14.0); draw_hero_face(mut g, a, i, x, 620.0, 1.0) }
+    let _ = l
+}
+fn cast_at(i: u64) -> (f32, f32) { (44.0 + (i % 12).to_f32() * 78.0, 44.0 + (i / 12).to_f32() * 74.0) }

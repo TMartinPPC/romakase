@@ -213,6 +213,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 .End => { menus.draw_end(mut g, v, l, a, w) }
             }
             if playing { menus.draw_news(mut g, v, l, a, mut w.b, w.screen, dt); w.talk.draw(mut g, v, l, a, w.b) }
+            if words[0] == "cast" { draw_cast(mut g, v, l, a, number_at(words, 1, 0.0).to_u32()) }
             if pause.on { snd.hush(mut g); pause.draw(mut g, v, l) } else { snd.play(mut g, mut ears, dt, 1.0)? }
             wipe.draw(mut g, v, hex(0x0B0D22))
             if watch {
