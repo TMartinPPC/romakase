@@ -1,0 +1,23 @@
+/// Hardpack: snowboard runs down twelve mountains.
+namespace game
+
+pub fn main() needs { std.sys.Env } fails { b2d.Error } {
+    provide { b2d.Host } {
+        let g = b2d.open(b2d.Setup { title: "Hardpack", width: 1280, height: 720, depth: true, samples: 4, background: b2d.hex(0x9CC4E4) })?
+        defer g.close()
+        let h = b2d.Heights.new(101, 401, 3.0)
+        h.fill { x, z => z * -0.28 + b2d.noise(x * 0.02, z * 0.02, 7) * 9.0 + x * x * 0.0016 }
+        h.paint { p, n => if n.y > 0.9 { b2d.hex(0xF4F8FF) } else { b2d.hex(0x6E7488) } }
+        let hill = g.make_ground(h, b2d.Look {}, b2d.Tiles {})
+        while g.next() {
+            if g.pressed(.Escape) { g.quit() }
+            let z = -560.0 + g.time().to_f32() * 20.0
+            let y = h.height(0.0, z)
+            g.begin_3d(b2d.Camera3 { eye: b2d.v3(0.0, y + 5.0, z), target: b2d.v3(0.0, h.height(0.0, z + 30.0), z + 30.0), far: 900.0 })
+            g.fog(b2d.Fog { color: b2d.hex(0x9CC4E4), start: 120.0, end: 800.0 })
+            g.ground(hill)
+            g.end_3d()
+            g.text("${g.stats().triangles}", 20.0, 20.0)
+        }
+    }
+}

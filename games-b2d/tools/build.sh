@@ -25,7 +25,8 @@ slug="${1:?Usage: tools/build.sh SLUG [run|art|shot|sheet|pack]}"
 what="${2:-build}"
 game="$HERE/$slug"
 arm="${B2D_ARM:-$HOME/.cache/arm-build}"
-target="${4:-x86_64}"
+target=x86_64
+[[ $what == pack ]] && target="${4:-x86_64}"
 [[ $target == x86_64 || $target == arm64 ]] || { echo "unknown processor: $target" >&2; exit 1; }
 work="$HERE/../work/b2d/$slug"
 [[ $target == arm64 ]] && work="$HERE/../work/b2d-arm/$slug"
@@ -41,22 +42,31 @@ rsync -a --delete "$game/src" "$work/"
 rsync -a --delete "$HERE/shared/src" "$work/rk/"
 ln -sfn "$game/data" "$work/data"
 put() { cmp -s - "$1" <<<"$2" || { printf '%s\n' "$2" >"$1"; rm -f "$work/package.lock"; }; }
-put "$work/workspace.blood" 'Workspace { members: [".", "rk"] }'
-put "$work/rk/package.blood" 'Package {
-    name: "rk"
-    src: "src"
+# A game with the file art/engine_3d uses the 3D part of b2d, which has no release yet: a copy in the cache.
+members='".", "rk"'
+engine='source: .Git { url: "https://github.com/bjarneo/b2d.git", tag: "v0.9.0" }, '
+if [[ -f "$game/art/engine_3d" ]]; then
+  mkdir -p "$work/b2d"
+  rsync -a --delete --exclude .git --exclude examples --exclude tests --exclude bench --exclude site --exclude docs --exclude workspace.blood --exclude package.lock "${B2D_3D:-$CACHE/b2d-3d}/" "$work/b2d/"
+  members='".", "rk", "b2d"'
+  engine=''
+fi
+put "$work/workspace.blood" "Workspace { members: [$members] }"
+put "$work/rk/package.blood" "Package {
+    name: \"rk\"
+    src: \"src\"
     caps: [.Env]
     deps: [
-        Dep { name: "b2d", source: .Git { url: "https://github.com/bjarneo/b2d.git", tag: "v0.9.0" }, caps: [], allow_ffi: true }
+        Dep { name: \"b2d\", ${engine}caps: [], allow_ffi: true }
     ]
-}'
+}"
 put "$work/package.blood" "Package {
     name: \"game\"
     src: \"src\"
     entry: \"game.main\"
     caps: [.Env]
     deps: [
-        Dep { name: \"b2d\", source: .Git { url: \"https://github.com/bjarneo/b2d.git\", tag: \"v0.9.0\" }, caps: [], allow_ffi: true }
+        Dep { name: \"b2d\", ${engine}caps: [], allow_ffi: true }
         Dep { name: \"rk\", allow_ffi: true, caps: [.Env] }
     ]
 }"
