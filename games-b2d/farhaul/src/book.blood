@@ -307,6 +307,7 @@ fn Book.parse(mut b: Book, text: str) {
 }
 /// Correct what a damaged file can say, so that the game always goes on.
 fn Book.mend(mut b: Book) {
+    b.step = std.num.min(STEPS.to_u32() - 1, b.step)
     b.guns[0] = std.num.max(1, b.guns[0])
     b.cannons[0] = std.num.max(1, b.cannons[0])
     if b.guns[b.hands[0].to_u64()] == 0 { b.hands[0] = 0 }

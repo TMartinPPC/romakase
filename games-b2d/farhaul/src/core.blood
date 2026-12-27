@@ -125,15 +125,11 @@ fn Sounds.hush(mut s: Sounds, mut g: b2d.Game) needs { b2d.Host } { for i in 0..
 // ---------------------------------------------------------------------------------------------- the talk box
 
 /// Somebody says something, one line after the other. A goes on.
-struct Talk { list: Vec<Line>, at: u64, shown: f32, age: f32 }
-fn Talk.new() -> Talk { Talk { list: [], at: 0, shown: 0.0, age: 0.0 } }
+/// `told` is the first step of the story that nobody has told yet, and `quiet` counts the time since it waits.
+struct Talk { list: Vec<Line>, at: u64, shown: f32, age: f32, told: u32, quiet: f32 }
+fn Talk.new() -> Talk { Talk { list: [], at: 0, shown: 0.0, age: 0.0, told: 0, quiet: 0.0 } }
 fn Talk.on(t: Talk) -> bool { t.at < t.list.len() }
 fn Talk.say(mut t: Talk, who: u32, text: str) { if !t.on() { t.list.clear(); t.at = 0; t.shown = 0.0; t.age = 0.0 }; t.list.push(Line { who, text: text.clone() }) }
-/// The talk that starts a step of the story.
-fn Talk.step(mut t: Talk, step: u32) {
-    let s = STEP[std.num.min(STEPS - 1, step.to_u64())]
-    for i in 0..s.lines { t.say(TALK[s.from + i].who, TALK_TEXT[s.from + i]) }
-}
 fn Talk.update(mut t: Talk, mut ears: Ears, hit: bool, dt: f32) {
     if !t.on() { return }
     t.age += dt
@@ -141,7 +137,7 @@ fn Talk.update(mut t: Talk, mut ears: Ears, hit: bool, dt: f32) {
     let was = t.shown
     t.shown = rk.min(long, t.shown + dt * 46.0)
     if floor(t.shown / 3.0) != floor(was / 3.0) { ears.play_with("talk", 0.5, 0.8 + 0.09 * (t.list[t.at].who % 7).to_f32(), 0.0) }
-    if hit && t.age > 0.15 {
+    if hit && t.age > (if t.at == 0 { 0.5 } else { 0.15 }) {
         if t.shown < long { t.shown = long } else { t.at += 1; t.shown = 0.0; t.age = 0.0; ears.play("page") }
     }
 }

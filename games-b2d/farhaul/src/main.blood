@@ -37,7 +37,8 @@ fn World.resume(mut w: World) {
         .Ground => { w.ground = Ground.new(w.b, w.b.at, w.seed); w.inside = Inside.new(w.b, .Ground); w.screen = .Inside }
         .Dock => { w.dock = Dock.new(w.b, w.b.at); w.screen = .Dock }
     }
-    if w.b.step == 0 && w.b.seconds < 1.0 { w.talk.step(0) }
+    // A journey that goes on has heard its talks already.
+    w.talk.told = if w.b.step == 0 && w.b.seconds < 1.0 { 0 } else { w.b.step + 1 }
 }
 /// Do what a part asked for. Returns true when the journal must go to the disk.
 fn World.go(mut w: World, go: Go) -> bool {
@@ -170,13 +171,15 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 let quiet = if was_talk { rk.Hand {} } else { h }
                 if playing { w.b.seconds += dt }
                 let go: Go = match w.screen {
-                    .Space => w.flight.update(mut w.b, mut ears, quiet, dt)
+                    .Space => if was_talk { Go.Stay } else { w.flight.update(mut w.b, mut ears, quiet, dt) }
                     .Ground => if was_talk { Go.Stay } else { w.ground.update(mut w.b, mut w.talk, mut ears, quiet, dt) }
                     .Inside => w.inside.update(mut w.b, mut w.talk, mut ears, quiet, dt)
                     .Dock => w.dock.update(mut w.b, mut w.talk, mut ears, quiet, dt)
                     .Chart => w.chart.update(mut w.b, mut ears, quiet, dt)
                     _ => Go.Stay
                 }
+                if playing && !wipe.busy() { w.tell_story(dt) }
+                if w.screen != .End { menus.end = 0.0 } else if menus.end > 9.5 && h.a_hit && !wipe.busy() { later = .Inside; choice = 0; wipe.close() }
                 // The ship flies on while the hauler walks around in it.
                 if w.screen == .Inside && w.b.spot == .Space { w.inside.alarm = w.flight.drift(mut w.b, mut ears, dt); if w.b.hull <= 0.0 { go = .Wrecked } }
                 if go != .Stay && !wipe.busy() {
@@ -210,7 +213,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 .Inside => { w.inside.draw(mut g, v, l, a, w.b, w.flight, if pause.on { 0.0 } else { dt }) }
                 .Dock => { w.dock.draw(mut g, v, l, a, w.b, if pause.on { 0.0 } else { dt }) }
                 .Chart => { w.chart.draw(mut g, v, l, a, w.b) }
-                .End => { menus.draw_end(mut g, v, l, a, w) }
+                .End => { menus.draw_end(mut g, v, l, a, w, if pause.on { 0.0 } else { dt }) }
             }
             if playing { menus.draw_news(mut g, v, l, a, mut w.b, w.screen, dt); w.talk.draw(mut g, v, l, a, w.b) }
             if words[0] == "cast" { draw_cast(mut g, v, l, a, number_at(words, 1, 0.0).to_u32()) }
@@ -227,9 +230,16 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         if w.screen != .Title && w.screen != .Slots && w.screen != .New { w.b.write(mut g) }
     }
 }
+/// Start the talk of a new step, a moment after the deed, so that one sees first what one did.
+fn World.tell_story(mut w: World, dt: f32) {
+    if w.talk.on() || w.talk.told > w.b.step || w.screen == .Chart || w.screen == .End { w.talk.quiet = 0.0; return }
+    w.talk.quiet += dt
+    let lamp = w.b.step > 0 && w.screen == .Ground && STEP[(w.b.step - 1).to_u64()].deed == .Lamp
+    if w.talk.quiet > (if lamp { 7.0 } else if w.b.step == 0 { 0.4 } else { 1.3 }) { w.talk.step(w.b.step) }
+}
 /// What the computer does now.
 fn World.think(w: World) -> rk.Hand {
-    match w.screen { .Space => w.flight.bot(w.b), .Ground => w.ground.bot(w.b), .Inside => w.inside.bot(w.b), .Dock => w.dock.bot(w.b), _ => rk.Hand {} }
+    match w.screen { .Space => w.flight.bot(w.b), .Ground => w.ground.bot(w.b), .Inside => w.inside.bot(w.b), .Dock => w.dock.bot(w.b), .End => rk.Hand { a_hit: true }, _ => rk.Hand {} }
 }
 /// The music for this moment.
 fn World.song(w: World) -> str {
@@ -238,6 +248,7 @@ fn World.song(w: World) -> str {
         .Ground => if w.ground.boss.on { "boss" } else { "land${PLANET[w.ground.planet.to_u64()].land / 4}" }
         .Inside => "home"
         .Dock => "dock"
+        .End => "end"
         _ => "title"
     }
 }
