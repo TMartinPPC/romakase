@@ -1,480 +1,237 @@
-/// Stillwater: the frozen lake and the old dam. It uses the building parts of `map_02.blood`.
+/// The Frozen Wave: a sea that froze in a storm. The way goes down the inside of its waves, past ships that hang in the ice.
 namespace game
 
-const CARD_5: Card = Card { name: "STILLWATER", place: "The frozen lake and the old dam", top: b2d.hex(0x2B3A7C), low: b2d.hex(0xFFB0A8), snow: b2d.hex(0xE6D8F2), shade: b2d.hex(0x5C6CB4) }
+const CARD_5: Card = Card { name: "THE FROZEN WAVE", place: "Down the inside of a storm that froze", top: b2d.hex(0x123C50), low: b2d.hex(0xC0ECE4), snow: b2d.hex(0xF2FFFA), shade: b2d.hex(0x1E8C98) }
 
-const STONE_5: b2d.Color = b2d.hex(0xA8A2B8)
-const DARK_5: b2d.Color = b2d.hex(0x5C5878)
-const WOOD_5: b2d.Color = b2d.hex(0x8A3A34)
-const SNOW_5: b2d.Color = b2d.hex(0xEAE2F8)
-const WARM_5: b2d.Color = b2d.hex(0xFFC46A)
+/// Numbers of its models.
+const HULL_5: u64 = 16
+const GULL_5: u64 = 22
+const BEAM_5: u64 = 24
+const GLOW_5: u64 = 25
+const DROPS_5: u32 = 26
+const SURF_5: u64 = 29
+/// The metres of the way where the last wave starts and ends, and where it wakes up.
+const SURF_FROM_5: f32 = 1782.0
+const SURF_TO_5: f32 = 2142.0
+const WAKE_5: f32 = 1610.0
 
-/// The metres of the way where the wall of the dam starts and ends, and where the lake starts.
-const DAM_5: f32 = 300.0
-const DAM_END_5: f32 = 552.0
-const LAKE_5: f32 = 700.0
-
-/// A roof with two sides that leans to left and right, along z.
-fn roof_5(mut s: b2d.Shape3, wide: f32, long: f32, y: f32, high: f32, drop: f32, top: b2d.Color, below: b2d.Color) {
-    for way in [1.0f32, -1.0] {
-        let (x, z) = (way * wide * 0.5, long * 0.5)
-        let (a, b, c, d) = (b2d.v3(x, y - drop * z, z), b2d.v3(x, y + drop * z, -z), b2d.v3(0.0, y + high + drop * z, -z), b2d.v3(0.0, y + high - drop * z, z))
-        pane_2(mut s, b2d.v3(0.0, y - 4.0, 0.0), a, b, c, d, top, top)
-        let l = b2d.v3(0.0, 0.16, 0.0)
-        pane_2(mut s, b2d.v3(0.0, y + 40.0, 0.0), a.sub(l), b.sub(l), c.sub(l), d.sub(l), below, below)
-        beam_2(mut s, a, b, 0.22, below)
-    }
-}
-/// A gate house on the wall. The way goes through it.
-fn gate_5() -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    let none = b2d.Turn {}
-    for way in [1.0f32, -1.0] {
-        box_2(mut s, 3.6, 17.0, 7.0, b2d.v3(way * 10.6, 5.0, 0.0), none, STONE_5)
-        box_2(mut s, 4.2, 0.8, 7.8, b2d.v3(way * 10.6, 6.4, 0.0), none, STONE_5.mix(SNOW_5, 0.4))
-        box_2(mut s, 0.5, 9.0, 7.5, b2d.v3(way * 8.9, 2.0, 0.0), none, DARK_5)
-    }
-    box_2(mut s, 25.4, 5.6, 6.4, b2d.v3(0.0, 11.0, 0.0), none, STONE_5)
-    box_2(mut s, 26.6, 0.7, 7.6, b2d.v3(0.0, 14.1, 0.0), none, DARK_5)
-    box_2(mut s, 26.2, 0.6, 7.2, b2d.v3(0.0, 14.7, 0.0), none, SNOW_5)
-    box_2(mut s, 17.8, 0.5, 7.0, b2d.v3(0.0, 8.1, 0.0), none, DARK_5)
-    // A crane for the gates of the water.
-    box_2(mut s, 1.2, 4.0, 1.2, b2d.v3(-7.0, 16.6, 0.0), none, WOOD_5)
-    beam_2(mut s, b2d.v3(-7.0, 18.4, 0.0), b2d.v3(-17.5, 20.0, 0.0), 0.5, WOOD_5)
-    beam_2(mut s, b2d.v3(-17.0, 19.8, 0.0), b2d.v3(-17.0, 6.0, 0.0), 0.12, NIGHT_5)
-    s
-}
-/// Its windows, which shine.
-fn gate_light_5() -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    for i in 0..5u32 { box_2(mut s, 1.7, 2.2, 6.6, b2d.v3(-7.2 + 3.6 * i.to_f32(), 11.0, 0.0), b2d.Turn {}, if i == 3 { DARK_5 } else { WARM_5 }) }
-    for way in [1.0f32, -1.0] { box_2(mut s, 0.3, 0.5, 5.0, b2d.v3(way * 7.0, 7.8, 0.0), b2d.Turn {}, b2d.hex(0xFFE0A0)) }
-    s
-}
-/// The house of the machines at the foot of the dam.
-fn power_5(light: bool) -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    if light {
-        for i in 0..8u32 { box_2(mut s, 2.0, 5.0, 14.4, b2d.v3(-15.7 + 4.5 * i.to_f32(), 5.0, 0.0), b2d.Turn {}, if i == 5 { DARK_5 } else { WARM_5 }) }
-        return s
-    }
-    box_2(mut s, 38.0, 13.0, 14.0, b2d.v3(0.0, 4.0, 0.0), b2d.Turn {}, STONE_5.mix(WOOD_5, 0.35))
-    box_2(mut s, 40.0, 1.0, 16.0, b2d.v3(0.0, 11.0, 0.0), b2d.Turn {}, SNOW_5)
-    for i in 0..3u32 { s.add(b2d.Shape3.cylinder(1.5, 1.5, 34.0, 8).painted(DARK_5.mix(WOOD_5, 0.4)), b2d.Place3 { at: b2d.v3(-10.0 + 10.0 * i.to_f32(), 15.0, -18.0), turn: b2d.Turn.angles(0.0, 0.95, 0.0) }) }
-    s
-}
-/// A hut for fishing, with a warm window, a snow roof and a pipe.
-fn hut_5(wall: b2d.Color) -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    let none = b2d.Turn {}
-    box_2(mut s, 3.4, 2.7, 3.8, b2d.v3(0.0, 1.35, 0.0), none, wall)
-    for way in [1.0f32, -1.0] {
-        box_2(mut s, 0.3, 0.3, 4.6, b2d.v3(way * 1.5, 0.05, 0.0), none, NIGHT_5)
-        let a = b2d.v3(0.0, 4.1, way * 1.9)
-        let (b, c) = (b2d.v3(-1.7, 2.7, way * 1.9), b2d.v3(1.7, 2.7, way * 1.9))
-        if way > 0.0 { s.triangle(b, c, a, wall.bits()) } else { s.triangle(c, b, a, wall.bits()) }
-        box_2(mut s, 0.95, 0.9, 0.12, b2d.v3(-0.7, 1.7, way * 1.9), none, b2d.hex(0xFFE8A0))
-        box_2(mut s, 0.12, 0.9, 1.3, b2d.v3(way * 1.7, 1.7, 0.2), none, b2d.hex(0xFFE8A0))
-        box_2(mut s, 0.9, 1.9, 0.1, b2d.v3(0.75, 1.0, way * 1.9), none, NIGHT_5)
-    }
-    roof_5(mut s, 4.4, 4.6, 2.5, 1.7, 0.0, SNOW_5, NIGHT_5)
-    s.add(b2d.Shape3.cylinder(0.14, 0.14, 1.6, 6).painted(NIGHT_5), b2d.Place3 { at: b2d.v3(0.9, 4.1, -0.8) })
-    s
-}
-/// A hull along z: `long` metres, `wide` at its middle, and `high` over the ice. It looks to z.
-fn hull_5(mut s: b2d.Shape3, long: f32, wide: f32, high: f32, side: b2d.Color, line: b2d.Color, deck: b2d.Color) {
-    let parts: u32 = 9
-    let last: [b2d.V3; 6] = [b2d.V3 {}; 6]
-    for i in 0..parts + 1 {
-        let k = i.to_f32() / parts.to_f32()
-        let half = wide * 0.5 * rk.min(1.0, 0.62 + 1.3 * k) * std.f32.sqrt(rk.max(0.0, 1.0 - std.f32.pow(rk.max(0.0, k - 0.45) / 0.56, 2.4)))
-        let top = high * (1.0 + 0.5 * std.f32.pow(std.f32.abs(k - 0.4) * 1.6, 2.0))
-        let z = (k - 0.5) * long
-        let now = [b2d.v3(half * 0.62, -0.6, z * 0.94), b2d.v3(half * 0.86, high * 0.3, z * 0.97), b2d.v3(half, top, z), b2d.v3(-half, top, z), b2d.v3(-half * 0.86, high * 0.3, z * 0.97), b2d.v3(-half * 0.62, -0.6, z * 0.94)]
-        if i > 0 {
-            let mid = b2d.v3(0.0, high * 0.4, z)
-            for (q, tone) in [(0u64, line), (1u64, side), (3u64, side), (4u64, line)] { pane_2(mut s, mid, last[q], now[q], now[q + 1], last[q + 1], tone, tone) }
-            pane_2(mut s, b2d.v3(0.0, -50.0, z), last[2], now[2], now[3], last[3], deck, deck)
-        } else { pane_2(mut s, b2d.v3(0.0, high * 0.4, z + 1.0), now[1], now[4], now[3], now[2], side, side) }
-        last = now
-    }
-}
-fn boat_5(side: b2d.Color, sail: bool) -> b2d.Shape3 {
-    let b = b2d.Shape3 {}
-    if sail {
-        hull_5(mut b, 9.0, 2.9, 1.5, side, NIGHT_5, SNOW_5)
-        box_2(mut b, 1.6, 0.8, 2.8, b2d.v3(0.0, 1.9, -0.6), b2d.Turn {}, b2d.hex(0xE8DCC8))
-        beam_2(mut b, b2d.v3(0.0, 1.2, 0.6), b2d.v3(0.0, 11.5, 0.2), 0.16, b2d.hex(0x4A3228))
-        beam_2(mut b, b2d.v3(0.0, 2.9, 0.4), b2d.v3(0.0, 2.6, -4.2), 0.34, b2d.hex(0xE8DCC8))
-        for z in [4.4f32, -4.3] { beam_2(mut b, b2d.v3(0.0, 11.3, 0.2), b2d.v3(0.0, 1.9, z), 0.05, NIGHT_5) }
-    } else {
-        hull_5(mut b, 4.6, 1.8, 0.8, side, NIGHT_5, b2d.hex(0x5A4038))
-        for z in [-1.0f32, 0.5] { box_2(mut b, 1.6, 0.12, 0.4, b2d.v3(0.0, 0.95, z), b2d.Turn {}, b2d.hex(0xB08860)) }
-        beam_2(mut b, b2d.v3(0.7, 1.0, -1.6), b2d.v3(1.5, 0.9, 1.8), 0.1, b2d.hex(0xB08860))
-    }
-    // The ice holds it a little on its side.
-    let s = b2d.Shape3 {}
-    s.add(b, b2d.Place3 { at: b2d.v3(0.0, -0.15, 0.0), turn: b2d.Turn.angles(0.0, -0.08, if sail { 0.24 } else { 0.2 }) })
-    s
-}
-/// The old steamer in the ice: 48 metres long.
-fn ship_5(light: bool) -> b2d.Shape3 {
-    let b = b2d.Shape3 {}
-    let none = b2d.Turn {}
-    if light {
-        for i in 0..11u32 { box_2(mut b, 7.2, 1.0, 0.9, b2d.v3(0.0, 6.3, -13.0 + 2.1 * i.to_f32()), none, if i % 4 == 2 { NIGHT_5 } else { WARM_5 }) }
-        for i in 0..5u32 { box_2(mut b, 5.2, 1.0, 1.0, b2d.v3(0.0, 9.1, -6.0 + 2.2 * i.to_f32()), none, WARM_5) }
-        box_2(mut b, 0.7, 0.7, 0.7, b2d.v3(0.0, 17.6, 9.0), none, b2d.hex(0xFF6A4A))
-    } else {
-        hull_5(mut b, 48.0, 9.6, 4.4, b2d.hex(0x35406E), WOOD_5, b2d.hex(0xA88468))
-        box_2(mut b, 7.0, 2.8, 26.0, b2d.v3(0.0, 6.2, -2.5), none, b2d.hex(0xF0E4E4))
-        box_2(mut b, 8.2, 0.3, 28.0, b2d.v3(0.0, 7.7, -2.5), none, SNOW_5)
-        box_2(mut b, 5.0, 2.4, 13.0, b2d.v3(0.0, 9.0, -1.5), none, b2d.hex(0xF0E4E4))
-        box_2(mut b, 6.0, 0.3, 14.4, b2d.v3(0.0, 10.4, -1.5), none, SNOW_5)
-        s_funnel_5(mut b)
-        beam_2(mut b, b2d.v3(0.0, 5.0, 9.0), b2d.v3(0.0, 17.4, 9.0), 0.35, b2d.hex(0x4A3228))
-        for z in [20.0f32, -4.0] { beam_2(mut b, b2d.v3(0.0, 17.0, 9.0), b2d.v3(0.0, if z > 0.0 { 6.0 } else { 14.0 }, z), 0.08, NIGHT_5) }
-        for way in [1.0f32, -1.0] {
-            // The wheel at its side.
-            b.add(b2d.Shape3.cylinder(3.6, 3.6, 1.7, 12).painted(b2d.hex(0xE05A48)), b2d.Place3 { at: b2d.v3(way * 5.4, 3.4, -1.0), turn: b2d.Turn.angles(0.0, 0.0, 1.57) })
-            b.add(b2d.Shape3.cylinder(2.2, 2.2, 1.9, 12).painted(b2d.hex(0xF0E4E4)), b2d.Place3 { at: b2d.v3(way * 5.4, 3.4, -1.0), turn: b2d.Turn.angles(0.0, 0.0, 1.57) })
-        }
-    }
-    let s = b2d.Shape3 {}
-    s.add(b, b2d.Place3 { turn: b2d.Turn.angles(0.0, -0.05, 0.16) })
-    s
-}
-fn s_funnel_5(mut b: b2d.Shape3) {
-    for (y, h, r, c) in [(13.2f32, 5.4f32, 1.25f32, b2d.hex(0xE05A48)), (15.4f32, 1.1f32, 1.3f32, SNOW_5), (16.4f32, 0.9f32, 1.35f32, NIGHT_5)] { b.add(b2d.Shape3.cylinder(r, r, h, 10).painted(c), b2d.Place3 { at: b2d.v3(0.0, y, -3.0) }) }
-}
-/// A pier on posts, 34 metres long. Its deck is as high as the rail beside it, and it goes down with the way.
-fn pier_5(drop: f32) -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    let plank = b2d.hex(0x9A7058)
-    for i in 0..17u32 {
-        let z = -16.0 + 2.0 * i.to_f32()
-        box_2(mut s, 3.4, 0.18, 1.8, b2d.v3(0.0, 1.05 - drop * z, z), b2d.Turn.angles(0.0, drop, 0.0), if i % 3 == 0 { plank.mix(SNOW_5, 0.55) } else { plank })
-        if i % 3 == 0 { for way in [1.0f32, -1.0] { box_2(mut s, 0.3, 3.4, 0.3, b2d.v3(way * 1.6, 0.1 - drop * z, z), b2d.Turn {}, NIGHT_5) } }
-    }
-    s
-}
-/// The boat house: a long shed of wood. The way goes through it, and it goes down with the way.
-fn shed_5(drop: f32) -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    let (n, step): (u32, f32) = (9, 5.4)
-    let long = n.to_f32() * step
-    for i in 0..n + 1 {
-        let z = -long * 0.5 + i.to_f32() * step
-        let y = -drop * z
-        for way in [1.0f32, -1.0] {
-            beam_2(mut s, b2d.v3(way * 10.8, y - 2.5, z), b2d.v3(way * 10.8, y + 7.0, z), 0.5, NIGHT_5.mix(WOOD_5, 0.3))
-            beam_2(mut s, b2d.v3(way * 10.8, y + 7.0, z), b2d.v3(0.0, y + 12.0, z), 0.4, NIGHT_5.mix(WOOD_5, 0.4))
-            beam_2(mut s, b2d.v3(way * 10.8, y + 4.8, z), b2d.v3(way * 6.2, y + 9.1, z), 0.3, NIGHT_5.mix(WOOD_5, 0.4))
-        }
-        beam_2(mut s, b2d.v3(-10.8, y + 7.0, z), b2d.v3(10.8, y + 7.0, z), 0.36, NIGHT_5.mix(WOOD_5, 0.4))
-        if i == n { break }
-        // Boards on the sides. Light comes in between them.
-        for way in [1.0f32, -1.0] { for j in 0..5u32 {
-            if (i * 7 + j * 3 + (if way > 0.0 { 1 } else { 0 })) % 11 == 0 { continue }
-            let h = -0.6 + 1.6 * j.to_f32()
-            let x = way * 11.05
-            let (a, b) = (b2d.v3(x, y + h, z), b2d.v3(x, y + h - drop * step, z + step))
-            let up = b2d.v3(0.0, 1.42, 0.0)
-            let tone = WOOD_5.mix(NIGHT_5, 0.14 * ((i + j * 2) % 4).to_f32())
-            pane_2(mut s, b2d.v3(0.0, y, z), a, b, b.add(up), a.add(up), tone, tone)
-            pane_2(mut s, b2d.v3(way * 60.0, y, z), a, b, b.add(up), a.add(up), tone.mix(NIGHT_5, 0.25), tone.mix(NIGHT_5, 0.25))
-        } }
-    }
-    roof_5(mut s, 24.0, long + 2.4, 6.7, 5.7, drop, SNOW_5, b2d.hex(0x6A3438))
-    // The front has a round window and a sign.
-    for way in [1.0f32, -1.0] {
-        let z = way * (long * 0.5 + 0.1)
-        let y = -drop * z
-        let (a, b, c) = (b2d.v3(-10.8, y + 7.0, z), b2d.v3(10.8, y + 7.0, z), b2d.v3(0.0, y + 12.0, z))
-        s.triangle(a, b, c, WOOD_5.bits())
-        s.triangle(b, a, c, WOOD_5.bits())
-        box_2(mut s, 7.0, 1.5, 0.3, b2d.v3(0.0, y + 8.4, z + way * 0.2), b2d.Turn {}, b2d.hex(0xE8DCC8))
-        for i in 0..3u32 { box_2(mut s, 1.4, 0.35, 0.36, b2d.v3(-2.0 + 2.0 * i.to_f32(), y + 8.4, z + way * 0.24), b2d.Turn {}, b2d.hex(0x35406E)) }
-    }
-    // Two boats hang under its roof.
-    for (x, z, c) in [(-6.6f32, -9.0f32, b2d.hex(0x35708C)), (6.6f32, 8.0f32, b2d.hex(0xE8B04A))] { s.add(boat_5(c, false), b2d.Place3 { at: b2d.v3(x, 6.4 - drop * z, z), size: 1.2 }) }
-    s
-}
-/// A high mast for wires, of steel.
-fn pylon_5() -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    let steel = b2d.hex(0x4A4868)
-    for i in 0..4u32 {
-        let q = i.to_f32() * PI * 0.5 + PI * 0.25
-        beam_2(mut s, way(q).mul(3.0).add(b2d.v3(0.0, -1.0, 0.0)), way(q).mul(0.5).add(b2d.v3(0.0, 21.0, 0.0)), 0.22, steel)
-        for j in 0..4u32 {
-            let (y0, y1) = (j.to_f32() * 5.0, j.to_f32() * 5.0 + 5.0)
-            let p = q + PI * 0.5
-            beam_2(mut s, way(q).mul(3.0 - y0 * 0.119).add(b2d.v3(0.0, y0, 0.0)), way(p).mul(3.0 - y1 * 0.119).add(b2d.v3(0.0, y1, 0.0)), 0.12, steel)
-        }
-    }
-    for y in [15.0f32, 19.0] { beam_2(mut s, b2d.v3(-4.6, y, 0.0), b2d.v3(4.6, y, 0.0), 0.3, steel) }
-    s
-}
-/// Dry reeds that stand out of the snow.
-fn reeds_5() -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    let dice = b2d.Random.new(6)
-    for i in 0..11u32 {
-        let p = way(i.to_f32() * 2.4).mul(dice.range(0.1, 0.9))
-        let q = p.add(b2d.v3(dice.range(-0.35, 0.35), dice.range(0.7, 1.5), dice.range(-0.35, 0.35)))
-        beam_2(mut s, p, q, 0.035, b2d.hex(0xB08A60))
-        if i % 2 == 0 { beam_2(mut s, q, q.add(b2d.v3(0.0, 0.26, 0.0)), 0.075, b2d.hex(0x5A3428)) }
-    }
-    s
-}
-
-fn legs_5() -> Vec<Leg> {
-    let valley = Side { bank: 7.0, rise: 1.3 }
-    let upper = Side { bank: -2.6, rise: 0.0 }
-    let foot = Side { bank: -58.0, rise: 0.0 }
-    let chute = Side { bank: 4.5, rise: 0.5 }
-    let lake = Side { bank: 0.5, rise: 0.10 }
-    [
-        Leg { long: 60.0, drop: 0.26, wide: 13.0, left: HILL, right: HILL, trees: 1.8 }
-        Leg { long: 105.0, turn: 24.0, drop: 0.32, wide: 11.0, left: valley, right: valley, trees: 2.6 }
-        Leg { long: 135.0, turn: 42.0, drop: 0.27, wide: 9.0, left: valley, right: valley, trees: 2.2 }
-        // The wall of the dam, as a bow.
-        Leg { long: 252.0, turn: -70.0, drop: 0.125, wide: 7.0, left: upper, right: foot, trees: 0.0 }
-        // Its chute for high water, and the jump at its foot.
-        Leg { long: 108.0, turn: -8.0, drop: 0.62, wide: 8.0, left: chute, right: chute, trees: 0.0, cover: .Ice }
-        Leg { long: 48.0, drop: 0.28, wide: 10.0, left: chute, right: chute, trees: 0.0, ramp: 1.9 }
-        // The lake.
-        Leg { long: 165.0, turn: 16.0, drop: 0.17, wide: 29.0, left: lake, right: lake, trees: 1.0, cover: .Ice }
-        Leg { long: 75.0, drop: 0.22, wide: 25.0, left: lake, right: lake, trees: 1.0, cover: .Ice, ramp: 2.2, gap: 10.0 }
-        Leg { long: 180.0, turn: -34.0, drop: 0.18, wide: 22.0, left: lake, right: lake, trees: 1.4, cover: .Ice }
-        // Through the boat house.
-        Leg { long: 45.0, drop: 0.22, wide: 9.0, left: OPEN, right: OPEN, trees: 1.0 }
-        Leg { long: 66.0, drop: 0.22, wide: 8.0, left: OPEN, right: OPEN, trees: 0.0 }
-        Leg { long: 165.0, turn: 40.0, drop: 0.18, wide: 26.0, left: lake, right: lake, trees: 1.0, cover: .Ice }
-        Leg { long: 84.0, drop: 0.24, wide: 22.0, left: lake, right: lake, trees: 1.0, cover: .Ice, ramp: 2.5, gap: 12.0 }
-        Leg { long: 130.0, turn: -18.0, drop: 0.18, wide: 18.0, left: HILL, right: lake, trees: 1.6, cover: .Ice }
-        Leg { long: 100.0, drop: 0.1, wide: 19.0, left: OPEN, right: OPEN, trees: 1.4 }
-    ]
-}
+/// A thing with the numbers of the map.
+fn whole_5(file: str, image: str, glow: f32) -> Model { Model { file: file.clone(), image: image.clone(), glow, end: 4000.0 } }
 
 fn map_5() -> Map {
-    let spots: Vec<Spot> = [Spot { model: 0, far: 30.0, side: 0.0 }, Spot { model: 0, far: 1630.0, side: 0.0 }]
-    let dice = b2d.Random.new(55)
-    // Lamps along the road and on the dam.
-    for i in 0..13u32 { let k = i.to_f32(); spots.push(Spot { model: 3, far: 48.0 + 20.0 * k, side: if i % 2 == 0 { 0.8 } else { -0.8 }, edge: true }) }
-    for i in 0..11u32 { spots.push(Spot { model: 3, far: DAM_5 + 8.0 + 23.0 * i.to_f32(), side: 0.8, edge: true, size: 0.9 }) }
-    for f in [DAM_5 + 14.0, DAM_5 + 226.0] { spots.push(Spot { model: 4, far: f, side: 0.0 }); spots.push(Spot { model: 5, far: f, side: 0.0 }) }
-    spots.push(Spot { model: 6, far: DAM_5 + 120.0, side: -76.0, turn: -1.57 })
-    spots.push(Spot { model: 7, far: DAM_5 + 120.0, side: -76.0, turn: -1.57 })
-    for (f, s) in [(75.0f32, 24.0f32), (150.0f32, -21.0f32), (225.0f32, -24.0f32)] { spots.push(Spot { model: 8, far: f, side: s, turn: 0.4 }) }
-    // Red lanterns lead over the ice.
-    for i in 0..45u32 {
-        let far = LAKE_5 + 24.0 + 20.0 * i.to_f32()
-        if far > 1600.0 { break }
-        if far > 1112.0 && far < 1235.0 { continue }
-        for way in [1.0f32, -1.0] { spots.push(Spot { model: 9, far: far + (if way > 0.0 { 0.0 } else { 10.0 }), side: way * 13.5 }) }
-    }
-    // Boats that the ice holds.
-    for (m, f, s, t, k) in [(10u32, 760.0f32, 19.0f32, 0.9f32, 1.2f32), (11u32, 785.0f32, -18.0f32, 2.2f32, 1.3f32), (12u32, 742.0f32, -17.0f32, 0.4f32, 1.3f32), (12u32, 818.0f32, 18.0f32, 2.0f32, 1.2f32), (10u32, 842.0f32, -23.0f32, 2.6f32, 1.3f32), (11u32, 905.0f32, 21.0f32, 0.7f32, 1.2f32), (10u32, 1290.0f32, 19.0f32, 2.4f32, 1.3f32), (12u32, 1312.0f32, -17.0f32, 0.9f32, 1.4f32), (11u32, 1470.0f32, -17.0f32, 0.9f32, 1.2f32), (12u32, 1520.0f32, 16.5f32, 0.9f32, 1.4f32)] {
-        spots.push(Spot { model: m, far: f, side: s, turn: t, size: k })
-    }
-    // The steamer lies beside the way in the second half of the lake.
-    spots.push(Spot { model: 13, far: 1345.0, side: -27.0, turn: 2.5, size: 1.15 })
-    spots.push(Spot { model: 14, far: 1345.0, side: -27.0, turn: 2.5, size: 1.15 })
-    // The village on the ice.
-    for i in 0..14u32 {
+    let snow = b2d.hex(0xF6FFFC)
+    let amber = b2d.hex(0xF09038)
+    let spots: Vec<Spot> = [Spot { model: 2, far: 30.0, side: 0.0 }, Spot { model: 2, far: 2230.0, side: 0.0 }]
+    for k in 8..14u32 { spots.push(Spot { model: k, far: 0.0, side: 0.0, whole: true }) }
+    spots.push(Spot { model: 30, far: 0.0, side: 0.0, whole: true })
+    // Splashes that froze stand at both edges.
+    for i in 0..64u32 {
         let k = i.to_f32()
+        let far = 54.0 + k * 33.5
         let way: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
-        spots.push(Spot { model: 15 + i % 3, far: 958.0 + 11.0 * k, side: way * (17.0 + 5.0 * dice.range(0.0, 1.0)), turn: way * -1.2 + dice.range(-0.5, 0.5), size: dice.range(1.15, 1.45) })
+        if far > 290.0 && far < 600.0 && way < 0.0 || far > 1470.0 && far < 1660.0 || far > 1780.0 && far < 2130.0 && way < 0.0 { continue }
+        spots.push(Spot { model: 27 + i % 2, far, side: way * 2.9, edge: true, turn: k * 1.9, size: 0.8 + 1.0 * std.f32.fract(k * 0.37) })
     }
-    // Two piers with a rail for the board.
-    spots.push(Spot { model: 18, far: 1010.0, side: 9.6 })
-    spots.push(Spot { model: 18, far: 1050.0, side: 9.6 })
-    spots.push(Spot { model: 19, far: 1186.0, side: 0.0 })
-    for f in [1170.0f32, 1186.0, 1202.0] { spots.push(Spot { model: 20, far: f, side: 0.0 }) }
+    // Drops that hang in the air since the storm stopped.
+    for i in 0..46u32 {
+        let k = i.to_f32()
+        let far = 210.0 + k * 9.0 + (if i > 32 { 560.0 } else { 0.0 })
+        spots.push(Spot { model: DROPS_5, far, side: 22.0 * std.f32.sin(k * 2.4), lift: 11.0 + 24.0 * std.f32.fract(k * 0.61), turn: k, size: 0.8 + 1.2 * std.f32.fract(k * 0.27) })
+    }
+    // The lighthouse at the end.
+    for k in 0..3u32 { spots.push(Spot { model: 19 + k, far: 2210.0, side: 46.0, size: 1.5, lift: if k == 1 { -2.0 } else { 3.0 } }) }
+    // Lanterns of the ships light the snow.
+    for (far, side) in [(486.0f32, -6.0f32), (1078.0, 5.0), (1118.0, -5.0), (1560.0, 0.0)] { spots.push(Spot { model: 31, far, side }) }
     Map {
-        seed: 56
-        legs: legs_5()
-        models: [
-            Model { glow: 0.5, ..arch_model(b2d.hex(0xFF8A70)) }
-            pine_model(b2d.hex(0xD4CCF0)), rock_model(SNOW_5, b2d.hex(0x4A4868)), lamp_model(b2d.hex(0xFFB45A))
-            Model { near: gate_5(), end: 1200.0 }, Model { near: gate_light_5(), end: 1200.0, glow: 1.0 }
-            Model { near: power_5(false), end: 1200.0 }, Model { near: power_5(true), end: 1200.0, glow: 1.0 }
-            Model { near: pylon_5(), end: 700.0, r: 0.0 }
-            lantern_5(b2d.hex(0xFF4A34))
-            Model { near: boat_5(b2d.hex(0x35708C), true), end: 600.0, r: 1.7, high: 2.0, shade: 5.0, shade_long: 3.0 }
-            Model { near: boat_5(b2d.hex(0xD85040), true), end: 600.0, r: 1.7, high: 2.0, shade: 5.0, shade_long: 3.0 }
-            Model { near: boat_5(b2d.hex(0xE8B04A), false), end: 400.0, r: 1.3, high: 0.9, shade: 3.4, shade_long: 1.6 }
-            Model { near: ship_5(false), end: 1500.0, r: 6.0, high: 6.0, shade: 22.0, shade_long: 12.0 }, Model { near: ship_5(true), end: 1500.0, glow: 1.0 }
-            Model { near: hut_5(b2d.hex(0xC04A40)), end: 600.0, r: 2.2, high: 3.4, shade: 5.0, shade_long: 3.0, glow: 0.22, lamp: b2d.hex(0xFFA850), lamp_high: 1.8, lamp_reach: 13.0 }
-            Model { near: hut_5(b2d.hex(0x3E78A0)), end: 600.0, r: 2.2, high: 3.4, shade: 5.0, shade_long: 3.0, glow: 0.22 }
-            Model { near: hut_5(b2d.hex(0xD8983C)), end: 600.0, r: 2.2, high: 3.4, shade: 5.0, shade_long: 3.0, glow: 0.22, lamp: b2d.hex(0xFFA850), lamp_high: 1.8, lamp_reach: 13.0 }
-            Model { near: pier_5(0.18), end: 400.0 }
-            Model { near: shed_5(0.22), end: 1000.0, glow: 0.08 }
-            Model { near: hang_5(), end: 200.0, glow: 1.0, lamp: b2d.hex(0xFFB060), lamp_high: 5.6, lamp_reach: 20.0 }
-            Model { near: later_2(), end: 3000.0 }, Model { near: later_2(), end: 3000.0 }, Model { near: water_5(), end: 600.0 }
-            Model { near: reeds_5(), end: 160.0 }
-            Model { near: range_2(9, b2d.hex(0x5A4C80), b2d.hex(0xFFE0DC), 0.3), end: 4000.0 }
+        seed: 59
+        // art/map_05.py sky paints this sky, and not art/sky.py alone.
+        // sky land=1100 near=100 eye=1250 capped=1.0 cirrus=0.25 haze=1.6
+        legs: [
+            Leg { long: 90.0, drop: 0.3, wide: 15.0, body: .Ice, trees: 0.0, deep: 14.0, left: OPEN, right: OPEN }
+            Leg { long: 99.0, drop: 0.6, wide: 13.0, body: .Ice, trees: 0.0, deep: 14.0, left: OPEN, right: OPEN }
+            Leg { long: 99.0, drop: 0.55, ramp: 2.4, gap: 24.0, wide: 14.0, body: .Ice, trees: 0.0, deep: 13.0, left: OPEN, right: OPEN }
+            Leg { long: 300.0, turn: 26.0, drop: 0.55, wide: 14.0, body: .Ice, trees: 0.0, deep: 14.0, left: OPEN, right: WALL, rim: 8.0 }
+            Leg { long: 150.0, fall: 24.0, turn: -10.0, drop: 0.85, wide: 16.0, body: .Ice, trees: 0.0, deep: 14.0, left: OPEN, right: OPEN }
+            Leg { long: 270.0, turn: 164.0, drop: 0.5, wide: 15.0, body: .Ice, trees: 0.0, deep: 16.0, left: OPEN, right: HILL, rim: 8.0 }
+            Leg { long: 120.0, drop: 0.6, wide: 14.0, body: .Ice, trees: 0.0, deep: 14.0, left: OPEN, right: OPEN }
+            Leg { long: 99.0, drop: 0.7, ramp: 3.0, gap: 28.0, wide: 14.0, body: .Ice, trees: 0.0, deep: 14.0, left: OPEN, right: OPEN }
+            Leg { long: 240.0, turn: -170.0, drop: 0.5, wide: 15.0, body: .Ice, trees: 0.0, deep: 16.0, left: WALL, right: OPEN, rim: 8.0 }
+            Leg { long: 180.0, turn: -30.0, drop: 0.6, wide: 13.0, pipe: true, left: PIPE, right: PIPE, rim: 9.0, body: .Ice, trees: 0.0, deep: 18.0 }
+            Leg { long: 150.0, fall: 20.0, turn: 16.0, drop: 0.85, wide: 16.0, body: .Ice, trees: 0.0, deep: 14.0, left: OPEN, right: OPEN }
+            Leg { long: 330.0, turn: 20.0, drop: 0.58, wide: 15.0, body: .Ice, trees: 0.0, deep: 14.0, left: OPEN, right: HILL, rim: 8.0 }
+            Leg { long: 120.0, drop: 0.3, wide: 18.0, body: .Ice, trees: 0.0, deep: 16.0, rim: 22.0, left: OPEN, right: OPEN }
         ]
-        grows: [Grow { model: 1, share: 0.55, small: 0.8, large: 1.9 }, Grow { model: 2, share: 0.15, small: 0.6, large: 1.5 }, Grow { model: 24, share: 0.3, small: 0.7, large: 1.3 }]
-        spots: move spots
-        rails: [RailSpot { far: 994.0, side: 7.6, long: 32.0, high: 1.1 }, RailSpot { far: 1034.0, side: 7.6, long: 32.0, high: 1.1 }, RailSpot { far: 420.0, side: 5.4, long: 40.0, high: 0.7 }]
-        bumps: 0.28, rough: 0.42
-        snow: b2d.hex(0xF0E4F4), shade: b2d.hex(0x8C94D0), rock: b2d.hex(0x4C4A78), ice: b2d.hex(0x2E5A88), cave: b2d.hex(0x5A4468)
-        top: b2d.hex(0x2A3C84), low: b2d.hex(0xF8B2AE), disc: 0.055, disc_color: b2d.hex(0xFFE9C0)
-        sun: b2d.V3 { x: 0.12, y: 0.16, z: 0.95 }, light: b2d.hex(0xD88C70), air: b2d.hex(0x6A70AC)
-        fog_start: 90.0, fog_end: 1000.0, song: 5
+        post: 3, posts: 33.0, vaults: false
+        models: [fir(1), stone(1), gate(), pole(), fir(2), fir(3), stone(2), stone(3)
+            // 8: things with the numbers of the map: the great wave, the wave below the way, and the waves around it.
+            whole_5("m05_back", "m05_sea", 1.0), whole_5("m05_face", "m05_sea", 1.0), whole_5("m05_ends", "m05_sea", 1.0), whole_5("m05_claws", "cloud", 1.0), whole_5("m05_ridge1", "m05_sea", 1.0), whole_5("m05_ridge2", "m05_sea", 1.0), whole_5("m05_far1", "m05_sea", 1.0), whole_5("m05_far2", "m05_sea", 1.0)
+            // 16: a ship in four parts.
+            Model { file: "m05_hull", image: "wood", simple: true, from: 330.0, end: 1500.0, glow: 0.35 }, Model { file: "m05_rig", image: "wood", end: 700.0, glow: 0.1 }, Model { file: "m05_sails", image: "cloud", end: 1500.0, both_sides: true, glow: 0.35 }
+            // 19: the lighthouse.
+            Model { file: "m05_tower", image: "cloud", end: 1500.0, glow: 0.2 }, Model { file: "m05_rock", image: "ice", end: 1500.0, glow: 0.35 }, Model { file: "m05_glass", image: "cloud", end: 1500.0, glow: 1.0 }
+            // 22: a gull and its wing, and light on light.
+            Model { file: "m05_gull", end: 420.0, glow: 0.5 }, Model { file: "m05_wing", end: 420.0, both_sides: true, glow: 0.5 }, Model { file: "m05_beam", glow: 1.0, both_sides: true, end: 1600.0 }, Model { file: "m05_glow", glow: 1.0, both_sides: true, end: 1600.0 }
+            // 26: drops and splashes.
+            Model { file: "m05_drops", image: "cloud", end: 260.0, glow: 0.5 }, Model { file: "m05_splash1", image: "cloud", simple: true, from: 60.0, end: 300.0, r: 1.0, high: 2.6, glow: 0.4 }, Model { file: "m05_splash2", image: "cloud", simple: true, from: 60.0, end: 300.0, r: 1.0, high: 2.6, glow: 0.4 }
+            // 29: the last wave. `map_5_more` gives it a new shape for each picture.
+            Model { file: "m05_face", image: "m05_sea", end: 4000.0, glow: 0.92 }, whole_5("m05_fangs", "ice", 0.35), Model { near: nothing(), end: 1.0, lamp: amber, lamp_high: 9.0, lamp_reach: 32.0 }, Model { file: "m05_lamps", image: "cloud", end: 900.0, glow: 1.0 }]
+        grows: [Grow { model: 27, share: 0.5, small: 0.6, large: 2.2 }, Grow { model: 28, share: 1.0, small: 0.6, large: 2.0 }]
+        spots
+        main: b2d.hex(0xF0644C), other: b2d.hex(0xFFF8E8)
+        snow, shade: b2d.hex(0xA4D4D8), rock: b2d.hex(0x1C8090), skin: b2d.hex(0x4CC8C4), dark: b2d.hex(0x10566C), ice: b2d.hex(0x74ECDC)
+        top: b2d.hex(0x14344A), mid: b2d.hex(0x3E7A96), low: b2d.hex(0xCCE8E6), cloud: b2d.hex(0xFFE6B8), cloud_dark: b2d.hex(0x2E5668), clouds: 0.78
+        disc_color: b2d.hex(0xFFF0C4), sun: b2d.V3 { x: 0.6, y: 0.62, z: 0.36 }, light: b2d.hex(0xC0945C), air: b2d.hex(0x567898)
+        below: .Sea, peaks: 1.0, fog_start: 130.0, fog_end: 1700.0, weather: .Snow, song: 4
     }
 }
-/// A lamp that hangs on a chain from the roof of the boat house.
-fn hang_5() -> b2d.Shape3 {
+
+/// A glow in the air: light on light.
+fn halo_5(w: World, mut g: b2d.Game, at: b2d.V3, size: f32, tone: b2d.Color, k: f32) {
+    if k > 0.004 { g.mesh_as(w.view.kinds[GLOW_5], b2d.Place3 { at, turn: b2d.Turn.facing(w.eye.at.sub(at), b2d.v3(0.0, 1.0, 0.0)), size: size * 0.5, tint: b2d.hex(0x000000).mix(tone, k).bits() }, b2d.Look { cover: .Add, glow: 1.0, both_sides: true, shadow: false }) }
+}
+/// A ship at a place beside the way: metres down the way, to the left, and above the track. Then its three angles and its size.
+fn ship_5(w: World, mut g: b2d.Game, far: f32, side: f32, lift: f32, yaw: f32, pitch: f32, roll: f32, size: f32, time: f32) {
+    let line = w.c.line
+    let n = line[std.num.min((far / STEP).to_u64(), line.len() - 1)]
+    let at = n.at.plus(left_of(n.yaw), side).add(b2d.v3(0.0, lift, 0.0))
+    if at.far(w.eye.at) > 1500.0 { return }
+    let turn = b2d.Turn.angles(n.yaw + yaw, pitch, roll)
+    for k in [HULL_5, HULL_5 + 1, HULL_5 + 2, 32u64] { g.mesh(w.view.kinds[k], b2d.Place3 { at, turn, size }) }
+    let amber = b2d.hex(0xFF9840)
+    halo_5(w, mut g, at.add(turn.apply(b2d.v3(0.0, 8.0, -32.0)).mul(size)), 30.0 * size, amber, 0.34 + 0.05 * std.f32.sin(time * 7.0 + far))
+    halo_5(w, mut g, at.add(turn.apply(b2d.v3(0.0, 9.4, 30.0)).mul(size)), 15.0 * size, amber, 0.4)
+}
+
+/// The last wave from the side, in four steps: it sleeps, it rises, it bends over the way, and it closes behind the rider.
+/// The numbers are metres to the right of the way, and up.
+const STEPS_5: [[(f32, f32); 14]; 4] = [
+    [(170.0, -190.0), (138.0, -70.0), (112.0, -22.0), (92.0, 10.0), (76.0, 29.0), (62.0, 39.0), (52.0, 38.0), (45.0, 31.0), (43.0, 28.0), (42.0, 24.0), (39.0, 18.0), (34.0, 10.0), (29.0, 3.0), (22.0, -5.0)]
+    [(170.0, -190.0), (132.0, -60.0), (104.0, 4.0), (82.0, 46.0), (62.0, 74.0), (43.0, 88.0), (27.0, 85.0), (17.0, 72.0), (25.0, 68.0), (36.0, 63.0), (45.0, 48.0), (45.0, 30.0), (37.0, 11.0), (22.0, -5.0)]
+    [(170.0, -190.0), (128.0, -52.0), (98.0, 14.0), (72.0, 62.0), (46.0, 92.0), (14.0, 105.0), (-18.0, 98.0), (-40.0, 68.0), (-28.0, 73.0), (-4.0, 78.0), (25.0, 68.0), (44.0, 42.0), (40.0, 15.0), (22.0, -5.0)]
+    [(170.0, -190.0), (124.0, -46.0), (92.0, 18.0), (62.0, 64.0), (34.0, 88.0), (2.0, 94.0), (-34.0, 78.0), (-56.0, 2.0), (-47.0, 16.0), (-22.0, 58.0), (13.0, 60.0), (42.0, 40.0), (40.0, 15.0), (22.0, -5.0)]
+]
+/// How far the wave is there: 0 to 3.
+fn swell_5(at: f32, far: f32) -> f32 {
+    let d = at - far
+    let wake = rk.smooth(rk.clamp((far - WAKE_5) / 120.0, 0.0, 1.0))
+    wake * (2.0 * rk.smooth(rk.clamp((250.0 - d) / 200.0, 0.0, 1.0)) + rk.smooth(rk.clamp((10.0 - d) / 60.0, 0.0, 1.0)))
+}
+/// A corner of the shape between the steps `a` and `a + 1`.
+fn corner_5(a: u64, i: u64, k: f32) -> (f32, f32) { let (p, r) = (STEPS_5[a][i], STEPS_5[a + 1][i]); (rk.mix(p.0, r.0, k), rk.mix(p.1, r.1, k)) }
+fn bend_5(a: f32, b: f32, c: f32, d: f32, f: f32) -> f32 { 0.5 * (2.0 * b + (c - a) * f + (2.0 * a - 5.0 * b + 4.0 * c - d) * f * f + (3.0 * b - a - 3.0 * c + d) * f * f * f) }
+/// A point of the wave: `j` goes from its foot behind it, over its lip, to its foot at the way.
+fn lip_5(n: Node, at: f32, j: f32, step: f32, size: f32, time: f32, wake: f32) -> b2d.V3 {
+    let a = std.num.min(step.to_u64(), 2)
+    let k = step - a.to_f32()
+    let i = std.num.min(j.to_u64(), 12)
+    let f = j - i.to_f32()
+    let (p0, p1, p2, p3) = (corner_5(a, if i > 0 { i - 1 } else { 0 }, k), corner_5(a, i, k), corner_5(a, i + 1, k), corner_5(a, std.num.min(i + 2, 13), k))
+    // A soft curve through the points.
+    let (right, up) = (bend_5(p0.0, p1.0, p2.0, p3.0, f), bend_5(p0.1, p1.1, p2.1, p3.1, f))
+    let rough = (b2d.noise(at * 0.055 + 3.0, j * 0.8 - time * 1.6 * wake, 7) - 0.5) * 7.0 * rk.min(1.0, (13.0 - j) * 0.3)
+    let q = n.at.plus(left_of(n.yaw), -(right * (0.55 + 0.45 * size) + (1.0 - size) * 10.0 + rough * 0.6))
+    b2d.v3(q.x, q.y + (if up > 0.0 { up * size } else { up }) + rough * 0.8 * size, q.z)
+}
+fn surf_5(c: Course, far: f32, time: f32, rows: u32, cols: u32) -> b2d.Shape3 {
     let s = b2d.Shape3 {}
-    box_2(mut s, 0.06, 2.0, 0.06, b2d.v3(0.0, 7.4, 0.0), b2d.Turn {}, NIGHT_5)
-    s.add(b2d.Shape3.cylinder(0.75, 0.2, 0.5, 8).painted(b2d.hex(0x8A3A34)), b2d.Place3 { at: b2d.v3(0.0, 6.3, 0.0) })
-    s.add(b2d.Shape3.ball(0.36, 8).painted(b2d.hex(0xFFF0C0)), b2d.Place3 { at: b2d.v3(0.0, 6.0, 0.0) })
-    s
-}
-/// Dark water with pieces of ice, for the cracks in the lake.
-fn water_5() -> b2d.Shape3 {
-    let s = b2d.Shape3.plane(96.0, 22.0, 2).painted(b2d.hex(0x1C3A6A))
-    let dice = b2d.Random.new(12)
-    for i in 0..26u32 {
-        let size = dice.range(1.2, 3.8)
-        s.add(b2d.Shape3.cylinder(size * 0.5, size * 0.48, 0.5, 6).painted(b2d.hex(0xD8E4FC)), b2d.Place3 { at: b2d.v3(-46.0 + 3.6 * i.to_f32(), 0.05, dice.range(-5.0, 5.0)), turn: b2d.Turn.angles(dice.range(0.0, 3.0), dice.range(-0.08, 0.08), 0.0) })
-    }
-    s
-}
-/// The concrete of the dam: its face over the valley, its walls beside the way, and the walls of the chute.
-fn wall_5(c: Course) -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    let (a, b) = ((DAM_5 / STEP).to_u64(), (DAM_END_5 / STEP).to_u64())
-    let rows = [(0.7f32, 0.4f32, STONE_5), (3.0f32, -13.0f32, STONE_5.mix(DARK_5, 0.15)), (5.0f32, -30.0f32, STONE_5.mix(DARK_5, 0.35)), (8.0f32, -46.0f32, STONE_5.mix(DARK_5, 0.55)), (12.5f32, -62.0f32, DARK_5)]
-    for k in a..b {
-        let (n, m) = (c.line[k], c.line[k + 1])
-        let (l, q) = (left_of(n.yaw), left_of(m.yaw))
-        let wet = 0.45 * b2d.noise(k.to_f32() * 0.9, 4.0, 5)
-        for j in 0..4u64 {
-            let (e0, y0, c0) = rows[j]
-            let (e1, y1, c1) = rows[j + 1]
-            let (p0, p1) = (n.at.plus(l, -n.wide - e1), m.at.plus(q, -m.wide - e1))
-            let (r0, r1) = (n.at.plus(l, -n.wide - e0), m.at.plus(q, -m.wide - e0))
-            let up = b2d.v3(0.0, 1.0, 0.0)
-            pane_2(mut s, n.at.plus(up, y0 - 30.0), p0.plus(up, y1), p1.plus(up, y1), r1.plus(up, y0), r0.plus(up, y0), c1.mix(DARK_5, wet), c0.mix(DARK_5, wet * 0.8))
-        }
-        // Ribs stand out of the face.
-        if k % 5 == 0 { for j in 0..4u64 {
-            let (e0, y0, _) = rows[j]
-            let (e1, y1, _) = rows[j + 1]
-            beam_2(mut s, n.at.plus(l, -n.wide - e0 - 0.4).add(b2d.v3(0.0, y0, 0.0)), n.at.plus(l, -n.wide - e1 - 0.4).add(b2d.v3(0.0, y1, 0.0)), 1.7, STONE_5.mix(SNOW_5, 0.25).mix(DARK_5, j.to_f32() * 0.16))
-        } }
-        // The edge of the deck.
-        let (up, low) = (b2d.v3(0.0, 0.05, 0.0), b2d.v3(0.0, -0.16, 0.0))
-        pane_2(mut s, n.at.add(b2d.v3(0.0, -90.0, 0.0)), n.at.plus(l, -n.wide + 3.0).add(low), m.at.plus(q, -m.wide + 3.0).add(low), m.at.plus(q, -m.wide - 0.7).add(up), n.at.plus(l, -n.wide - 0.7).add(up), SNOW_5, STONE_5.mix(SNOW_5, 0.5))
-        // A low wall on both sides, with snow on it and holes in it.
-        for way in [1.0f32, -1.0] {
-            let e: f32 = if way > 0.0 { 1.6 } else { 0.4 }
-            let (u, v) = (n.at.plus(l, way * (n.wide + e)), m.at.plus(q, way * (m.wide + e)))
-            let high = b2d.v3(0.0, 0.42, 0.0)
-            let cap = b2d.v3(0.0, 1.08, 0.0)
-            if way > 0.0 {
-                if k % 5 != 2 { beam_2(mut s, u.add(high), v.add(high), 0.95, STONE_5) }
-                beam_2(mut s, u.add(cap), v.add(cap), 0.4, SNOW_5)
-            } else {
-                // On the side of the drop there is only a thin fence, so that one sees how deep it is.
-                beam_2(mut s, u, u.add(cap), if k % 5 == 0 { 0.8 } else { 0.16 }, if k % 5 == 0 { STONE_5 } else { WOOD_5 })
-                for y in [0.55f32, 1.05] { beam_2(mut s, u.add(b2d.v3(0.0, y, 0.0)), v.add(b2d.v3(0.0, y, 0.0)), 0.09, b2d.hex(0xE06050)) }
-            }
+    let wake = rk.smooth(rk.clamp((far - WAKE_5) / 90.0, 0.0, 1.0))
+    let (deep, sea, glass, foam, mist) = (b2d.hex(0x0E5470), b2d.hex(0x189CA8), b2d.hex(0x8CFCE4), b2d.hex(0xFFFFFF), b2d.hex(0xCCE8E6))
+    for i in 0..rows + 1 {
+        let q = i.to_f32() / rows.to_f32()
+        let at = rk.mix(SURF_FROM_5, SURF_TO_5, q)
+        let k = at / STEP
+        let (a, b) = (c.line[k.to_u64()], c.line[k.to_u64() + 1])
+        let n = Node { at: a.at.mix(b.at, k - std.f32.floor(k)), ..a }
+        // It is open at the front, and gets lower at its far end.
+        let size = (0.9 + 0.1 * rk.min(1.0, 4.0 * q)) * rk.smooth(rk.min(1.0, 0.3 + 4.0 * (1.0 - q)))
+        let step = swell_5(at, far)
+        for j in 0..cols + 1 {
+            let t = j.to_f32() / cols.to_f32() * 13.0
+            let p = lip_5(n, at, t, step, size, time, wake)
+            let high = rk.clamp((p.y - n.at.y + 40.0) / 130.0, 0.0, 1.0)
+            let thin = rk.clamp(1.0 - std.f32.abs(t - 7.4) / 3.4, 0.0, 1.0)
+            let line = b2d.noise(at * 0.12, t * 0.9 - time * 2.2 * wake, 11)
+            let white = rk.max(rk.smooth(rk.clamp((line - 0.52) * 4.0, 0.0, 1.0)) * (0.35 + 0.4 * wake), rk.smooth(rk.clamp(1.3 - std.f32.abs(t - 7.3) / 1.7, 0.0, 1.0)))
+            let tone = deep.mix(sea, rk.min(1.0, high * 1.5)).mix(glass, thin * 0.75).mix(foam, white * rk.min(1.0, high * 2.0)).mix(mist, if t < 2.0 { 1.0 - t * 0.5 } else { 0.0 })
+            let _ = s.point(b2d.Vertex { x: p.x, y: p.y, z: p.z, u: at / 34.0, v: t * 0.42 - time * 0.55 * wake, color: tone.bits() })
         }
     }
-    // The chute has walls too.
-    for k in b..b + 48 {
-        let (n, m) = (c.line[k], c.line[k + 1])
-        for way in [1.0f32, -1.0] {
-            let (u, v) = (n.at.plus(left_of(n.yaw), way * (n.wide + 1.4)), m.at.plus(left_of(m.yaw), way * (m.wide + 1.4)))
-            let (p, q) = (n.at.plus(left_of(n.yaw), way * (n.wide + 2.6)), m.at.plus(left_of(m.yaw), way * (m.wide + 2.6)))
-            let (low, high) = (b2d.v3(0.0, -1.5, 0.0), b2d.v3(0.0, 3.4, 0.0))
-            let tone = if k % 4 == 0 { STONE_5.mix(DARK_5, 0.5) } else { STONE_5 }
-            pane_2(mut s, n.at.plus(left_of(n.yaw), way * 400.0), u.add(low), v.add(low), v.add(high), u.add(high), tone.mix(DARK_5, 0.35), tone)
-            pane_2(mut s, n.at, p.add(low), q.add(low), q.add(high), p.add(high), DARK_5, tone)
-            pane_2(mut s, n.at.add(b2d.v3(0.0, -90.0, 0.0)), u.add(high), v.add(high), q.add(high), p.add(high), SNOW_5, SNOW_5)
-        }
+    let row = cols + 1
+    for i in 0..rows { for j in 0..cols { let p = i * row + j; s.face(p, p + row, p + row + 1); s.face(p, p + row + 1, p + 1) } }
+    // The open end shows clear ice between its back and its inside.
+    let first = s.points.len().to_u32()
+    let half = cols * 4 / 7
+    for i in 0..half + 1 {
+        let (a, b) = (s.points[i.to_u64()], s.points[(cols - i * (cols - half) / half).to_u64()])
+        for p in [a, b] { let _ = s.point(b2d.Vertex { x: p.x, y: p.y, z: p.z, u: (p.x + p.z) / 30.0, v: p.y / 30.0, color: glass.mix(foam, 0.35 * wake).mix(sea, 0.35).bits() }) }
+        if i > 0 { let k = first + i * 2; s.face(k - 2, k, k + 1); s.face(k - 2, k + 1, k - 1) }
     }
-    s
-}
-/// Marks on the ground: the ice of the upper lake, cracks in the ice, and wires.
-fn marks_5(c: Course) -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    let dice = b2d.Random.new(9)
-    let k = (DAM_5 / STEP).to_u64()
-    let sides = [2.5f32, 9.0, 18.0, 32.0, 50.0, 72.0, 100.0]
-    while k + 3 < (DAM_END_5 / STEP).to_u64() {
-        let (n, m) = (c.line[k], c.line[k + 3])
-        for j in 0..6u64 {
-            let p = [n.at.plus(left_of(n.yaw), n.wide + sides[j]), m.at.plus(left_of(m.yaw), m.wide + sides[j]), m.at.plus(left_of(m.yaw), m.wide + sides[j + 1]), n.at.plus(left_of(n.yaw), n.wide + sides[j + 1])]
-            for q in 0..4u64 { p[q].y = c.ground.height(p[q].x, p[q].z) + 0.06 }
-            pane_2(mut s, n.at.add(b2d.v3(0.0, -300.0, 0.0)), p[0], p[1], p[2], p[3], b2d.hex(0x3C6494).mix(SNOW_5, dice.range(0.0, 0.25)), b2d.hex(0x3C6494).mix(SNOW_5, dice.range(0.0, 0.25)))
-        }
-        k += 3
-    }
-    for i in 0..150u32 {
-        let far = LAKE_5 - 20.0 + 5.7 * i.to_f32()
-        let node = (far / STEP).to_u64()
-        if node + 2 >= c.line.len() || far > 1540.0 { break }
-        let n = c.line[node]
-        if n.cover != .Ice || n.hole || c.line[node + 1].hole || c.line[node - 1].hole { continue }
-        let side = dice.range(-1.0, 1.0) * n.wide
-        let a = c.spot(far, side).0
-        for _ in 0..2u32 {
-            let b = c.spot(far + dice.range(-9.0, 12.0), side + dice.range(5.0, 16.0) * (if dice.chance(0.5) { -1.0 } else { 1.0 })).0
-            crack_2(mut s, c, a, b, dice.range(0.05, 0.17), i.to_u64() * 3 + 1, b2d.hex(0xB8D0F0), b2d.hex(0x5078A8))
-        }
-    }
+    s.smooth()
     s
 }
 
 fn map_5_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
-    let (wall, marks) = (w.view.kinds[21], w.view.kinds[22])
-    if is_later_2(g, wall) {
-        g.change_mesh(wall, wall_5(w.c))
-        g.change_mesh(marks, marks_5(w.c))
+    let me = w.run.riders[0]
+    let line = w.c.line
+    let far = me.node.to_f32() * STEP + rk.clamp(me.at.sub(line[me.node.to_u64()].at).dot(way(line[me.node.to_u64()].yaw)), 0.0, STEP)
+    let eye = w.eye.at
+    let y = line[std.num.min(me.node.to_u64() + 10, line.len() - 1)].at.y
+    g.fog(b2d.Fog { color: w.map.low, start: w.map.fog_start, end: w.map.fog_end, most: 0.95, low: y - 420.0, high: y - 90.0, deep: 620.0 })
+    let light = b2d.Look { cover: .Add, glow: 1.0, both_sides: true, shadow: false }
+    // The waves around the upper half of the way, and those around the lower half.
+    if far < 900.0 { g.mesh(w.view.kinds[14], b2d.Place3 {}) }
+    if far > 570.0 { g.mesh(w.view.kinds[15], b2d.Place3 {}) }
+    // Ships in the ice: on the crest of the great wave, in its roof, above the way, and on the waves around.
+    if far < 700.0 { ship_5(w, mut g, 340.0, 6.0, 160.0, PI + 0.5, 0.36, -0.2, 1.25, time) }
+    if far > 100.0 && far < 640.0 { ship_5(w, mut g, 492.0, -22.0, 52.0, PI * 0.5 + 0.5, 0.34, 0.3, 1.15, time) }
+    if far > 560.0 && far < 1300.0 { ship_5(w, mut g, 1096.0, 0.0, 33.0, PI * 0.5 + 0.18, 0.06, 0.16, 1.0, time) }
+    if far > 900.0 { ship_5(w, mut g, 1560.0, 58.0, 4.0, 2.6, -0.3, 0.4, 1.1, time) }
+    // White birds fly around the great wave and above the last one.
+    let (body, wing) = (w.view.kinds[GULL_5], w.view.kinds[GULL_5 + 1])
+    for i in 0..22u32 {
+        let k = i.to_f32()
+        let n = line[if i < 8 { 96u64 } else if i < 15 { 300u64 } else { 560u64 }]
+        let a = time * (0.30 + 0.05 * std.f32.fract(k * 0.7)) + k * 0.8
+        let r = 30.0 + 30.0 * std.f32.fract(k * 0.37)
+        let at = n.at.add(b2d.v3(std.f32.sin(a) * r, 34.0 + 22.0 * std.f32.fract(k * 0.53) + 3.0 * std.f32.sin(time + k), std.f32.cos(a) * r))
+        if at.far(eye) > 420.0 { continue }
+        let turn = b2d.Turn.angles(a + PI * 0.5, 0.0, 0.35)
+        g.mesh(body, b2d.Place3 { at, turn, size: 1.5 })
+        let beat = 0.55 * std.f32.sin(time * 6.0 + k * 2.0) * (0.4 + 0.6 * std.f32.max(0.0, std.f32.sin(time * 0.5 + k)))
+        g.mesh(wing, b2d.Place3 { at, turn: b2d.Turn.angles(0.0, 0.0, beat).then(turn), size: 1.5 })
+        g.mesh(wing, b2d.Place3 { at, turn: b2d.Turn.angles(0.0, 0.0, -beat).then(turn), size: 1.5, stretch: b2d.v3(-1.0, 1.0, 1.0) })
     }
-    g.mesh(wall, b2d.Place3 {})
-    g.mesh_as(marks, b2d.Place3 {}, b2d.Look { on_ground: true, glow: 0.2 })
-    let node = w.run.riders[0].node.to_u64()
-    let far = node.to_f32() * STEP
-    // Mist lies on the lake. It goes down with the way.
-    let thick = rk.smooth(rk.clamp((far - DAM_5) / 500.0, 0.0, 1.0))
-    if thick > 0.0 {
-        let y = w.c.line[std.num.min(node + 6, w.c.line.len() - 1)].at.y
-        g.fog(b2d.Fog { color: w.map.low.mix(b2d.hex(0xB8A8DC), 0.35), start: rk.mix(90.0, 40.0, thick), end: rk.mix(1000.0, 620.0, thick), most: 0.95, low: y - 34.0, high: y + 3.0, deep: rk.mix(900.0, 170.0, thick) })
+    // The light of the lighthouse goes around.
+    let n = line[(2210.0 / STEP).to_u64()]
+    let top = n.at.plus(left_of(n.yaw), 46.0).add(b2d.v3(0.0, 3.0 + 51.4 * 1.5, 0.0))
+    if top.far(eye) < 1500.0 {
+        let k = rk.clamp((top.far(eye) - 70.0) / 160.0, 0.0, 1.0)
+        for i in 0..2u32 { g.mesh_as(w.view.kinds[BEAM_5], b2d.Place3 { at: top, turn: b2d.Turn.angles(time * 0.7 + i.to_f32() * PI, 0.05, 0.0), size: 340.0, tint: b2d.hex(0x000000).mix(b2d.hex(0xFFFFFF), k).bits() }, light) }
+        halo_5(w, mut g, top, 90.0, b2d.hex(0xFFB860), 0.5)
     }
-    // Water in the cracks.
-    for k in 1..w.c.line.len() {
-        let n = w.c.line[k]
-        if !n.hole || w.c.line[k - 1].hole { continue }
-        let m = w.c.line[k + 2]
-        if m.at.far(w.eye.at) > 500.0 { continue }
-        g.mesh(w.view.kinds[23], b2d.Place3 { at: m.at.add(b2d.v3(0.0, -1.7 + 0.08 * std.f32.sin(time * 1.3), 0.0)), turn: b2d.Turn.angles(m.yaw, m.drop, 0.0) })
-    }
-    // Smoke of the huts, and soft light around the lamps.
-    let (soft, shine): (Vec<b2d.Spot3>, Vec<b2d.Spot3>) = ([], [])
-    for l in w.view.lights {
-        let d = l.at.far(w.eye.at)
-        if d < 160.0 { shine.push(b2d.Spot3 { at: l.at, size: 2.6 + 0.012 * d, tint: b2d.hex(0x000000).mix(l.color, 0.42 * rk.clamp((160.0 - d) / 60.0, 0.0, 1.0)).bits() }) }
-    }
-    for t in w.c.things {
-        if t.model < 15 || t.model > 17 || t.at.far(w.eye.at) > 190.0 { continue }
-        for i in 0..5u32 {
-            let k = std.f32.fract(time * 0.16 + i.to_f32() * 0.2 + t.at.x * 0.37)
-            soft.push(b2d.Spot3 { at: t.at.add(b2d.v3(0.4 + 2.6 * k, 5.2 * t.size + 7.0 * k, -0.8)), size: 0.7 + 3.0 * k, angle: k * 2.0 + i.to_f32(), tint: b2d.hex(0xE8D8F0).with_alpha(0.5 * (1.0 - k) * rk.min(1.0, k * 6.0)).bits() })
+    // The last wave wakes up when the rider comes, and it closes behind them.
+    if far > 1000.0 {
+        let mesh = w.view.kinds[SURF_5]
+        let (rows, cols) = if rich(g) { (46u32, 30u32) } else { (32u32, 20u32) }
+        g.change_mesh(mesh, surf_5(w.c, far, time, rows, cols))
+        g.mesh(mesh, b2d.Place3 {})
+        // Foam jumps from its lip, and pieces of ice fall down.
+        let wake = rk.smooth(rk.clamp((far - WAKE_5) / 90.0, 0.0, 1.0))
+        if wake > 0.0 {
+            let spray: Vec<b2d.Spot3> = []
+            let many = if rich(g) { 120u32 } else { 50u32 }
+            for i in 0..many {
+                let k = i.to_f32()
+                let at = far - 10.0 + 210.0 * std.f32.fract(k * 0.618)
+                if at < SURF_FROM_5 + 4.0 || at > SURF_TO_5 - 40.0 { continue }
+                let n = line[(at / STEP).to_u64()]
+                let life = std.f32.fract(time * 0.6 + k * 0.37)
+                let p = lip_5(n, at, 7.0, swell_5(at, far), 1.0, time, wake).plus(left_of(n.yaw), 14.0 * life)
+                let q = b2d.v3(p.x, p.y + 7.0 * life - 30.0 * life * life, p.z)
+                if i % 5 == 0 { g.mesh_as(w.view.kinds[DROPS_5.to_u64()], b2d.Place3 { at: q.add(b2d.v3(0.0, -44.0 * life * life, 0.0)), turn: b2d.Turn.angles(k + time * 2.0, time * 3.0 + k, 0.0), size: 0.9 * rk.min(1.0, life * 6.0) }, b2d.Look { glow: 0.7, shadow: false }) }
+                spray.push(b2d.Spot3 { at: q, size: 9.0 + 15.0 * life, angle: k + life, tint: b2d.hex(0xFFFFFF).with_alpha(0.8 * wake * (1.0 - life) * rk.min(1.0, life * 6.0)).bits() })
+            }
+            g.sprites(b2d.Look { image: .Some(w.view.puff), cover: .Clear, glow: 1.0 }, .Camera, spray)
         }
-    }
-    g.sprites(b2d.Look { image: .Some(w.view.puff.anchored(0.5, 0.5)), cover: .Clear, glow: 1.0 }, .Camera, soft)
-    g.sprites(b2d.Look { image: .Some(w.view.puff.anchored(0.5, 0.5)), cover: .Add, glow: 1.0 }, .Camera, shine)
-    // Peaks stand around the lake.
-    let n = w.c.line[330]
-    for (x, z, size, high) in [(-470.0f32, 520.0f32, 200.0f32, 250.0f32), (500.0f32, 660.0f32, 230.0f32, 260.0f32), (-560.0f32, 60.0f32, 190.0f32, 230.0f32), (560.0f32, 150.0f32, 210.0f32, 270.0f32), (-190.0f32, 1250.0f32, 240.0f32, 200.0f32), (370.0f32, 1350.0f32, 270.0f32, 260.0f32)] {
-        g.mesh(w.view.kinds[25], b2d.Place3 { at: n.at.plus(left_of(n.yaw), x).plus(way(n.yaw), z).add(b2d.v3(0.0, -120.0, 0.0)), turn: b2d.Turn.angles(size, 0.0, 0.0), stretch: b2d.v3(size, high, size) })
     }
 }

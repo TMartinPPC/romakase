@@ -1,629 +1,269 @@
-/// Last Resort: the empty ski hotel.
+/// The Upside Hotel: a grand hotel that broke loose from the ground. Down its great stairs, along a corridor that turns over, through a ballroom that rolls around the riders, and out of a window.
 namespace game
 
-const CARD_7: Card = Card { name: "LAST RESORT", place: "The empty ski hotel", top: b2d.hex(0x0C2C6C), low: b2d.hex(0xF0946C), snow: b2d.hex(0x9CB8F0), shade: b2d.hex(0x2C3E78) }
+const CARD_7: Card = Card { name: "THE UPSIDE HOTEL", place: "Down the great stairs, and out of a window", top: b2d.hex(0x16327A), low: b2d.hex(0xFFC09C), snow: b2d.hex(0xFFF0E8), shade: b2d.hex(0xB83A50) }
 
-const PLASTER_7: b2d.Color = b2d.hex(0xB8A6A8)
-const TRIM_7: b2d.Color = b2d.hex(0x6E5A6C)
-const COPPER_7: b2d.Color = b2d.hex(0x4C9C8C)
-const RUSTY_7: b2d.Color = b2d.hex(0x8C4A34)
-const GLASS_7: b2d.Color = b2d.hex(0x22305C)
-const GLIM_7: b2d.Color = b2d.hex(0xFFC060)
-const VELVET_7: b2d.Color = b2d.hex(0xA02840)
-/// Where the hall of the hotel starts, how long it is, and the slope of its floor.
-const HALL_7: f32 = 480.0
-const HALL_LONG_7: f32 = 42.0
-const HALL_DROP_7: f32 = 0.13
-
-/// The front of the houses looks up the slope, to the riders: their right side is -x.
-fn dark_window_7(mut s: b2d.Shape3, x: f32, y: f32, z: f32, w: f32, h: f32, dice: f32) {
-    // Dark glass holds a rest of the evening sky.
-    window_1(mut s, b2d.v3(x, y, z), b2d.v3(-1.0, 0.0, 0.0), w, h, GLASS_7.mix(b2d.hex(0xE07868), if dice > 0.7 { 0.55 } else { 0.25 * dice }))
-}
-
-/// A mast of the old lift. It stands beside the track, and its arm goes over it.
-fn mast_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    for (x, z) in [(0.55f32, 0.55f32), (0.55f32, -0.55f32), (-0.55f32, 0.55f32), (-0.55f32, -0.55f32)] { beam_1(mut s, b2d.v3(x * 1.7, -2.0, z * 1.7), b2d.v3(x * 0.7, 9.6, z * 0.7), 0.2, RUSTY_7) }
-    for i in 0..5u32 {
-        let (a, b) = (-0.4 + 2.0 * i.to_f32(), 1.6 + 2.0 * i.to_f32())
-        let q: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
-        for z in [0.62f32, -0.62] { beam_1(mut s, b2d.v3(-q * (0.88 - 0.045 * a), a, z * (1.4 - 0.06 * a)), b2d.v3(q * (0.88 - 0.045 * b), b, z * (1.4 - 0.06 * b)), 0.12, RUSTY_7.mix(b2d.hex(0xD88850), 0.3)) }
-    }
-    box_1(mut s, -5.2, 9.5, 0.0, 13.2, 0.4, 0.5, RUSTY_7)
-    beam_1(mut s, b2d.v3(-0.4, 7.2, 0.0), b2d.v3(-5.0, 9.4, 0.0), 0.22, RUSTY_7)
-    box_1(mut s, -5.2, 9.78, 0.0, 13.2, 0.16, 0.6, snow)
-    // The wheels that carried the cable.
-    for x in [-6.4f32, -11.4] { for z in [-0.7f32, 0.0, 0.7] { s.add(b2d.Shape3.cylinder(0.28, 0.28, 0.14, 8).painted(b2d.hex(0x3A3440)), b2d.Place3 { at: b2d.v3(x, 9.15, z), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), PI * 0.5) }) } }
-    box_1(mut s, 0.0, 3.4, -0.95, 0.9, 0.9, 0.06, b2d.hex(0xE8C040))
-    Model { near: s, end: 460.0, r: 0.8, high: 9.0, shade: 2.0, shade_long: 6.0 }
-}
-/// A chair of the lift. Its cable is at (0, 0, 0), and it hangs below.
-fn chair_7(broken: bool, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let red = b2d.hex(0xC8503C)
-    beam_1(mut s, b2d.v3(0.0, 0.1, 0.0), b2d.v3(0.0, -1.7, 0.0), 0.09, b2d.hex(0x4A3E48))
-    let seat = b2d.Shape3 {}
-    for q in [1.0f32, -1.0] { beam_1(mut seat, b2d.v3(0.0, -1.6, -0.1), b2d.v3(q * 0.85, -2.0, -0.1), 0.08, red); beam_1(mut seat, b2d.v3(q * 0.85, -2.0, -0.1), b2d.v3(q * 0.85, -3.1, -0.1), 0.08, red); beam_1(mut seat, b2d.v3(q * 0.85, -2.8, -0.1), b2d.v3(q * 0.85, -2.8, 0.6), 0.07, red) }
-    for i in 0..3u32 { box_1(mut seat, 0.0, -2.3 - 0.27 * i.to_f32(), -0.14, 1.7, 0.18, 0.06, b2d.hex(0xD89A58)); box_1(mut seat, 0.0, -3.1, 0.06 + 0.22 * i.to_f32(), 1.7, 0.06, 0.18, b2d.hex(0xD89A58)) }
-    box_1(mut seat, 0.0, -2.98, 0.26, 1.5, 0.2, 0.55, snow)
-    s.add(seat, b2d.Place3 { at: b2d.v3(if broken { 0.9 } else { 0.0 }, if broken { -0.5 } else { 0.0 }, 0.0), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), if broken { 0.75 } else { 0.0 }) })
-    Model { near: s, end: 260.0 }
-}
-fn wire_7() -> Model { let s = b2d.Shape3 {}; box_1(mut s, 0.0, 0.0, 0.5, 0.07, 0.07, 1.0, b2d.hex(0x2A2838)); Model { near: s, end: 300.0 } }
-/// The upper station of the lift: a hut with a large wheel under its roof.
-fn top_station_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let boards = b2d.hex(0x7A4A3C)
-    box_1(mut s, 0.0, 1.0, -7.0, 9.0, 8.0, 7.0, boards)
-    for i in 0..5u32 { box_1(mut s, -4.0 + 2.0 * i.to_f32(), 1.0, -3.45, 0.2, 8.0, 0.16, TRIM_7) }
-    roof_1(mut s, 4.8, 5.0, 2.6, -11.0, 5.0, TRIM_7, snow)
-    for q in [1.0f32, -1.0] { box_1(mut s, q * 4.4, 1.5, 4.0, 0.4, 7.0, 0.4, TRIM_7) }
-    s.add(b2d.Shape3.cylinder(2.5, 2.5, 0.3, 16).painted(RUSTY_7), b2d.Place3 { at: b2d.v3(0.0, 4.4, 0.6) })
-    s.add(b2d.Shape3.cylinder(0.4, 0.4, 1.4, 8).painted(b2d.hex(0x3A3440)), b2d.Place3 { at: b2d.v3(0.0, 4.9, 0.6) })
-    box_1(mut s, 2.0, 2.4, -3.4, 1.4, 1.3, 0.1, GLASS_7)
-    box_1(mut s, -1.6, 1.6, -3.4, 1.4, 2.6, 0.1, b2d.hex(0x3A2A34))
-    Model { near: s, end: 420.0, r: 4.6, high: 8.0 }
-}
-
-/// One letter of the sign, from lines in a field of 1 by 2.
-fn letter_7(mut s: b2d.Shape3, c: str, x: f32, y: f32, z: f32, size: f32, tilt: f32, tone: b2d.Color) {
-    let lines: Vec<(f32, f32, f32, f32)> = match c {
-        "L" => [(0.0, 2.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0)]
-        "A" => [(0.0, 0.0, 0.0, 1.4), (0.0, 1.4, 0.5, 2.0), (0.5, 2.0, 1.0, 1.4), (1.0, 1.4, 1.0, 0.0), (0.0, 0.9, 1.0, 0.9)]
-        "S" => [(1.0, 2.0, 0.0, 2.0), (0.0, 2.0, 0.0, 1.0), (0.0, 1.0, 1.0, 1.0), (1.0, 1.0, 1.0, 0.0), (1.0, 0.0, 0.0, 0.0)]
-        "T" => [(0.0, 2.0, 1.0, 2.0), (0.5, 2.0, 0.5, 0.0)]
-        "R" => [(0.0, 0.0, 0.0, 2.0), (0.0, 2.0, 1.0, 2.0), (1.0, 2.0, 1.0, 1.0), (1.0, 1.0, 0.0, 1.0), (0.4, 1.0, 1.0, 0.0)]
-        "E" => [(1.0, 2.0, 0.0, 2.0), (0.0, 2.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.0, 1.0, 0.8, 1.0)]
-        "O" => [(0.0, 0.0, 0.0, 2.0), (0.0, 2.0, 1.0, 2.0), (1.0, 2.0, 1.0, 0.0), (1.0, 0.0, 0.0, 0.0)]
-        _ => []
-    }
-    let one = b2d.Shape3 {}
-    for l in lines { beam_1(mut one, b2d.v3((0.5 - l.0) * size, l.1 * size, 0.0), b2d.v3((0.5 - l.2) * size, l.3 * size, 0.0), size * 0.24, tone) }
-    s.add(one, b2d.Place3 { at: b2d.v3(x, y, z), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), tilt) })
-}
-
-/// The grand hotel. The way goes through its hall. `lit` gives the windows and the sign.
-fn hotel_7(lit: bool, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let dice = b2d.Random.new(9)
-    let long = HALL_LONG_7
-    if lit {
-        for j in 0..3u32 { for i in 0..13u32 {
-            let x = -21.0 + 3.5 * i.to_f32()
-            let y = 15.6 + 3.4 * j.to_f32()
-            // One light is on. Nobody knows why.
-            if i == 3 && j == 1 { window_1(mut s, b2d.v3(x, y, -0.02), b2d.v3(-1.0, 0.0, 0.0), 1.5, 2.1, GLIM_7); box_1(mut s, x + 0.35, y - 0.4, -0.12, 0.42, 1.0, 0.04, b2d.hex(0x5A3420)); box_1(mut s, x + 0.35, y + 0.25, -0.12, 0.3, 0.34, 0.04, b2d.hex(0x5A3420)); continue }
-            dark_window_7(mut s, x, y, -0.02, 1.5, 2.1, dice.range(0.0, 1.0))
-        } }
-        for q in [1.0f32, -1.0] {
-            for y in [2.4f32, 6.4] { for x in [14.5f32, 18.5] { dark_window_7(mut s, q * x, y, -0.02, 1.6, 2.4, dice.range(0.0, 1.0)) } }
-            for i in 0..8u32 { for j in 0..3u32 { dark_window_7(mut s, q * (35.0 + 3.6 * i.to_f32()), 3.6 + 3.6 * j.to_f32(), 3.98, 1.5, 2.1, dice.range(0.0, 1.0)) } }
-            for y in [6.0f32, 11.0, 16.0, 21.0] { dark_window_7(mut s, q * 27.5, y, -4.75, 1.3, 2.4, dice.range(0.0, 1.0)) }
-        }
-        let word = ["L", "A", "S", "T", "", "R", "E", "S", "O", "R", "T"]
-        for i in 0..11u32 {
-            let dead = i == 2 || i == 8
-            letter_7(mut s, word[i.to_u64()], 12.0 - 2.4 * i.to_f32(), if i == 6 { 9.9 } else { 10.2 }, -5.1, 1.6, if i == 6 { -0.4 } else { 0.0 }, if dead { b2d.hex(0x4C4664) } else { b2d.hex(0xFF9A54) })
-        }
-        return Model { near: s, end: 900.0, glow: 1.0, lamp: b2d.hex(0xD87038), lamp_high: 10.0, lamp_reach: 30.0 }
-    }
-    // The block over the hall, and the two sides of the hall. The floor of the hall goes down, so the walls go deep.
-    box_1(mut s, 0.0, 19.0, long * 0.5, 46.0, 12.8, long, PLASTER_7)
-    for q in [1.0f32, -1.0] {
-        box_1(mut s, q * 17.9, 2.0, long * 0.5, 10.6, 22.0, long, PLASTER_7)
-        box_1(mut s, q * 12.1, 4.0, -0.5, 1.6, 17.0, 1.4, TRIM_7.mix(PLASTER_7, 0.4))
-        // A tower at each corner.
-        s.add(b2d.Shape3.cylinder(5.0, 5.0, 40.0, 8).painted(PLASTER_7.mix(b2d.hex(0xE0B0A0), 0.2)), b2d.Place3 { at: b2d.v3(q * 27.5, 6.0, 0.0), turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), PI / 8.0) })
-        for y in [13.4f32, 25.6] { s.add(b2d.Shape3.cylinder(5.5, 5.5, 0.7, 8).painted(TRIM_7), b2d.Place3 { at: b2d.v3(q * 27.5, y, 0.0), turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), PI / 8.0) }) }
-        s.add(b2d.Shape3.cylinder(6.0, 0.0, 12.0, 8).painted(COPPER_7), b2d.Place3 { at: b2d.v3(q * 27.5, 32.0, 0.0), turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), PI / 8.0) })
-        s.add(b2d.Shape3.cylinder(6.2, 4.2, 4.0, 8).painted(snow), b2d.Place3 { at: b2d.v3(q * 27.5, 28.2, 0.0), turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), PI / 8.0) })
-        beam_1(mut s, b2d.v3(q * 27.5, 37.6, 0.0), b2d.v3(q * 27.5, 41.5, 0.0), 0.2, TRIM_7)
-        // The long wings.
-        box_1(mut s, q * 47.5, 1.0, 11.0, 33.0, 26.0, 14.0, PLASTER_7.mix(GLASS_7, 0.12))
-        let cap = b2d.Shape3 {}
-        roof_1(mut cap, 7.4, 13.8, 5.4, 31.0, 65.0, COPPER_7, snow)
-        s.add(cap, b2d.Place3 { at: b2d.v3(0.0, 0.0, 11.0), turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), q * PI * 0.5) })
-    }
-    for y in [14.0f32, 25.2] { box_1(mut s, 0.0, y, long * 0.5, 47.0, 0.7, long + 1.4, TRIM_7) }
-    // The roof with snow, and windows in it.
-    pull_1(mut s, [(-23.4, 25.5), (23.4, 25.5), (18.0, 32.0), (-18.0, 32.0)], -0.6, long + 0.6, COPPER_7, COPPER_7)
-    pull_1(mut s, [(-23.8, 25.6), (-18.0, 32.4), (-18.0, 33.0), (-24.2, 26.3)], -0.9, long + 0.9, snow, snow)
-    pull_1(mut s, [(18.0, 32.4), (23.8, 25.6), (24.2, 26.3), (18.0, 33.0)], -0.9, long + 0.9, snow, snow)
-    box_1(mut s, 0.0, 32.6, long * 0.5, 36.6, 0.9, long + 1.6, snow)
-    for i in 0..5u32 {
-        let x = -14.0 + 7.0 * i.to_f32()
-        pull_1(mut s, [(x - 1.7, 25.6), (x + 1.7, 25.6), (x + 1.7, 28.6), (x, 30.4), (x - 1.7, 28.6)], -1.5, 1.0, PLASTER_7, PLASTER_7)
-        box_1(mut s, x, 27.4, -1.55, 1.5, 1.9, 0.1, GLASS_7)
-    }
-    // The porch over the way in, with a balcony on it.
-    box_1(mut s, 0.0, 9.3, -2.4, 27.0, 0.8, 6.0, TRIM_7)
-    box_1(mut s, 0.0, 9.85, -2.4, 27.2, 0.35, 6.2, snow)
-    for q in [1.0f32, -1.0] { for z in [-4.8f32, -1.2] { s.add(b2d.Shape3.cylinder(0.6, 0.5, 14.0, 8).painted(PLASTER_7.mix(PAPER, 0.25)), b2d.Place3 { at: b2d.v3(q * 12.2, 2.2, z) }) } }
-    for i in 0..5u32 { box_1(mut s, -17.0 + 8.5 * i.to_f32(), 34.0, 9.0 + 5.0 * (i % 2).to_f32(), 1.6, 4.0, 1.6, TRIM_7) }
-    Model { near: s, end: 1000.0 }
-}
-/// The hall inside. It follows the floor.
-fn hall_7(lit: bool, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let long = HALL_LONG_7
-    let wall = b2d.hex(0x7C4450)
-    let gold = b2d.hex(0xD8A24C)
-    if lit {
-        // Tall windows with the evening behind them, and two lamps on the desk.
-        for i in 0..6u32 { for q in [1.0f32, -1.0] {
-            let z = 5.0 + 6.4 * i.to_f32()
-            window_1(mut s, b2d.v3(q * 12.42, 5.0, z), b2d.v3(0.0, 0.0, q), 2.4, 4.6, b2d.hex(0xF08870).mix(b2d.hex(0x5A6CC0), 0.15 + 0.12 * i.to_f32()))
-        } }
-        for z in [16.2f32, 20.8] { s.add(b2d.Shape3.cylinder(0.42, 0.2, 0.4, 8).painted(b2d.hex(0x60D8A0)), b2d.Place3 { at: b2d.v3(-10.6, 2.35, z) }) }
-        slope_1(mut s, HALL_DROP_7)
-        return Model { near: s, end: 200.0, glow: 1.0 }
-    }
-    for q in [1.0f32, -1.0] {
-        // The wall, its wood, and a ledge under the roof. Only the inner side shows.
-        let x = q * 12.55
-        let (a, b) = if q > 0.0 { (long, 0.0f32) } else { (0.0f32, long) }
-        s.quad(b2d.v3(x, -2.0, b), b2d.v3(x, -2.0, a), b2d.v3(x, 9.4, a), b2d.v3(x, 9.4, b), wall.bits())
-        box_1(mut s, q * 12.45, 0.8, long * 0.5, 0.2, 2.8, long, b2d.hex(0x54303A))
-        box_1(mut s, q * 12.3, 2.25, long * 0.5, 0.4, 0.16, long, gold)
-        box_1(mut s, q * 12.0, 8.7, long * 0.5, 1.2, 0.5, long, PLASTER_7.mix(PAPER, 0.2))
-        for i in 0..6u32 {
-            let z = 1.8 + 6.4 * i.to_f32()
-            // Columns, and torn curtains between them.
-            s.add(b2d.Shape3.cylinder(0.5, 0.42, 9.4, 10).painted(b2d.hex(0xD8C4B8)), b2d.Place3 { at: b2d.v3(q * 10.1, 4.2, z) })
-            for (y, r) in [(0.3f32, 0.75f32), (8.4f32, 0.72f32)] { s.add(b2d.Shape3.cylinder(r, r, 0.6, 10).painted(gold), b2d.Place3 { at: b2d.v3(q * 10.1, y, z) }) }
-            for e in [1.75f32, 4.65] { box_1(mut s, q * 12.2, 5.4 - 0.5 * (i % 2).to_f32(), z + e, 0.3, 5.4 + (i % 2).to_f32(), 0.7, VELVET_7) }
-        }
-    }
-    // The roof, seen from below, with beams and fields.
-    s.quad(b2d.v3(-13.0, 9.3, 0.0), b2d.v3(13.0, 9.3, 0.0), b2d.v3(13.0, 9.3, long), b2d.v3(-13.0, 9.3, long), b2d.hex(0x9C7C80).bits())
-    for i in 0..7u32 { box_1(mut s, 0.0, 9.0, 0.8 + 6.7 * i.to_f32(), 25.0, 0.6, 0.6, b2d.hex(0x54303A)) }
-    for x in [-5.0f32, 0.0, 5.0] { box_1(mut s, x, 9.05, long * 0.5, 0.4, 0.4, long, b2d.hex(0x54303A)) }
-    // The desk, with a wall of keys behind it.
-    box_1(mut s, -10.9, 1.0, 18.5, 1.4, 2.2, 7.0, b2d.hex(0x8A5038))
-    box_1(mut s, -10.9, 2.15, 18.5, 1.8, 0.16, 7.4, gold)
-    box_1(mut s, -12.2, 4.6, 18.5, 0.3, 3.2, 5.4, b2d.hex(0x3E242C))
-    for j in 0..4u32 { for i in 0..6u32 { if (i * 7 + j * 3) % 5 != 0 { box_1(mut s, -12.0, 3.5 + 0.7 * j.to_f32(), 16.4 + 0.84 * i.to_f32(), 0.1, 0.34, 0.16, gold) } } }
-    // Chairs and a piano under the snow.
-    for (x, z) in [(10.9f32, 8.6f32), (10.9f32, 27.6f32), (-10.9f32, 33.8f32)] {
-        box_1(mut s, x, 0.5, z, 1.3, 0.9, 2.6, VELVET_7)
-        box_1(mut s, x + 0.5 * (if x > 0.0 { 1.0 } else { -1.0 }), 1.2, z, 0.35, 1.3, 2.6, VELVET_7)
-        box_1(mut s, x, 1.05, z, 0.9, 0.22, 2.0, snow)
-    }
-    box_1(mut s, 10.9, 1.3, 14.9, 1.6, 0.8, 2.6, b2d.hex(0x241C2C))
-    beam_1(mut s, b2d.v3(10.4, 1.7, 14.0), b2d.v3(10.4, 3.3, 15.4), 0.12, b2d.hex(0x241C2C))
-    box_1(mut s, 9.9, 1.2, 14.9, 0.4, 0.14, 2.2, PAPER)
-    // A beam that fell from the roof, high enough to ride under it.
-    beam_1(mut s, b2d.v3(9.6, 0.4, 36.0), b2d.v3(-3.0, 9.0, 34.5), 0.5, b2d.hex(0x54303A))
-    slope_1(mut s, HALL_DROP_7)
-    Model { near: s, end: 330.0 }
-}
-/// A chandelier. Three of its lights still burn.
-fn chandelier_7() -> Model {
-    let s = b2d.Shape3 {}
-    let gold = b2d.hex(0xC88C3C)
-    box_1(mut s, 0.0, 1.6, 0.0, 0.08, 2.6, 0.08, b2d.hex(0x54303A))
-    for (r, y, n) in [(1.7f32, 0.0f32, 10u32), (0.95f32, 0.75f32, 6u32)] { for i in 0..n {
-        let (a, b) = (i.to_f32() / n.to_f32() * 2.0 * PI, (i + 1).to_f32() / n.to_f32() * 2.0 * PI)
-        let up = b2d.v3(0.0, y, 0.0)
-        beam_1(mut s, way(a).mul(r).add(up), way(b).mul(r).add(up), 0.12, gold)
-        if i % 2 == 0 { beam_1(mut s, up, way(a).mul(r).add(up), 0.07, gold) }
-        let at = way(a).mul(r).add(up)
-        box_1(mut s, at.x, at.y + 0.2, at.z, 0.1, 0.3, 0.1, PAPER)
-        s.add(b2d.Shape3.cylinder(0.12, 0.0, 0.36, 5).painted(if i % 3 == 0 { b2d.hex(0x6C6078) } else { b2d.hex(0xFFE090) }), b2d.Place3 { at: b2d.v3(at.x, at.y + 0.5, at.z) })
-        s.add(b2d.Shape3.cylinder(0.0, 0.11, 0.4, 4).painted(b2d.hex(0xA8D8F8)), b2d.Place3 { at: b2d.v3(at.x, at.y - 0.3, at.z) })
-    } }
-    Model { near: s, end: 260.0, glow: 0.85, lamp: b2d.hex(0x845010), lamp_high: -0.5, lamp_reach: 17.0 }
-}
-/// The empty pool behind the hotel. The jump goes over it. Its rim is at the height of the snow.
-fn pool_7(lit: bool, half: f32, long: f32, drop: f32, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let tile = b2d.hex(0x58C0D0)
-    let (z, deep): (f32, f32) = (long * 0.5, 4.6)
-    if lit { for i in 0..5u32 { for q in [1.0f32, -1.0] { s.add(b2d.Shape3.ball(0.3, 6).painted(b2d.hex(0x9CFFF0)), b2d.Place3 { at: b2d.v3(-half + half * 0.5 * i.to_f32(), -1.4, q * (z - 0.1)) }) } }
-        return Model { near: s, end: 260.0, glow: 1.0, lamp: b2d.hex(0x2CA8B0), lamp_high: -1.0, lamp_reach: 24.0 } }
-    // The floor with dark lines, and the four sides.
-    let (n, m): (u32, u32) = (14, 7)
-    for i in 0..n { for j in 0..m {
-        let (x0, x1) = (-half + 2.0 * half * i.to_f32() / n.to_f32(), -half + 2.0 * half * (i + 1).to_f32() / n.to_f32())
-        let (z0, z1) = (-z + long * j.to_f32() / m.to_f32(), -z + long * (j + 1).to_f32() / m.to_f32())
-        let tone = if i % 4 == 2 { b2d.hex(0x2C6C94) } else if (i + j) % 2 == 0 { tile } else { tile.mix(PAPER, 0.18) }
-        s.quad(b2d.v3(x0, -deep, z1), b2d.v3(x1, -deep, z1), b2d.v3(x1, -deep, z0), b2d.v3(x0, -deep, z0), tone.bits())
-    } }
-    s.quad(b2d.v3(half, -deep, z), b2d.v3(-half, -deep, z), b2d.v3(-half, 0.3, z), b2d.v3(half, 0.3, z), tile.mix(PAPER, 0.3).bits())
-    s.quad(b2d.v3(-half, -deep, -z), b2d.v3(half, -deep, -z), b2d.v3(half, 0.3, -z), b2d.v3(-half, 0.3, -z), tile.mix(PAPER, 0.3).bits())
-    s.quad(b2d.v3(half, -deep, -z), b2d.v3(half, -deep, z), b2d.v3(half, 0.3, z), b2d.v3(half, 0.3, -z), tile.mix(PAPER, 0.1).bits())
-    s.quad(b2d.v3(-half, -deep, z), b2d.v3(-half, -deep, -z), b2d.v3(-half, 0.3, -z), b2d.v3(-half, 0.3, z), tile.mix(PAPER, 0.1).bits())
-    // The rim, and the ground beside it, where the hole of the way is.
-    for q in [1.0f32, -1.0] {
-        box_1(mut s, 0.0, 0.0, q * (z + 1.7), half * 2.0 + 2.0, 0.5, 3.8, PLASTER_7.mix(PAPER, 0.3))
-        box_1(mut s, q * (half + 0.4), 0.05, 0.0, 1.0, 0.6, long + 7.0, PLASTER_7.mix(PAPER, 0.3))
-        box_1(mut s, q * (half + 9.0), 0.0, 0.0, 17.0, 0.7, long + 8.0, snow)
-        // Ladders.
-        for e in [0.0f32, 0.7] { box_1(mut s, q * half * 0.6 + e, -0.6, z - 0.25, 0.08, 3.4, 0.08, b2d.hex(0xD8E0F0)) }
-        for i in 0..4u32 { box_1(mut s, q * half * 0.6 + 0.35, -1.8 + 0.6 * i.to_f32(), z - 0.25, 0.7, 0.07, 0.07, b2d.hex(0xD8E0F0)) }
-    }
-    // The tower to jump from, in two floors.
-    for (y, out) in [(4.2f32, 3.4f32), (7.6f32, 2.4f32)] { box_1(mut s, half + 3.0 - out * 0.7, y, 0.0, 4.0 + out, 0.3, 1.8, b2d.hex(0xE0D4D0)); box_1(mut s, half + 3.4, y + 1.0, 0.95, 3.4, 0.08, 0.08, RUSTY_7); box_1(mut s, half + 3.4, y + 1.0, -0.95, 3.4, 0.08, 0.08, RUSTY_7); box_1(mut s, half + 2.6, y + 0.22, 0.0, 4.6, 0.16, 1.6, snow) }
-    for q in [1.0f32, -1.0] { box_1(mut s, half + 4.8, 3.4, q * 0.8, 0.4, 9.0, 0.4, b2d.hex(0xE0D4D0)); box_1(mut s, half + 2.4, 3.4, q * 0.8, 0.4, 8.4, 0.4, b2d.hex(0xE0D4D0)) }
-    slope_1(mut s, drop)
-    Model { near: s, end: 460.0 }
-}
-/// A house of the hotel with four floors beside the way, 30 metres long.
-fn annex_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    box_1(mut s, 0.0, 4.0, 0.0, 30.0, 20.0, 10.0, PLASTER_7.mix(b2d.hex(0x7C88B8), 0.25))
-    for y in [3.9f32, 7.3, 10.7] { box_1(mut s, 0.0, y, 5.3, 29.0, 0.22, 1.2, TRIM_7); box_1(mut s, 0.0, y + 0.95, 5.85, 29.0, 0.1, 0.1, RUSTY_7); box_1(mut s, 0.0, y + 0.18, 5.3, 28.6, 0.14, 1.0, snow) }
-    for q in [1.0f32, -1.0] { box_1(mut s, q * 15.05, 0.0, 0.0, 0.4, 3.0, 10.4, TRIM_7); box_1(mut s, q * 15.05, 12.6, 0.0, 0.4, 0.4, 10.4, TRIM_7) }
-    for i in 0..7u32 { box_1(mut s, -14.5 + 4.83 * i.to_f32(), 6.0, 5.8, 0.2, 12.0, 0.2, TRIM_7) }
-    let cap = b2d.Shape3 {}
-    roof_1(mut cap, 5.2, 14.0, 3.6, -15.8, 15.8, COPPER_7, snow)
-    pull_1(mut cap, [(-5.0, 14.0), (5.0, 14.0), (0.0, 17.5)], -15.0, 15.0, PLASTER_7, PLASTER_7)
-    s.add(cap, b2d.Place3 { turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), PI * 0.5) })
-    let far = b2d.Shape3 {}
-    box_1(mut far, 0.0, 4.0, 0.0, 30.0, 20.0, 10.0, PLASTER_7.mix(b2d.hex(0x7C88B8), 0.25))
-    let low = b2d.Shape3 {}
-    pull_1(mut low, [(-6.0, 13.8), (6.0, 13.8), (0.0, 18.2)], -15.8, 15.8, snow, PLASTER_7)
-    far.add(low, b2d.Place3 { turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), PI * 0.5) })
-    Model { near: s, far: .Some(far), from: 130.0, end: 600.0, r: 5.6, high: 12.0 }
-}
-fn annex_panes_7(seed: u64, light: bool) -> Model {
-    let s = b2d.Shape3 {}
-    let dice = b2d.Random.new(seed)
-    for j in 0..4u32 { for i in 0..12u32 {
-        let (x, y) = (-13.2 + 2.4 * i.to_f32(), 2.2 + 3.4 * j.to_f32())
-        let on = light && i == 7 && j == 2
-        let d = dice.range(0.0, 1.0)
-        window_1(mut s, b2d.v3(x, y, 5.0), b2d.v3(1.0, 0.0, 0.0), 1.3, 2.0, if on { GLIM_7 } else { GLASS_7.mix(b2d.hex(0xE07868), if d > 0.75 { 0.5 } else { 0.2 * d }) })
-        if i < 3 { for q in [1.0f32, -1.0] { window_1(mut s, b2d.v3(q * 15.0, y, -2.8 + 2.8 * i.to_f32()), b2d.v3(0.0, 0.0, -q), 1.3, 2.0, GLASS_7.mix(b2d.hex(0xF09060), 0.5 * dice.range(0.0, 1.0))) } }
-        if on { box_1(mut s, x + 0.3, y - 0.35, 5.12, 0.4, 0.95, 0.04, b2d.hex(0x5A3420)); box_1(mut s, x + 0.3, y + 0.28, 5.12, 0.28, 0.32, 0.04, b2d.hex(0x5A3420)) }
-    } }
-    Model { near: s, end: 420.0, glow: 1.0, lamp: b2d.hex(0xD88C30), lamp_high: 7.0, lamp_reach: if light { 20.0 } else { 0.0 } }
-}
-
-// The garden.
-
-fn hedge_7(long: f32, drop: f32, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let green = b2d.hex(0x285448)
-    box_1(mut s, 0.0, 0.4, 0.0, 1.5, 3.0, long, green)
-    box_1(mut s, 0.0, 2.0, 0.0, 1.7, 0.4, long + 0.2, snow)
-    for q in [1.0f32, -1.0] { box_1(mut s, 0.0, 0.7, q * long * 0.5, 1.9, 3.8, 1.9, green.mix(GLASS_7, 0.2)); s.add(b2d.Shape3.ball(1.0, 8).painted(green), b2d.Place3 { at: b2d.v3(0.0, 3.3, q * long * 0.5) }); s.add(b2d.Shape3.ball(0.85, 8).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 3.7, q * long * 0.5), stretch: b2d.v3(1.0, 0.8, 1.0) }) }
-    slope_1(mut s, drop)
-    Model { near: s, end: 300.0, r: 1.0, high: 2.0 }
-}
-/// A tree cut in the form of a spiral, a cone with rings.
-fn cone_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let green = b2d.hex(0x285448)
-    for i in 0..5u32 {
-        let k = i.to_f32()
-        s.add(b2d.Shape3.cylinder(1.25 - 0.21 * k, 1.05 - 0.2 * k, 0.85, 9).painted(if i % 2 == 0 { green } else { green.mix(GLASS_7, 0.3) }), b2d.Place3 { at: b2d.v3(0.0, 0.7 + 1.05 * k, 0.0) })
-        s.add(b2d.Shape3.cylinder(1.12 - 0.21 * k, 0.8 - 0.18 * k, 0.24, 9).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 1.22 + 1.05 * k, 0.0) })
-    }
-    s.add(b2d.Shape3.ball(0.34, 6).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 5.7, 0.0) })
-    Model { near: s, end: 320.0, r: 0.9, high: 5.0, shade: 2.4, shade_long: 3.0 }
-}
-/// A fountain where the water stands still as ice.
-fn fountain_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let ice = b2d.hex(0x8CD8F8)
-    s.add(b2d.Shape3.cylinder(4.4, 4.2, 2.4, 14).painted(PLASTER_7), b2d.Place3 { at: b2d.v3(0.0, 0.0, 0.0) })
-    s.add(b2d.Shape3.cylinder(3.9, 3.8, 0.2, 14).painted(ice), b2d.Place3 { at: b2d.v3(0.0, 1.25, 0.0) })
-    s.add(b2d.Shape3.cylinder(0.7, 0.45, 3.4, 8).painted(PLASTER_7), b2d.Place3 { at: b2d.v3(0.0, 2.6, 0.0) })
-    s.add(b2d.Shape3.cylinder(0.6, 2.2, 0.8, 12).painted(PLASTER_7), b2d.Place3 { at: b2d.v3(0.0, 4.4, 0.0) })
-    s.add(b2d.Shape3.cylinder(2.1, 1.9, 0.3, 12).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 4.9, 0.0) })
-    for i in 0..10u32 { let a = i.to_f32() * PI / 5.0; let long = 2.0 + 0.9 * std.f32.sin(i.to_f32() * 2.7); s.add(b2d.Shape3.cylinder(0.0, 0.26, long, 5).painted(ice), b2d.Place3 { at: way(a).mul(2.05).add(b2d.v3(0.0, 4.6 - long * 0.5, 0.0)) }) }
-    // A dancer of stone on its top.
-    s.add(b2d.Shape3.cylinder(0.75, 0.2, 1.5, 8).painted(PLASTER_7.mix(PAPER, 0.4)), b2d.Place3 { at: b2d.v3(0.0, 5.8, 0.0) })
-    s.add(b2d.Shape3.cylinder(0.24, 0.32, 0.9, 7).painted(PLASTER_7.mix(PAPER, 0.4)), b2d.Place3 { at: b2d.v3(0.0, 6.9, 0.0) })
-    s.add(b2d.Shape3.ball(0.27, 8).painted(PLASTER_7.mix(PAPER, 0.4)), b2d.Place3 { at: b2d.v3(0.0, 7.6, 0.0) })
-    beam_1(mut s, b2d.v3(0.2, 7.2, 0.0), b2d.v3(0.9, 8.3, 0.1), 0.15, PLASTER_7.mix(PAPER, 0.4))
-    beam_1(mut s, b2d.v3(-0.2, 7.2, 0.0), b2d.v3(-1.2, 7.0, 0.3), 0.15, PLASTER_7.mix(PAPER, 0.4))
-    Model { near: flat(s), end: 420.0, r: 4.2, high: 3.0, glow: 0.12, shade: 9.0, shade_long: 6.0 }
-}
-/// A small round house of the garden, where the music played.
-fn pavilion_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    s.add(b2d.Shape3.cylinder(4.6, 4.4, 3.0, 8).painted(TRIM_7), b2d.Place3 { at: b2d.v3(0.0, -0.4, 0.0) })
-    for i in 0..8u32 { let at = way(i.to_f32() * PI / 4.0).mul(3.9); s.add(b2d.Shape3.cylinder(0.2, 0.17, 4.4, 6).painted(PAPER.mix(PLASTER_7, 0.4)), b2d.Place3 { at: at.add(b2d.v3(0.0, 3.2, 0.0)) }); if i != 4 { let b = way((i + 1).to_f32() * PI / 4.0).mul(3.9); if i != 3 { beam_1(mut s, at.add(b2d.v3(0.0, 2.1, 0.0)), b.add(b2d.v3(0.0, 2.1, 0.0)), 0.14, PAPER.mix(PLASTER_7, 0.4)) } } }
-    s.add(b2d.Shape3.cylinder(4.7, 4.7, 0.4, 8).painted(COPPER_7), b2d.Place3 { at: b2d.v3(0.0, 5.5, 0.0) })
-    s.add(b2d.Shape3.cylinder(4.8, 1.0, 2.0, 8).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 6.6, 0.0) })
-    s.add(b2d.Shape3.cylinder(1.0, 0.0, 1.8, 8).painted(COPPER_7), b2d.Place3 { at: b2d.v3(0.0, 8.4, 0.0) })
-    Model { near: s, end: 420.0, r: 4.2, high: 5.0, shade: 9.0, shade_long: 6.0 }
-}
-/// A lamp of the garden with two arms. Most of them are dark.
-fn old_lamp_7(on: bool) -> Model {
-    let s = b2d.Shape3 {}
-    let iron = b2d.hex(0x2C3048)
-    box_1(mut s, 0.0, 1.6, 0.0, 0.18, 6.4, 0.18, iron)
-    box_1(mut s, 0.0, 4.6, 0.0, 2.2, 0.12, 0.12, iron)
-    for q in [1.0f32, -1.0] {
-        s.add(b2d.Shape3.ball(0.36, 7).painted(if on { b2d.hex(0xFFE0A0) } else { b2d.hex(0x5C6890) }), b2d.Place3 { at: b2d.v3(q * 1.05, 5.0, 0.0) })
-        box_1(mut s, q * 1.05, 5.4, 0.0, 0.5, 0.14, 0.5, if on { iron } else { b2d.hex(0xC8D8FF) })
-    }
-    Model { near: s, end: 360.0, r: 0.2, high: 5.0, glow: if on { 0.95 } else { 0.1 }, lamp: b2d.hex(0xC47A20), lamp_high: 4.6, lamp_reach: if on { 20.0 } else { 0.0 } }
-}
-/// The iron gate of the garden between two posts of stone. One wing hangs open.
-fn park_gate_7(half: f32, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let iron = b2d.hex(0x2C3048)
-    for q in [1.0f32, -1.0] {
-        box_1(mut s, q * (half + 1.6), 2.6, 0.0, 2.6, 11.0, 2.6, PLASTER_7)
-        box_1(mut s, q * (half + 1.6), 8.3, 0.0, 3.2, 0.5, 3.2, TRIM_7)
-        box_1(mut s, q * (half + 1.6), 8.7, 0.0, 2.8, 0.4, 2.8, snow)
-        s.add(b2d.Shape3.ball(1.0, 8).painted(PLASTER_7.mix(PAPER, 0.2)), b2d.Place3 { at: b2d.v3(q * (half + 1.6), 9.7, 0.0) })
-        // A wing of the gate: it is open, along the way.
-        let wing = b2d.Shape3 {}
-        for i in 0..9u32 { let k = i.to_f32() / 8.0; box_1(mut wing, 0.0, 2.1 + 0.7 * k * (2.0 - k), 0.4 + 6.4 * (1.0 - k), 0.12, 4.4 + 1.4 * k * (2.0 - k), 0.12, iron) }
-        for y in [0.5f32, 2.4, 4.0] { box_1(mut wing, 0.0, y, 3.6, 0.14, 0.14, 6.6, iron) }
-        s.add(wing, b2d.Place3 { at: b2d.v3(q * (half + 0.2), 0.0, 0.8), turn: b2d.Turn.angles(q * 0.12, 0.0, if q > 0.0 { 0.1 } else { 0.0 }) })
-        // The wall of the park.
-        box_1(mut s, q * (half + 23.0), 1.0, 0.0, 40.0, 7.0, 1.2, PLASTER_7.mix(GLASS_7, 0.2))
-        box_1(mut s, q * (half + 23.0), 4.7, 0.0, 40.0, 0.5, 1.7, snow)
-    }
-    // The iron bow over the way.
-    for i in 0..12u32 {
-        let (a, b) = (i.to_f32() / 12.0 * PI, (i + 1).to_f32() / 12.0 * PI)
-        for r in [0.0f32, 1.5] { beam_1(mut s, b2d.v3(std.f32.cos(a) * (half + 0.4), 7.4 + r + std.f32.sin(a) * 2.6, 0.0), b2d.v3(std.f32.cos(b) * (half + 0.4), 7.4 + r + std.f32.sin(b) * 2.6, 0.0), 0.2, iron) }
-        beam_1(mut s, b2d.v3(std.f32.cos(a) * (half + 0.4), 7.4 + std.f32.sin(a) * 2.6, 0.0), b2d.v3(std.f32.cos(b) * (half + 0.4), 8.9 + std.f32.sin(b) * 2.6, 0.0), 0.12, iron)
-    }
-    Model { near: s, end: 560.0 }
-}
-/// The last bus. It waits since many years.
-fn bus_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let (red, cream) = (b2d.hex(0xC04838), b2d.hex(0xE8D8B8))
-    box_1(mut s, 0.0, 1.1, 0.0, 2.7, 1.5, 9.0, red)
-    box_1(mut s, 0.0, 2.6, -0.2, 2.6, 1.5, 8.4, cream)
-    box_1(mut s, 0.0, 3.6, -0.2, 2.8, 0.6, 8.8, snow)
-    for q in [1.0f32, -1.0] { for i in 0..5u32 { box_1(mut s, q * 1.31, 2.6, -3.4 + 1.6 * i.to_f32(), 0.08, 1.0, 1.2, GLASS_7.mix(b2d.hex(0xE07868), 0.2 * (i % 3).to_f32())) } }
-    for q in [1.0f32, -1.0] { box_1(mut s, 0.0, 2.6, q * 4.15 - 0.1, 2.2, 1.0, 0.3, GLASS_7) }
-    for z in [-2.9f32, 2.9] { wheels_6(mut s, z, 0.55, b2d.hex(0x24222C)) }
-    s.add(rock(snow, snow), b2d.Place3 { at: b2d.v3(1.4, 0.1, 1.0), stretch: b2d.v3(1.5, 0.9, 3.6) })
-    Model { near: s, end: 320.0, r: 2.2, high: 3.6, shade: 4.2, shade_long: 5.0 }
-}
-/// The banner of the last ski race, for the start and the finish. A corner of it hangs down.
-fn banner_7(half: f32, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    for q in [1.0f32, -1.0] { box_1(mut s, q * half, 3.4, 0.0, 0.6, 11.0, 0.6, b2d.hex(0x5C3A3C)); box_1(mut s, q * half, 9.0, 0.0, 0.9, 0.3, 0.9, snow); beam_1(mut s, b2d.v3(q * half, 6.0, 0.0), b2d.v3(q * (half + 2.6), -1.0, 0.0), 0.2, b2d.hex(0x5C3A3C)) }
-    let n = half.to_u32() * 2
-    for i in 0..n {
-        let (a, b) = (-half + 0.3 + (half * 2.0 - 0.6) * i.to_f32() / n.to_f32(), -half + 0.3 + (half * 2.0 - 0.6) * (i + 1).to_f32() / n.to_f32())
-        let (ya, yb) = (8.4 - 0.9 * (1.0 - a * a / half / half), 8.4 - 0.9 * (1.0 - b * b / half / half))
-        for j in 0..3u32 {
-            let (u, v) = (0.75 * j.to_f32(), 0.75 * (j + 1).to_f32())
-            let tone = if j == 1 { if i % 2 == 0 { INKY } else { PAPER } } else { b2d.hex(0xE8743C) }
-            for back in [false, true] { let (p, q) = if back { (b, a) } else { (a, b) }; let (yp, yq) = if back { (yb, ya) } else { (ya, yb) }; s.quad(b2d.v3(p, yp - v, 0.0), b2d.v3(q, yq - v, 0.0), b2d.v3(q, yq - u, 0.0), b2d.v3(p, yp - u, 0.0), tone.bits()) }
-        }
-    }
-    Model { near: s, end: 460.0, glow: 0.45, lamp: b2d.hex(0xB06C28), lamp_high: 6.0, lamp_reach: 20.0 }
-}
-/// A chair and a closed parasol beside the pool.
-fn sun_chair_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let wood = b2d.hex(0xA87850)
-    box_1(mut s, 0.0, 0.5, 0.3, 0.8, 0.12, 1.5, wood)
-    beam_1(mut s, b2d.v3(0.0, 0.5, -0.4), b2d.v3(0.0, 1.3, -1.1), 0.5, b2d.hex(0xE0A8A0))
-    box_1(mut s, 0.0, 0.66, 0.3, 0.7, 0.2, 1.3, snow)
-    box_1(mut s, 1.3, 1.6, 0.0, 0.1, 3.8, 0.1, PAPER)
-    s.add(b2d.Shape3.cylinder(0.42, 0.06, 2.0, 7).painted(b2d.hex(0xE8743C)), b2d.Place3 { at: b2d.v3(1.3, 2.9, 0.0) })
-    s.add(b2d.Shape3.ball(0.24, 6).painted(snow), b2d.Place3 { at: b2d.v3(1.3, 3.9, 0.0) })
-    Model { near: s, end: 200.0, shade: 1.6, shade_long: 1.6 }
-}
-
-/// The winter garden: a house of glass over the way. Many of its panes are gone.
-fn glass_house_7(glass: bool, half: f32, high: f32, long: f32, drop: f32, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    let dice = b2d.Random.new(31)
-    let white = b2d.hex(0xDCE8F0)
-    let (bays, parts): (u32, u32) = (9, 10)
-    let bay = long / bays.to_f32()
-    for j in 0..bays + 1 { for i in 0..parts {
-        let z = -long * 0.5 + bay * j.to_f32()
-        let (a, b) = (glass_7(i, parts, half, high), glass_7(i + 1, parts, half, high))
-        if glass {
-            if j == bays || dice.chance(0.42) { continue }
-            let tone = b2d.hex(0x78A8D8).mix(b2d.hex(0xFFA878), dice.range(0.0, 0.75))
-            // Some panes are broken: only one corner is left.
-            let (p0, p1, p2, p3) = (b2d.v3(a.0, a.1, z), b2d.v3(b.0, b.1, z), b2d.v3(b.0, b.1, z + bay), b2d.v3(a.0, a.1, z + bay))
-            if dice.chance(0.3) { s.triangle(p0, p1, p3, tone.bits()) } else { s.quad(p0, p1, p2, p3, tone.bits()) }
-            continue
-        }
-        beam_1(mut s, b2d.v3(a.0, a.1, z), b2d.v3(b.0, b.1, z), if j == 0 || j == bays { 0.5 } else { 0.26 }, white)
-        if j < bays && i > 0 { box_1(mut s, a.0, a.1, z + bay * 0.5, 0.14, 0.14, bay, white) }
-    } }
-    if glass { slope_1(mut s, drop); return Model { near: s, end: 420.0, glow: 0.7, both_sides: true, lamp: b2d.hex(0x185460), lamp_high: 5.0, lamp_reach: 26.0 } }
-    for q in [1.0f32, -1.0] { box_1(mut s, q * half, 0.2, 0.0, 0.7, 2.4, long + 0.6, PLASTER_7); box_1(mut s, q * half, 1.5, 0.0, 0.9, 0.24, long + 0.8, snow) }
-    box_1(mut s, 0.0, high + 0.35, 0.0, 2.6, 0.5, long, snow)
-    // A fan of iron over each door.
-    for z in [-long * 0.5, long * 0.5] { box_1(mut s, 0.0, 6.6, z, half * 1.84, 0.3, 0.3, white); for i in 0..5u32 { let p = glass_7(3 + i, parts, half, high); beam_1(mut s, b2d.v3(p.0 * 0.6, 6.6, z), b2d.v3(p.0, p.1, z), 0.16, white) } }
-    slope_1(mut s, drop)
-    Model { near: s, end: 620.0 }
-}
-/// A corner of the glass, from the left foot over the top to the right foot.
-fn glass_7(i: u32, parts: u32, half: f32, high: f32) -> (f32, f32) {
-    let (sin, cos) = std.f32.sin_cos(i.to_f32() / parts.to_f32() * PI)
-    (cos * half, high * std.f32.sqrt(sin))
-}
-/// A palm tree in a pot. The frost took it long ago.
-fn palm_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    s.add(b2d.Shape3.cylinder(0.7, 0.95, 1.5, 8).painted(b2d.hex(0xC0603C)), b2d.Place3 { at: b2d.v3(0.0, 0.4, 0.0) })
-    s.add(b2d.Shape3.cylinder(0.8, 0.8, 0.12, 8).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 1.18, 0.0) })
-    let last = b2d.v3(0.0, 1.0, 0.0)
-    for i in 0..5u32 { let k = (i + 1).to_f32(); let next = b2d.v3(0.05 * k * k, 1.0 + 0.8 * k, 0.0); beam_1(mut s, last, next, 0.34 - 0.03 * k, b2d.hex(0x8C6A50)); last = next }
-    for i in 0..8u32 {
-        let out = way(i.to_f32() * PI * 0.25)
-        let side = way(i.to_f32() * PI * 0.25 + PI * 0.5).mul(0.3)
-        let (a, b, c) = (last, last.plus(out, 1.3).add(b2d.v3(0.0, 0.45, 0.0)), last.plus(out, 2.3).add(b2d.v3(0.0, -0.9, 0.0)))
-        let tone = b2d.hex(0x3C8468).mix(snow, 0.25 * (i % 3).to_f32())
-        s.quad(a.sub(side.mul(0.3)), a.add(side.mul(0.3)), b.add(side), b.sub(side), tone.bits())
-        s.triangle(b.sub(side), b.add(side), c, tone.mix(GLASS_7, 0.2).bits())
-    }
-    Model { near: s, end: 260.0, r: 0.7, high: 3.0, both_sides: true, shade: 2.0, shade_long: 2.4 }
-}
-/// Six metres of a low wall of stone with small columns, for the edge of the way.
-fn balustrade_7(snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    box_1(mut s, 0.0, -0.4, 0.0, 0.5, 1.0, 6.0, PLASTER_7)
-    box_1(mut s, 0.0, 1.05, 0.0, 0.5, 0.16, 6.0, PLASTER_7.mix(PAPER, 0.2))
-    box_1(mut s, 0.0, 1.22, 0.0, 0.44, 0.2, 5.9, snow)
-    for i in 0..5u32 { s.add(b2d.Shape3.cylinder(0.16, 0.1, 0.9, 5).painted(PLASTER_7.mix(PAPER, 0.3)), b2d.Place3 { at: b2d.v3(0.0, 0.55, -2.2 + 1.1 * i.to_f32()) }) }
-    box_1(mut s, 0.0, 0.3, 3.0, 0.8, 2.4, 0.8, PLASTER_7)
-    s.add(b2d.Shape3.ball(0.45, 6).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 1.7, 3.0) })
-    slope_1(mut s, 0.28)
-    Model { near: s, end: 260.0 }
-}
-/// The mill of the old mini golf. Its wings still turn: `map_7_more` moves them.
-fn mill_7(wings: bool, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    if wings {
-        for i in 0..4u32 {
-            let wing = b2d.Shape3 {}
-            box_1(mut wing, 0.0, 3.0, 0.0, 0.2, 6.0, 0.2, b2d.hex(0x5C3A3C))
-            for k in 0..4u32 { box_1(mut wing, 0.6, 1.9 + 1.2 * k.to_f32(), 0.0, 1.2, 0.94, 0.06, if (k + i) % 2 == 0 { b2d.hex(0xE8743C) } else { PAPER }) }
-            s.add(wing, b2d.Place3 { turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), i.to_f32() * PI * 0.5) })
-        }
-        s.add(b2d.Shape3.ball(0.5, 8).painted(b2d.hex(0xD8A24C)), b2d.Place3 {})
-        return Model { near: s, end: 460.0 }
-    }
-    s.add(b2d.Shape3.cylinder(3.0, 1.9, 9.0, 8).painted(PAPER.mix(PLASTER_7, 0.4)), b2d.Place3 { at: b2d.v3(0.0, 3.6, 0.0) })
-    for (y, r) in [(1.2f32, 2.78f32), (4.8f32, 2.32f32)] { s.add(b2d.Shape3.cylinder(r, r - 0.1, 0.9, 8).painted(b2d.hex(0xC04838)), b2d.Place3 { at: b2d.v3(0.0, y, 0.0) }) }
-    s.add(b2d.Shape3.cylinder(2.4, 0.0, 3.2, 8).painted(COPPER_7), b2d.Place3 { at: b2d.v3(0.0, 9.6, 0.0) })
-    s.add(b2d.Shape3.cylinder(2.5, 1.5, 1.2, 8).painted(snow), b2d.Place3 { at: b2d.v3(0.0, 8.8, 0.0) })
-    box_1(mut s, 0.0, 7.6, 1.9, 0.3, 0.3, 1.6, b2d.hex(0x5C3A3C))
-    box_1(mut s, 0.0, 0.8, 2.7, 1.5, 2.2, 0.4, GLASS_7)
-    Model { near: s, end: 460.0, r: 3.0, high: 8.0, shade: 7.0, shade_long: 7.0 }
-}
-/// Four huts beside the pool, deep in the snow. A rail goes over their roofs.
-fn huts_7(drop: f32, snow: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    for i in 0..4u32 {
-        let z = -3.3 + 2.2 * i.to_f32()
-        let tone = [b2d.hex(0xE8743C), b2d.hex(0x3CA8A0), b2d.hex(0xD8B048), b2d.hex(0xC04858)][i.to_u64()]
-        for k in 0..4u32 { let a = z - 1.0 + 0.5 * k.to_f32(); pull_1(mut s, [(-1.2, -2.0), (1.2, -2.0), (1.2, 1.0), (0.0, 1.7), (-1.2, 1.0)], a, a + 0.5, if k % 2 == 0 { tone } else { PAPER }, tone) }
-        for q in [1.0f32, -1.0] { box_1(mut s, q * 1.22, 0.1, z, 0.08, 1.4, 0.8, WOOD_1) }
-    }
-    roof_1(mut s, 1.2, 0.95, 0.7, -4.45, 4.45, TRIM_7, snow)
-    slope_1(mut s, drop)
-    Model { near: s, end: 300.0, r: 1.1, high: 1.3 }
-}
-/// A wall that nobody sees. It keeps riders in the hall and in the winter garden.
-fn guard_7() -> Model { let s = b2d.Shape3 {}; s.triangle(b2d.V3 {}, b2d.V3 {}, b2d.V3 {}, 0); Model { near: s, end: 10.0, r: 4.0, high: 7.0 } }
+/// Where the fronts of the tower stand, one at the great stairs and one that hangs in front of the window.
+const GLOW_7: b2d.Color = b2d.hex(0xFFB868)
+/// The doors of the corridor: metres down the way, the hinge, the way up, and the way into the corridor. From art/map_07.py.
+const DOORS_7: [(f32, b2d.V3, b2d.V3, b2d.V3); 16] = [
+    (737.0f32, b2d.V3 { x: 131.1, y: -409.5, z: 685.6 }, b2d.V3 { x: -0.013, y: 0.999, z: 0.039 }, b2d.V3 { x: 0.148, y: 0.041, z: -0.988 }),
+    (728.0f32, b2d.V3 { x: 125.8, y: -404.2, z: 643.0 }, b2d.V3 { x: 0.000, y: 1.000, z: 0.000 }, b2d.V3 { x: -0.298, y: 0.000, z: 0.954 }),
+    (756.0f32, b2d.V3 { x: 151.5, y: -423.6, z: 683.6 }, b2d.V3 { x: -0.109, y: 0.936, z: 0.334 }, b2d.V3 { x: -0.013, y: 0.335, z: -0.942 }),
+    (747.0f32, b2d.V3 { x: 144.8, y: -410.2, z: 647.0 }, b2d.V3 { x: -0.053, y: 0.985, z: 0.165 }, b2d.V3 { x: -0.040, y: -0.167, z: 0.985 }),
+    (775.0f32, b2d.V3 { x: 174.2, y: -435.0, z: 675.5 }, b2d.V3 { x: -0.242, y: 0.622, z: 0.745 }, b2d.V3 { x: -0.078, y: 0.753, z: -0.654 }),
+    (766.0f32, b2d.V3 { x: 164.4, y: -408.5, z: 648.2 }, b2d.V3 { x: -0.180, y: 0.812, z: 0.555 }, b2d.V3 { x: 0.046, y: -0.557, z: 0.830 }),
+    (794.0f32, b2d.V3 { x: 197.2, y: -436.5, z: 666.3 }, b2d.V3 { x: -0.309, y: 0.018, z: 0.951 }, b2d.V3 { x: -0.219, y: 0.972, z: -0.089 }),
+    (785.0f32, b2d.V3 { x: 181.9, y: -401.1, z: 655.6 }, b2d.V3 { x: -0.292, y: 0.328, z: 0.898 }, b2d.V3 { x: 0.137, y: -0.915, z: 0.379 }),
+    (813.0f32, b2d.V3 { x: 217.6, y: -429.5, z: 664.9 }, b2d.V3 { x: -0.248, y: -0.596, z: 0.764 }, b2d.V3 { x: -0.437, y: 0.772, z: 0.461 }),
+    (804.0f32, b2d.V3 { x: 196.1, y: -397.2, z: 673.4 }, b2d.V3 { x: -0.292, y: -0.328, z: 0.898 }, b2d.V3 { x: 0.334, y: -0.915, z: -0.226 }),
+    (832.0f32, b2d.V3 { x: 234.8, y: -424.1, z: 673.2 }, b2d.V3 { x: -0.115, y: -0.928, z: 0.355 }, b2d.V3 { x: -0.562, y: 0.356, z: 0.746 }),
+    (823.0f32, b2d.V3 { x: 209.2, y: -403.9, z: 694.9 }, b2d.V3 { x: -0.180, y: -0.812, z: 0.555 }, b2d.V3 { x: 0.526, y: -0.556, z: -0.644 }),
+    (851.0f32, b2d.V3 { x: 251.6, y: -426.1, z: 683.6 }, b2d.V3 { x: -0.016, y: -0.999, z: 0.048 }, b2d.V3 { x: -0.473, y: 0.050, z: 0.880 }),
+    (842.0f32, b2d.V3 { x: 223.6, y: -417.6, z: 712.0 }, b2d.V3 { x: -0.053, y: -0.985, z: 0.165 }, b2d.V3 { x: 0.548, y: -0.167, z: -0.820 }),
+    (870.0f32, b2d.V3 { x: 269.8, y: -434.5, z: 689.7 }, b2d.V3 { x: 0.000, y: -1.000, z: 0.000 }, b2d.V3 { x: -0.309, y: 0.000, z: 0.951 }),
+    (861.0f32, b2d.V3 { x: 239.8, y: -430.0, z: 722.5 }, b2d.V3 { x: 0.000, y: -1.000, z: 0.000 }, b2d.V3 { x: 0.319, y: 0.000, z: -0.948 })
+]
+/// Rooms that float: metres down the way, to the left, up, which one, and its size. An odd number hangs upside down.
+const ROOMS_7: [(f32, f32, f32, u32, f32); 17] = [
+    (120.0f32, 44.0f32, 2.0f32, 0u32, 1.0f32), (175.0, -46.0, 6.0, 3, 1.1), (205.0, 62.0, 26.0, 2, 1.2)
+    (560.0, -40.0, 14.0, 1, 1.0), (600.0, 38.0, 4.0, 4, 1.1), (650.0, -36.0, 16.0, 2, 1.0), (690.0, 44.0, 18.0, 5, 1.1)
+    (1010.0, 36.0, 14.0, 0, 1.1), (1050.0, -38.0, 10.0, 5, 1.0)
+    (1450.0, 40.0, 10.0, 2, 1.2), (1500.0, -34.0, 13.0, 1, 1.0), (1560.0, 38.0, 14.0, 4, 1.2), (1620.0, -40.0, 8.0, 0, 1.0), (1690.0, 36.0, 17.0, 3, 1.1)
+    (1830.0, -42.0, 16.0, 2, 1.1), (2140.0, 40.0, 16.0, 0, 1.1), (2230.0, -44.0, 18.0, 3, 1.0)
+]
 
 fn map_7() -> Map {
-    let snow = b2d.hex(0xDCE8FF)
-    let models: Vec<Model> = [
-        pine_model(b2d.hex(0xB8CCF8)), rock_model(snow, b2d.hex(0x48507C)), mast_7(snow), chair_7(false, snow), chair_7(true, snow), wire_7(), top_station_7(snow)
-        hotel_7(false, snow), hotel_7(true, snow), hall_7(false, snow), hall_7(true, snow), chandelier_7()
-        pool_7(false, 14.0, 10.6, 0.24, snow), pool_7(true, 14.0, 10.6, 0.24, snow), annex_7(snow), annex_panes_7(4, false), annex_panes_7(11, true)
-        hedge_7(12.0, 0.26, snow), cone_7(snow), fountain_7(snow), pavilion_7(snow), old_lamp_7(false), old_lamp_7(true)
-        park_gate_7(11.2, snow), bus_7(snow), banner_7(13.6, snow), banner_7(19.5, snow), sun_chair_7(snow)
-        glass_house_7(false, 12.6, 9.6, 40.0, 0.26, snow), glass_house_7(true, 12.6, 9.6, 40.0, 0.26, snow), palm_7(snow), balustrade_7(snow), mill_7(false, snow), mill_7(true, snow), guard_7(), huts_7(0.28, snow)
-    ]
-    let spots: Vec<Spot> = [
-        Spot { model: 25, far: 30.0, side: 0.0 }, Spot { model: 26, far: 1305.0, side: 0.0 }
-        Spot { model: 6, far: 27.0, side: 7.0, edge: true, turn: 0.0 }
-        Spot { model: 7, far: HALL_7, side: 0.0 }, Spot { model: 8, far: HALL_7, side: 0.0 }, Spot { model: 9, far: HALL_7, side: 0.0 }, Spot { model: 10, far: HALL_7, side: 0.0 }
-        Spot { model: 11, far: 488.0, side: 0.0, lift: 6.0 }, Spot { model: 11, far: 501.0, side: 0.0, lift: 6.0 }, Spot { model: 11, far: 514.0, side: 0.0, lift: 6.0 }
-        // The place where the hole is lies 32 metres deeper.
-        Spot { model: 12, far: 602.0, side: 0.0, lift: 32.0 }, Spot { model: 13, far: 602.0, side: 0.0, lift: 32.0 }
-        Spot { model: 19, far: 786.0, side: 9.0, edge: true }, Spot { model: 20, far: 835.0, side: -8.0, edge: true, turn: PI * 0.5 }
-        Spot { model: 23, far: 1188.0, side: 0.0 }, Spot { model: 28, far: 1150.0, side: 0.0 }, Spot { model: 29, far: 1150.0, side: 0.0 }, Spot { model: 32, far: 1036.0, side: 11.0, edge: true, turn: PI + 0.35 }, Spot { model: 24, far: 1232.0, side: -4.5, edge: true, turn: 0.35, lift: -0.3 }
-    ]
-    for i in 0..4u32 { spots.push(Spot { model: 35, far: 616.6 + 9.0 * i.to_f32(), side: 5.4, lift: -0.15 }) }
-    // The masts of the lift.
-    for i in 0..9u32 { spots.push(Spot { model: 2, far: 42.0 + 45.0 * i.to_f32(), side: 1.6, edge: true }) }
-    // Chairs in the sun beside the pool, and lamps on the terrace.
-    for i in 0..6u32 { for q in [1.0f32, -1.0] { spots.push(Spot { model: 27, far: 558.0 + 5.0 * i.to_f32(), side: q * 2.2, edge: true, turn: -q * PI * 0.5 }) } }
-    for (far, side, on) in [(536.0f32, 1.4f32, true), (536.0, -1.4, false), (576.0, 5.0, false), (576.0, -5.0, true), (640.0, 1.2, false), (640.0, -1.2, false)] { spots.push(Spot { model: if on { 22 } else { 21 }, far, side, edge: true }) }
-    // The other houses of the hotel stand on both sides. One window has light.
-    for (far, q, m) in [(652.0f32, 1.0f32, 15u32), (656.0, -1.0, 15), (685.0, 1.0, 16), (690.0, -1.0, 15), (718.0, 1.0, 15), (723.0, -1.0, 15)] { for k in [14u32, m] { spots.push(Spot { model: k, far, side: q * 9.0, edge: true, turn: -q * PI * 0.5 }) } }
-    // The garden: hedges along the way, cut trees, and lamps.
-    for i in 0..9u32 { let k = i.to_f32(); for q in [1.0f32, -1.0] {
-        let far = 752.0 + 15.0 * k
-        if q > 0.0 && far > 772.0 && far < 800.0 || q < 0.0 && far > 822.0 && far < 846.0 { continue }
-        spots.push(Spot { model: 17, far, side: q * 1.7, edge: true })
-    } }
-    for i in 0..12u32 { for q in [1.0f32, -1.0] { let far = 748.0 + 13.0 * i.to_f32(); if q > 0.0 && far > 770.0 && far < 802.0 || q < 0.0 && far > 820.0 && far < 848.0 { continue }
-        spots.push(Spot { model: 18, far, side: q * (5.6 + 3.0 * (i % 2).to_f32()), edge: true, size: 1.0 + 0.3 * (i % 3).to_f32() }) } }
-    // The road out of the park, with trees in a row, and one lamp in five that still has light.
-    for i in 0..19u32 { for q in [1.0f32, -1.0] {
-        let far = 966.0 + 18.0 * i.to_f32()
-        if far > 1118.0 && far < 1198.0 { continue }
-        spots.push(Spot { model: if (i * 2 + (if q > 0.0 { 1 } else { 0 })) % 5 == 0 { 22 } else { 21 }, far, side: q * 1.2, edge: true, turn: PI * 0.5 })
-        spots.push(Spot { model: 0, far: far + 9.0, side: q * 5.0, edge: true, size: 1.7, turn: far })
-    } }
-    // The walls of the hall and of the winter garden, the palms, and the low walls along the road.
-    for q in [1.0f32, -1.0] {
-        for i in 0..22u32 { spots.push(Spot { model: 34, far: HALL_7 + 2.0 * i.to_f32(), side: q * 16.3 }) }
-        for i in 0..21u32 { spots.push(Spot { model: 34, far: 1130.0 + 2.0 * i.to_f32(), side: q * 16.2 }) }
-        for i in 0..5u32 { spots.push(Spot { model: 30, far: 1134.0 + 8.0 * i.to_f32() + 2.0 * q, side: q * 10.9, turn: q + i.to_f32() }) }
-        for i in 0..24u32 { let far = 972.0 + 6.2 * i.to_f32(); if q < 0.0 || far < 1020.0 || far > 1050.0 { spots.push(Spot { model: 31, far, side: q * 0.5, edge: true }) } }
-    }
-    let (hill, hall, lawn) = (Side { bank: 1.8, rise: 0.32 }, Side { bank: 1.5, rise: 0.08 }, Side { bank: 0.8, rise: 0.08 })
+    let spots: Vec<Spot> = [Spot { model: 0, far: 15.0, side: 0.0, size: 1.7 }, Spot { model: 0, far: 2415.0, side: 0.0 }]
+    // Lamps in the hall, in the corridor and in the ballroom.
+    for far in [248.0f32, 285.0, 322.0, 359.0, 396.0, 430.0, 725.0, 765.0, 805.0, 845.0, 1110.0, 1150.0, 1190.0, 1230.0] { spots.push(Spot { model: 22, far, side: 0.0 }) }
+    for (far, side) in [(1905.0f32, 27.0f32), (1930.0, -27.0), (1965.0, 27.0), (2000.0, -27.0), (2040.0, 27.0), (2062.0, -27.0)] { spots.push(Spot { model: 48, far, side, turn: if side > 0.0 { -1.9 } else { 1.9 }, size: 1.7, lift: 13.0 }) }
+    // The garden: street lamps, and trees in the form of balls and screws.
+    for i in 0..12u32 { for q in [1.0f32, -1.0] { let far = 2196.0 + 22.0 * i.to_f32(); if far < 2470.0 { spots.push(Spot { model: if i % 2 == 0 { 23 } else { 24 + (i / 2) % 2 }, far, side: q * (if far > 2350.0 { 23.0 } else { 20.0 }), turn: PI * 0.5, size: 1.1, lift: -0.4 }) } } }
     Map {
-        seed: 83, bumps: 0.4, rough: 0.55
+        seed: 41
+        // sky land=1500 near=7600 eye=1300 capped=0.05 cirrus=0.9 haze=1.2 stars=1
+        // mark tower 754 1131 52
         legs: [
-            Leg { long: 54.0, drop: 0.18, wide: 12.5, left: lawn, right: hill, trees: 0.6 }
-            Leg { long: 180.0, turn: 20.0, drop: 0.3, wide: 13.0, left: hill, right: DROP, trees: 1.2 }
-            Leg { long: 102.0, turn: -38.0, drop: 0.3, wide: 12.0, left: hill, right: hill, trees: 2.0 }
-            Leg { long: 120.0, drop: 0.3, wide: 12.6, ramp: 1.8, left: lawn, right: lawn, trees: 0.5 }
-            Leg { long: 90.0, drop: HALL_DROP_7, wide: 9.0, left: hall, right: hall, trees: 0.0 }
-            Leg { long: 78.0, drop: 0.24, wide: 13.0, ramp: 2.2, gap: 12.0, left: lawn, right: lawn, trees: 0.0 }
-            Leg { long: 132.0, turn: 40.0, drop: 0.3, wide: 11.0, left: lawn, right: lawn, trees: 0.0 }
-            Leg { long: 120.0, turn: 26.0, drop: 0.26, wide: 12.5, left: lawn, right: lawn, trees: 0.0 }
-            Leg { long: 90.0, drop: 0.32, wide: 13.0, ramp: 2.2, left: lawn, right: lawn, trees: 0.3 }
-            Leg { long: 150.0, turn: -56.0, drop: 0.29, wide: 12.0, left: lawn, right: lawn, trees: 0.4 }
-            Leg { long: 90.0, drop: 0.26, wide: 10.4, left: lawn, right: lawn, trees: 0.2 }
-            Leg { long: 126.0, turn: 10.0, drop: 0.12, wide: 18.0, left: lawn, right: lawn, trees: 0.8 }
+            Leg { long: 45.0, drop: 0.3, wide: 15.0, body: .Stone, trees: 0.0, deep: 12.0, left: OPEN, right: OPEN }
+            Leg { long: 105.0, drop: 0.46, wide: 14.0, body: .Stone, trees: 0.0, deep: 12.0, left: OPEN, right: OPEN }
+            Leg { long: 90.0, drop: 0.42, wide: 13.0, body: .Stone, trees: 0.0, deep: 10.0, left: OPEN, right: OPEN }
+            Leg { long: 180.0, drop: 0.62, wide: 13.0, body: .Stone, trees: 0.0, deep: 8.0, left: OPEN, right: OPEN, roof: 34.0 }
+            Leg { long: 99.0, drop: 0.7, ramp: 2.6, gap: 26.0, wide: 15.0, body: .Stone, trees: 0.0, deep: 8.0, left: OPEN, right: OPEN }
+            Leg { long: 189.0, turn: 72.0, drop: 0.55, wide: 14.0, body: .Stone, trees: 0.0, deep: 10.0, left: OPEN, right: HILL, rim: 8.0 }
+            Leg { long: 180.0, drop: 0.5, wide: 12.0, body: .Stone, trees: 0.0, deep: 3.0, left: OPEN, right: OPEN, roof: 22.0 }
+            Leg { long: 99.0, fall: 18.0, drop: 0.85, wide: 16.0, body: .Stone, trees: 0.0, deep: 10.0, left: OPEN, right: OPEN }
+            Leg { long: 90.0, turn: -30.0, drop: 0.5, wide: 14.0, body: .Stone, trees: 0.0, deep: 8.0, left: OPEN, right: OPEN }
+            Leg { long: 180.0, drop: 0.5, wide: 13.0, body: .Stone, trees: 0.0, deep: 3.0, left: OPEN, right: OPEN, roof: 34.0 }
+            Leg { long: 99.0, drop: 0.7, ramp: 3.0, gap: 28.0, wide: 15.0, body: .Stone, trees: 0.0, deep: 8.0, left: OPEN, right: OPEN }
+            Leg { long: 390.0, turn: -168.0, drop: 0.52, wide: 15.0, body: .Stone, trees: 0.0, deep: 10.0, left: HILL, right: OPEN, rim: 8.0 }
+            Leg { long: 120.0, fall: 18.0, drop: 0.85, wide: 16.0, body: .Stone, trees: 0.0, deep: 10.0, left: OPEN, right: OPEN }
+            Leg { long: 210.0, turn: 48.0, drop: 0.6, wide: 13.0, pipe: true, left: PIPE, right: PIPE, rim: 9.0, body: .Stone, trees: 0.0, deep: 14.0, cover: .Ice }
+            Leg { long: 99.0, drop: 0.7, ramp: 2.8, gap: 26.0, wide: 15.0, body: .Stone, trees: 0.0, deep: 10.0, left: OPEN, right: OPEN }
+            Leg { long: 180.0, turn: 40.0, drop: 0.58, wide: 15.0, left: HILL, right: HILL, trees: 1.6, rim: 60.0 }
+            Leg { long: 129.0, drop: 0.3, wide: 18.0, trees: 1.2, rim: 80.0 }
         ]
-        models: move models
-        grows: [Grow { model: 0, share: 0.9 }, Grow { model: 1, share: 1.0, small: 0.6, large: 1.8 }]
-        spots: move spots
-        rails: [RailSpot { far: 612.0, side: 5.4, long: 36.0, high: 2.25 }, RailSpot { far: 150.0, side: -6.0, long: 24.0, high: 0.8 }, RailSpot { far: 486.0, side: -7.4, long: 26.0, high: 0.85 }, RailSpot { far: 762.0, side: -7.0, long: 24.0, high: 0.8 }, RailSpot { far: 1000.0, side: 5.0, long: 20.0, high: 0.8 }]
-        snow, shade: b2d.hex(0x86B0EC), rock: b2d.hex(0x3C4C80), ice: b2d.hex(0x5C8CD0)
-        top: b2d.hex(0x0C2C6C), low: b2d.hex(0xF0946C), stars: true, disc: 0.10, disc_color: b2d.hex(0xFFD8A0)
-        sun: b2d.V3 { x: -0.18, y: 0.17, z: 0.95 }, light: b2d.hex(0xD88848), air: b2d.hex(0x487CC8)
-        fog_start: 60.0, fog_end: 720.0, song: 1
+        post: 1, posts: 24.0, vaults: false
+        models: [gate()
+            Model { file: "m07_post", end: 260.0, glow: 0.35 }
+            // 2: the great stairs.
+            whole_7("m07_steps", "m07_floor", 0.12), lit_7("m07_hall", "m07_paper", 0.30), whole_7("m07_gilt", "cloud", 0.18), whole_7("m07_pillar", "cloud", 0.18), lit_7("m07_lights", "m07_pane", 1.0), whole_7("m07_balcony", "cloud", 0.18), whole_7("m07_hall_out", "m07_wall", 0.08)
+            // 9: the corridor.
+            lit_7("m07_way", "m07_paper", 0.30), lit_7("m07_way_floor", "m07_floor", 0.35), whole_7("m07_way_gilt", "cloud", 0.2), lit_7("m07_way_lights", "m07_pane", 1.0), whole_7("m07_way_out", "m07_wall", 0.08)
+            // 14: the window at the end of the ballroom.
+            whole_7("m07_win_in", "m07_paper", 0.35), whole_7("m07_win_out", "m07_wall", 0.08), whole_7("m07_win_gilt", "cloud", 0.3), lit_7("m07_curtain", "cloud", 0.35)
+            // 18: the pool.
+            whole_7("m07_pool", "m07_tile", 0.12), whole_7("m07_pool_trim", "cloud", 0.2), whole_7("m07_newel", "cloud", 0.18), empty_7()
+            // 22: a lamp without a body, a street lamp, and two trees.
+            Model { near: nothing(), end: 1.0, lamp: b2d.hex(0x5C3A1E), lamp_high: 13.0, lamp_reach: 40.0 }
+            Model { file: "m07_street", end: 420.0, glow: 0.5, r: 0.5, high: 7.0, shade: 2.0, shade_long: 5.0, lamp: GLOW_7, lamp_high: 7.0, lamp_reach: 26.0 }, Model { file: "m07_bush1", end: 420.0, r: 1.3, high: 7.0, shade: 3.4, shade_long: 6.0 }, Model { file: "m07_bush2", end: 420.0, r: 1.3, high: 7.0, shade: 3.4, shade_long: 6.0 }
+            // 26: the tower, a wing of the hotel, and the earth under them.
+            whole_7("m07_tower_wall", "m07_wall", 0.10), whole_7("m07_tower_trim", "cloud", 0.12), whole_7("m07_tower_pane", "m07_pane", 1.0), whole_7("m07_tower_roof", "scale", 0.08), whole_7("m07_root1", "rock", 0.0)
+            whole_7("m07_wing_wall", "m07_wall", 0.10), whole_7("m07_wing_trim", "cloud", 0.12), whole_7("m07_wing_pane", "m07_pane", 1.0), whole_7("m07_wing_roof", "scale", 0.08), whole_7("m07_root2", "rock", 0.0)
+            // 36: half of the great door, a door, half of the window, and a large lamp.
+            Model { file: "m07_great", end: 3000.0, glow: 0.15 }, Model { file: "m07_door", end: 3000.0, glow: 0.25 }, Model { file: "m07_casement", end: 3000.0, glow: 0.2 }, whole_7("m07_lamp1", "cloud", 0.4), whole_7("m07_lamp2", "cloud", 1.0)
+            // 41: the ballroom.
+            lit_7("m07_ball_paper", "m07_paper", 0.45), lit_7("m07_ball_floor", "m07_floor", 0.4), whole_7("m07_ball_gold", "cloud", 0.32), lit_7("m07_ball_shine", "m07_pane", 1.0), whole_7("m07_ball_out", "m07_wall", 0.1)
+            // 46: the pool that hangs, its water, a swan, a piano, three rooms, a chair and a trunk.
+            whole_7("m07_lake", "m07_tile", 0.1), Model { file: "m07_water", end: 3000.0, glow: 0.7, both_sides: true }, Model { file: "m07_swan", end: 900.0, glow: 0.25 }, Model { file: "m07_piano", end: 900.0, glow: 0.2 }
+            Model { file: "m07_room1", end: 1200.0, glow: 0.3 }, Model { file: "m07_room2", end: 1200.0, glow: 0.3 }, Model { file: "m07_room3", end: 1200.0, glow: 0.3 }, Model { file: "m07_chair", end: 600.0, glow: 0.2 }, Model { file: "m07_case", end: 600.0, glow: 0.15 }]
+        grows: [Grow { model: 24, share: 0.5, small: 0.6, large: 1.2 }, Grow { model: 25, share: 0.5, small: 0.6, large: 1.2 }]
+        spots
+        snow: b2d.hex(0xFFF0EC), shade: b2d.hex(0xACA8E0), rock: b2d.hex(0x7A5C74), skin: b2d.hex(0xF0DCC0), dark: b2d.hex(0x6A4058)
+        main: b2d.hex(0xC02440), other: b2d.hex(0xFFE2A0)
+        top: b2d.hex(0x14265E), mid: b2d.hex(0x7A58A8), low: b2d.hex(0xFFB088), cloud: b2d.hex(0xFFC8B0), cloud_dark: b2d.hex(0x7A6AB0), clouds: 0.6, halo: 1.0
+        sun: b2d.V3 { x: -0.46, y: 0.8, z: -0.1 }, light: b2d.hex(0xCC9A80), air: b2d.hex(0x6E72B0)
+        below: .Clouds, peaks: 0.5, fog_start: 260.0, fog_end: 3000.0, weather: .Snow, song: 2
     }
 }
-/// The cable of the old lift with its chairs. The wind moves them.
+/// A thing that is as large as the map, with the numbers of the map.
+fn whole_7(file: str, image: str, glow: f32) -> Model { Model { file: file.clone(), image: image.clone(), end: 3000.0, glow } }
+fn lit_7(file: str, image: str, glow: f32) -> Model { Model { file: file.clone(), image: image.clone(), end: 3000.0, glow, both_sides: true } }
+fn empty_7() -> Model { Model { near: nothing(), end: 1.0 } }
+
+/// From 0 to 1 while x goes from a to b, with a soft start and a soft end.
+fn soft_7(a: f32, b: f32, x: f32) -> f32 { rk.smooth(rk.clamp((x - a) / (b - a), 0.0, 1.0)) }
+/// The middle of the way at so many metres, and its angle.
+fn road_7(c: Course, far: f32) -> (b2d.V3, f32) {
+    let n = rk.clamp(far / STEP, 0.0, c.line.len().to_f32() - 1.002)
+    let i = n.to_u64()
+    (c.line[i].at.mix(c.line[i + 1].at, n - i.to_f32()), c.line[i].yaw)
+}
+fn beside_7(c: Course, far: f32, side: f32, high: f32) -> b2d.V3 { let (p, yaw) = road_7(c, far); p.plus(left_of(yaw), side).add(b2d.v3(0.0, high, 0.0)) }
+/// A turn: over itself first, then to its side, then around.
+fn tilt_7(roll: f32, nod: f32, yaw: f32) -> b2d.Turn { b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), roll).then(b2d.Turn.around(b2d.v3(1.0, 0.0, 0.0), nod)).then(b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), yaw)) }
+/// Five models with one place: the walls, the mouldings, the windows, the roof and the earth of a house.
+fn house_7(w: World, mut g: b2d.Game, first: u64, p: b2d.Place3) needs { b2d.Host } { for k in first..first + 5 { g.mesh(w.view.kinds[k], p) } }
+fn lamp_7(w: World, mut g: b2d.Game, p: b2d.Place3) needs { b2d.Host } { g.mesh(w.view.kinds[39], p); g.mesh(w.view.kinds[40], p) }
+
 fn map_7_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
-    let up = b2d.v3(0.0, 1.0, 0.0)
-    if w.run.riders[0].node > 160 {
-        // The mill stands beside node 345. Its front looks to the riders.
-        let n = w.c.line[345]
-        let (at, yaw) = w.c.spot(1036.0, n.wide + 11.0)
-        let front = yaw + PI + 0.35
-        g.mesh(w.view.kinds[33], b2d.Place3 { at: at.plus(way(front), 2.8).add(b2d.v3(0.0, 7.6, 0.0)), turn: b2d.Turn.around(up, front).then(b2d.Turn.around(way(front), time * 0.5)) })
-        return
+    let m = w.map
+    g.sun(b2d.Sun { way: m.sun.unit(), color: m.light, sky: m.air, ground: b2d.hex(0xB06A78), soft: 0.3 })
+    let far = w.run.riders[0].far(w.c)
+    // The large parts have the numbers of the map. The game draws them only where the riders can see them.
+    for (from, to, a, b) in [(0.0f32, 480.0f32, 2u64, 9u64), (380.0, 930.0, 9, 14), (900.0, 1330.0, 14, 18), (1620.0, 2130.0, 18, 20)] { if far >= from && far < to { for k in a..b { if k != 5 && k != 7 { g.mesh(w.view.kinds[k], b2d.Place3 {}) } } } }
+    if far < 470.0 { front_7(w, mut g, time, far) }
+    if far > 480.0 && far < 960.0 { doors_7(w, mut g, time, far) }
+    if far > 700.0 && far < 1400.0 { ball_7(w, mut g, time, far) }
+    if far > 1060.0 { hanging_7(w, mut g, time, far) }
+    drift_7(w, mut g, time, far)
+}
+/// The front of the hotel, with the great doors, the wings that float, and the lamps over the stairs.
+fn front_7(w: World, mut g: b2d.Game, time: f32, far: f32) needs { b2d.Host } {
+    let (foot, _) = road_7(w.c, 228.0)
+    let base = foot.sub(b2d.v3(0.0, 1.0, 0.0))
+    if far < 262.0 {
+        for k in 26..30u64 { g.mesh(w.view.kinds[k], b2d.Place3 { at: base.add(b2d.v3(0.0, 0.0, 22.5)) }) }
+        let open = 1.9 * soft_7(66.0, 150.0, far)
+        let up = b2d.v3(0.0, 1.0, 0.0)
+        g.mesh(w.view.kinds[36], b2d.Place3 { at: base.add(b2d.v3(-17.6, 0.0, -1.4)), turn: b2d.Turn.around(up, open) })
+        g.mesh(w.view.kinds[36], b2d.Place3 { at: base.add(b2d.v3(17.6, 0.0, -1.4)), turn: b2d.Turn.around(up, PI - open) })
+        // Warm light comes out.
+        let spots: Vec<b2d.Spot3> = []
+        for i in 0..5u32 { spots.push(b2d.Spot3 { at: base.add(b2d.v3(0.0, 8.0 + 6.0 * i.to_f32(), 2.0 - 4.0 * i.to_f32())), size: 44.0, tint: b2d.hex(0xFFB050).with_alpha(0.16 * rk.min(1.0, open) * (1.0 - soft_7(195.0, 222.0, far))).bits() }) }
+        g.sprites(b2d.Look { image: .Some(w.view.puff), cover: .Add, glow: 1.0, fog: false }, .Camera, spots)
+        g.lamp(b2d.Lamp { at: base.add(b2d.v3(0.0, 12.0, -14.0)), color: b2d.hex(0x000000).mix(b2d.hex(0x80502A), rk.min(1.0, open) * (1.0 - soft_7(200.0, 235.0, far))), reach: 70.0 })
+        let i = 0.0f32
+        if far < 222.0 { for (x, y, z, roll, yaw) in [(138.0f32, -78.0f32, 330.0f32, 0.10f32, -0.42f32), (-146.0, -104.0, 345.0, -0.13, 0.46), (-120.0, 92.0, 470.0, PI + 0.10, 0.25), (150.0, 120.0, 560.0, PI - 0.08, -0.2)] {
+            house_7(w, mut g, 31, b2d.Place3 { at: b2d.v3(x, y + 2.4 * std.f32.sin(time * 0.5 + i), z), turn: tilt_7(roll + 0.02 * std.f32.sin(time * 0.4 + i), 0.0, yaw) })
+            i = i + 1.9
+        } }
     }
-    for (lane, start) in [(4.8f32, 0u64), (9.8f32, 3u64)] {
-        let i: u64 = 11
-        let last = cable_7(w.c, 14, lane)
-        while i < 133 {
-            let k = i + 3
-            let next = cable_7(w.c, k, lane)
-            let line = next.sub(last)
-            if i >= 14 { g.mesh(w.view.kinds[5], b2d.Place3 { at: last, turn: b2d.Turn.facing(line.unit(), up), stretch: b2d.v3(1.0, 1.0, line.len()) }) }
-            if i >= 14 && (i + start) % 6 == 2 {
-                let n = w.c.line[k]
-                let sway = 0.09 * std.f32.sin(time * 1.1 + i.to_f32() * 1.7) + 0.05 * std.f32.sin(time * 1.9 + i.to_f32())
-                let lost = (i * 7 + start) % 11
-                if lost != 3 { g.mesh(w.view.kinds[if lost == 6 { 4u64 } else { 3u64 }], b2d.Place3 { at: next, turn: b2d.Turn.angles(n.yaw + PI, sway, sway * 0.6) }) }
-            }
-            last = next
-            i = k
+    // Columns, lamps on the stairs, and balconies.
+    let parts: Vec<Vec<b2d.Place3>> = [[], [], []]
+    let (_, yaw) = road_7(w.c, 300.0)
+    for i in 0..8u32 { for q in [1.0f32, -1.0] {
+        let u = 235.0 + 27.0 * i.to_f32()
+        if u < far - 30.0 { continue }
+        parts[0].push(b2d.Place3 { at: beside_7(w.c, u, 25.4 * q, -2.0) })
+        parts[1].push(b2d.Place3 { at: beside_7(w.c, u, 17.4 * q, 0.0) })
+        if u + 13.5 < 434.0 { parts[2].push(b2d.Place3 { at: beside_7(w.c, u + 13.5, 27.8 * q, 11.0), turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), yaw - q * PI * 0.5) }) }
+    } }
+    for (k, n) in [(5u64, 0u64), (20, 1), (7, 2)] { if parts[n].len() > 0 { g.meshes(w.view.kinds[k], parts[n]) } }
+    if far > 150.0 { for (u, i) in [(262.0f32, 0.0f32), (307.0, 1.0), (352.0, 2.0), (397.0, 3.0)] { lamp_7(w, mut g, b2d.Place3 { at: beside_7(w.c, u, 0.0, 42.0), turn: tilt_7(0.10 * std.f32.sin(time * 1.3 + i), 0.0, 0.0), size: 1.15 }) } }
+}
+/// The doors of the corridor open in front of the riders, and trunks and chairs fly out.
+fn doors_7(w: World, mut g: b2d.Game, time: f32, far: f32) needs { b2d.Host } {
+    let leaves: Vec<b2d.Place3> = []
+    let trunks: Vec<b2d.Place3> = []
+    let chairs: Vec<b2d.Place3> = []
+    let i = 0.0f32
+    for (u, at, up, out) in DOORS_7 {
+        let open = soft_7(u - 62.0, u - 16.0, far)
+        let base = b2d.Turn.facing(out, up)
+        leaves.push(b2d.Place3 { at, turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), -1.8 * open).then(base) })
+        let gone = soft_7(u - 48.0, u + 34.0, far)
+        if gone > 0.0 && gone < 1.0 {
+            let right = up.cross(out)
+            let p = at.plus(right, 4.7).plus(up, 6.0 + 7.0 * gone).plus(out, 34.0 * gone - 3.0)
+            let turn = b2d.Turn.around(b2d.v3(0.6, 0.7, 0.4).unit(), 5.0 * gone + i).then(base)
+            if i.to_u32() % 2 == 0 { trunks.push(b2d.Place3 { at: p, turn, size: 1.2 }) } else { chairs.push(b2d.Place3 { at: p, turn, size: 0.9 }) }
         }
+        i = i + 1.0
+    }
+    g.meshes(w.view.kinds[37], leaves)
+    if trunks.len() > 0 { g.meshes(w.view.kinds[54], trunks) }
+    if chairs.len() > 0 { g.meshes(w.view.kinds[53], chairs) }
+}
+/// The ballroom rolls around the riders. A piano hangs in its middle. Then the window opens.
+fn ball_7(w: World, mut g: b2d.Game, time: f32, far: f32) needs { b2d.Host } {
+    let up = b2d.v3(0.0, 1.0, 0.0)
+    let (a, yaw) = road_7(w.c, 1150.0)
+    let (b, _) = road_7(w.c, 1190.0)
+    let front = b.sub(a).unit()
+    let mid = a.mix(b, 0.5).add(b2d.v3(0.0, 9.0, 0.0))
+    let turn = b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), time * 0.55).then(b2d.Turn.facing(front, up))
+    if far < 1300.0 {
+        for k in 41..46u64 { g.mesh(w.view.kinds[k], b2d.Place3 { at: mid, turn }) }
+        for z in [-54.0f32, 0.0, 54.0] { lamp_7(w, mut g, b2d.Place3 { at: mid.add(turn.apply(b2d.v3(0.0, 52.4, z))), turn, size: 1.35 }) }
+        // Two chairs at each table.
+        let seats: Vec<b2d.Place3> = []
+        for i in 0..12u32 {
+            let n = (i / 2).to_f32()
+            let q = (i % 2).to_f32() * PI + n * 1.3
+            let x: f32 = if (i / 2) % 2 == 0 { -21.0 } else { 19.0 }
+            seats.push(b2d.Place3 { at: mid.add(turn.apply(b2d.v3(x + 9.0 * std.f32.cos(q), -53.5, -62.0 + 25.0 * n + 9.0 * std.f32.sin(q)))), turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), 0.0 - q - PI * 0.5).then(turn) })
+        }
+        g.meshes(w.view.kinds[53], seats)
+    }
+    if far > 1000.0 && far < 1240.0 {
+        for (u, side, high, spin) in [(1160.0f32, 9.0f32, 15.0f32, 0.5f32), (1205.0, -11.0, 17.0, -0.4)] { g.mesh(w.view.kinds[49], b2d.Place3 { at: beside_7(w.c, u, side, high + std.f32.sin(time)), turn: tilt_7(0.4 * std.f32.sin(time * 0.7), 0.3, time * spin), size: 1.25 }) }
+        let chairs: Vec<b2d.Place3> = []
+        for i in 0..10u32 { let q = i.to_f32() * 0.628 + time * 0.7; chairs.push(b2d.Place3 { at: beside_7(w.c, 1128.0 + 10.0 * i.to_f32(), 17.0 * std.f32.cos(q), 9.0 + 17.0 * std.f32.sin(q)), turn: tilt_7(q - PI * 0.5, 0.0, yaw + PI) }) }
+        g.meshes(w.view.kinds[53], chairs)
+    }
+    if far > 1060.0 {
+        // The two halves of the window go out.
+        let (o, angle) = road_7(w.c, 1275.0)
+        let base = b2d.Turn.around(up, angle)
+        let open = 0.12 + 1.75 * soft_7(1150.0, 1225.0, far)
+        let foot = o.add(b2d.v3(0.0, -5.0, 0.0)).plus(way(angle), 2.4)
+        g.mesh(w.view.kinds[38], b2d.Place3 { at: foot.plus(left_of(angle), 20.6), turn: b2d.Turn.around(up, PI + open).then(base) })
+        g.mesh(w.view.kinds[38], b2d.Place3 { at: foot.plus(left_of(angle), -20.6), turn: b2d.Turn.around(up, -open).then(base) })
     }
 }
-/// A point of the cable at a node, `lane` metres to the right of the left edge. It hangs down a little between two masts.
-fn cable_7(c: Course, node: u64, lane: f32) -> b2d.V3 {
-    let n = c.line[node]
-    let k = std.f32.fract((node.to_f32() * STEP - 42.0) / 45.0)
-    let p = n.at.plus(left_of(n.yaw), n.wide - lane)
-    p.y += 9.5 - 4.4 * k * (1.0 - k)
-    p
+/// What hangs in the evening sky behind the window: a tower and wings upside down, and a pool that keeps its water.
+fn hanging_7(w: World, mut g: b2d.Game, time: f32, far: f32) needs { b2d.Host } {
+    if far < 1640.0 { house_7(w, mut g, 26, b2d.Place3 { at: b2d.v3(754.0, -694.0 + 2.0 * std.f32.sin(time * 0.5), 1131.0), turn: tilt_7(PI + 0.03 * std.f32.sin(time * 0.35), 0.0, 0.733) }) }
+    // Houses beside the way: where, to the left, up, how far they lean, and whether they hang upside down.
+    let i = 0.0f32
+    for (u, side, high, lean, over) in [(1500.0f32, 78.0f32, -12.0f32, 0.05f32, false), (1560.0, -92.0, 34.0, -0.08, true), (1640.0, 80.0, 74.0, 0.07, true), (1735.0, 84.0, -22.0, -0.06, false), (1770.0, -90.0, -10.0, 0.09, false), (1960.0, 88.0, 62.0, 0.08, true), (2040.0, -92.0, -16.0, -0.07, false), (2150.0, 96.0, 20.0, 0.10, false), (2290.0, -104.0, 84.0, -0.06, true), (2476.0, 74.0, 96.0, 0.05, true)] {
+        i = i + 1.7
+        if u < far - 60.0 || u > far + 520.0 { continue }
+        let (_, angle) = road_7(w.c, u)
+        house_7(w, mut g, 31, b2d.Place3 { at: beside_7(w.c, u, side, high + 2.4 * std.f32.sin(time * 0.5 + i)), turn: tilt_7((if over { PI } else { 0.0 }) + lean + 0.02 * std.f32.sin(time * 0.4 + i), 0.0, angle + (if side > 0.0 { 0.5 } else { -0.5 }) * PI) })
+    }
+    if far > 1500.0 && far < 1960.0 {
+        // The pool: its water is above the riders, and two swans of air swim there.
+        let (p, yaw) = road_7(w.c, 1852.0)
+        let at = p.add(b2d.v3(0.0, 58.0 + 1.5 * std.f32.sin(time * 0.6), 0.0))
+        let turn = tilt_7(0.06 * std.f32.sin(time * 0.4), 0.85, yaw)
+        g.mesh(w.view.kinds[46], b2d.Place3 { at, turn, size: 1.15 })
+        g.mesh(w.view.kinds[47], b2d.Place3 { at, turn, size: 1.15 })
+        for q in [0.0f32, 2.1, 4.2] { let k = time * 0.4 + q; g.mesh(w.view.kinds[48], b2d.Place3 { at: at.add(turn.apply(b2d.v3(24.0 * std.f32.cos(k), 1.0, 12.0 * std.f32.sin(k)))), turn: tilt_7(PI, 0.0, -k).then(turn), size: 1.5 }) }
+    }
+}
+/// Rooms, lamps, chairs and trunks that float beside the way.
+fn drift_7(w: World, mut g: b2d.Game, time: f32, far: f32) needs { b2d.Host } {
+    let rooms: Vec<Vec<b2d.Place3>> = [[], [], []]
+    let i = 0.0f32
+    for (u, side, high, kind, size) in ROOMS_7 {
+        i = i + 1.3
+        if u < far - 30.0 || u > far + (if far > 225.0 && far < 400.0 { 280.0 } else { 420.0 }) { continue }
+        let (_, angle) = road_7(w.c, u)
+        rooms[(kind / 2).to_u64()].push(b2d.Place3 { at: beside_7(w.c, u, side, high + 1.6 * std.f32.sin(time * 0.7 + i)), turn: tilt_7((if kind % 2 == 1 { PI } else { 0.0 }) + 0.16 * std.f32.sin(time * 0.5 + i), 0.12 * std.f32.cos(time * 0.4 + i), angle + PI + (if side > 0.0 { 0.55 } else { -0.55 }) + 0.25 * std.f32.sin(time * 0.3 + i)), size })
+    }
+    for k in 0..3u64 { if rooms[k].len() > 0 { g.meshes(w.view.kinds[50 + k], rooms[k]) } }
+    let trunks: Vec<b2d.Place3> = []
+    let chairs: Vec<b2d.Place3> = []
+    for k in 0..40u32 {
+        let u = 70.0 + 58.0 * k.to_f32()
+        if u < far - 20.0 || u > far + 260.0 || u > 222.0 && u < 450.0 || u > 700.0 && u < 895.0 || u > 1080.0 && u < 1290.0 { continue }
+        let q = k.to_f32() * 2.4
+        let sign: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
+        let p = b2d.Place3 { at: beside_7(w.c, u, sign * (19.0 + 7.0 * std.f32.sin(q)), 6.0 + 5.0 * std.f32.cos(q) + std.f32.sin(time + q)), turn: tilt_7(time * 0.3 + q, q, time * 0.4), size: 1.3 }
+        if k % 4 == 1 { lamp_7(w, mut g, b2d.Place3 { at: p.at.add(b2d.v3(0.0, 14.0, 0.0)), turn: tilt_7((if k % 8 == 1 { PI } else { 0.0 }) + 0.2 * std.f32.sin(time * 0.8 + q), 0.0, q), size: 0.9 }) } else if k % 4 == 3 { trunks.push(p) } else { chairs.push(p) }
+    }
+    if trunks.len() > 0 { g.meshes(w.view.kinds[54], trunks) }
+    if chairs.len() > 0 { g.meshes(w.view.kinds[53], chairs) }
 }
