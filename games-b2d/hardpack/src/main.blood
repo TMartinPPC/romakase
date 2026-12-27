@@ -138,6 +138,26 @@ fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { 
 
 const MODES: [str; 5] = ["RACE", "TRICKS", "AGAINST THE CLOCK", "FREE RIDE", "QUIT"]
 
+/// What the pictures of a ride cost, for the scene "speed N". `took` also has the time of the graphics card and of the display.
+struct Cost { frames: u32 = 0, work: f32 = 0.0, worst: f32 = 0.0, took: f32 = 0.0, late: u32 = 0, bad: u32 = 0, slowest: f32 = 0.0, triangles: u64 = 0, draws: u64 = 0 }
+fn Cost.count(mut c: Cost, s: b2d.Stats) {
+    c.frames += 1
+    // The first pictures wait for the shaders.
+    if c.frames < 30 { return }
+    c.work += s.work
+    c.worst = rk.max(c.worst, s.work)
+    c.took += s.took
+    c.slowest = rk.max(c.slowest, s.took)
+    if s.took > 18.0 { c.late += 1 }
+    if s.took > 34.0 { c.bad += 1 }
+    if s.triangles > c.triangles { c.triangles = s.triangles }
+    if s.draws_3d > c.draws { c.draws = s.draws_3d }
+}
+fn Cost.text(c: Cost, map: u32, card: str) -> str {
+    let n = rk.max(1.0, c.frames.to_f32() - 29.0)
+    "map ${map} frames ${c.frames} work ${(c.work / n * 1000.0).to_u32()} us worst ${(c.worst * 1000.0).to_u32()} us picture ${(c.took / n * 1000.0).to_u32()} us slowest ${(c.slowest * 1000.0).to_u32()} us over18ms ${c.late} over34ms ${c.bad} triangles ${c.triangles} draws ${c.draws} card ${card}\n"
+}
+
 pub fn main() needs { std.sys.Env } fails { b2d.Error } {
     // A test starts in the middle of the game: "bot 3" lets the computer ride mountain 3.
     let scene = rk.scene()
@@ -155,9 +175,11 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         let rec = Records.new()
         if keeps { if g.load("records.txt")? is .Some(text) { rec = Records.read(text) } }
         let bot = scene != ""
+        let rides = start == "bot" || start == "look" || start == "speed"
+        let (cost, watch) = (Cost {}, rk.env("RK_WORK") != "")
         let (screen, next, want): (Screen, Screen, Mode) = (.Title, .Title, .Race)
-        let w = World.new(mut g, if bot { pick } else { rec.map }, if start == "bot" || start == "look" { .Race } else { .Demo }, rec.who, [])?
-        if start == "bot" || start == "look" { screen = .Play; w.run.riders[0].skill = 0.5 }
+        let w = World.new(mut g, if bot { pick } else { rec.map }, if rides { .Race } else { .Demo }, rec.who, [])?
+        if rides { screen = .Play; w.run.riders[0].skill = 0.5 }
         if start == "maps" { screen = .Maps }
         if start == "riders" { screen = .Riders }
         let snd = Sounds.load(mut g)?
@@ -291,7 +313,11 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 }
             }
             wipe.draw(mut g, v, PAPER)
-            if rk.env("RK_WORK") != "" { ui.say(mut g, false, "${g.stats().triangles} triangles, ${g.stats().draws_3d} draws", v.w * 0.5, 20.0, 22.0, PAPER, .Middle) }
+            if start == "speed" {
+                cost.count(g.stats())
+                if w.run.over && w.run.age > 1.0 { g.save("speed.txt", cost.text(pick, g.graphics()))?; g.quit() }
+            }
+            if watch { ui.say(mut g, false, "${g.stats().triangles} triangles, ${g.stats().draws_3d} draws", v.w * 0.5, 20.0, 22.0, PAPER, .Middle) }
         }
     }
 }
