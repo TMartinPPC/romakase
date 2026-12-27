@@ -118,6 +118,7 @@ fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { 
     g.begin_3d(lens)
     g.sun(b2d.Sun { way: w.map.sun.unit(), color: w.map.light, sky: w.map.air, ground: w.map.air.mix(w.map.shade, 0.3), soft: 0.25 })
     g.fog(b2d.Fog { color: w.map.low, start: w.map.fog_start, end: w.map.fog_end, most: 0.96 })
+    if rich(g) { g.shadows(b2d.Shadows { reach: 42.0, size: 2048, dark: 0.85 }) }
     g.ground(w.view.hill)
     g.mesh(w.view.solid, b2d.Place3 {})
     if w.view.roofs is .Some(m) { g.mesh(m, b2d.Place3 {}) }

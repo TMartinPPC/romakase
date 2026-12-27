@@ -7,9 +7,11 @@ struct Light { at: b2d.V3, color: b2d.Color, reach: f32 }
 /// `kinds` has the mesh of each model of the map, in the same order.
 struct Scenery { kinds: Vec<b2d.Mesh>, hill: b2d.Ground, solid: b2d.Mesh, roofs: Option<b2d.Mesh>, flocks: Vec<b2d.Copies>, meshes: Vec<b2d.Mesh>, sky: b2d.Mesh, blob: b2d.Mesh, puff: b2d.Image, lights: Vec<Light> }
 
+/// Whether there is time for real shadows and for snow that sparkles: on a screen larger than the one of the handheld.
+fn rich(g: b2d.Game) -> bool { g.height() * g.pixels() > 620.0 }
 fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host } fails { b2d.Error } {
     let snow = g.load_texture("snow.png", b2d.Coat { slant: 4.0 })?
-    let hill = g.make_ground(c.ground, b2d.Look { image: .Some(snow) }, b2d.Tiles { fine: 90.0, piece: 32, tile: 7.0 })
+    let hill = g.make_ground(c.ground, b2d.Look { image: .Some(snow), glitter: if rich(g) { 0.6 } else { 0.0 }, shadow: false }, b2d.Tiles { fine: 90.0, piece: 32, tile: 7.0 })
     let (meshes, kinds): (Vec<b2d.Mesh>, Vec<b2d.Mesh>) = ([], [])
     let flocks: Vec<b2d.Copies> = []
     let lights: Vec<Light> = []
@@ -58,7 +60,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host }
     for r in c.rails { solid.add(pipe(r), b2d.Place3 {}) }
     if solid.order.len() == 0 { solid.triangle(b2d.V3 {}, b2d.V3 {}, b2d.V3 {}, 0) }
     let cave = vault(c, m)
-    let roofs: Option<b2d.Mesh> = if cave.order.len() > 0 { .Some(g.make_mesh(cave, b2d.Look { image: .Some(snow) })) } else { .None }
+    let roofs: Option<b2d.Mesh> = if cave.order.len() > 0 { .Some(g.make_mesh(cave, b2d.Look { image: .Some(snow), shadow: false })) } else { .None }
     meshes.push(blob)
     meshes.push(under)
     Scenery { kinds: move kinds, hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?.anchored(0.5, 0.5), lights: move lights }
