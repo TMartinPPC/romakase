@@ -30,7 +30,9 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map, nth: u32) -> Scenery needs { 
     for k in 0..m.models.len() {
         let o = m.models[k]
         let look = b2d.Look { glow: o.glow, both_sides: o.both_sides, shadow: o.shadow }
-        let near = if o.file.len() > 0 { let s = carved(o.file, m, o.image.len() > 0)?; g.make_mesh(s, if o.image.len() > 0 { b2d.Look { image: .Some(g.load_texture("skin_${o.image}.webp", b2d.Coat { slant: 4.0 })?), ..look } } else { look }) } else { g.make_mesh(o.near, look) }
+        // The skin is on the near form and on the simple one from a file, so that nothing changes its look on the way.
+        let coat = if o.image.len() > 0 { b2d.Look { image: .Some(g.load_texture("skin_${o.image}.webp", b2d.Coat { slant: 4.0 })?), ..look } } else { look }
+        let near = if o.file.len() > 0 { let s = carved(o.file, m, o.image.len() > 0)?; g.make_mesh(s, coat) } else { g.make_mesh(o.near, look) }
         meshes.push(near)
         kinds.push(near)
         if o.far is .Some(s) {
@@ -40,7 +42,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map, nth: u32) -> Scenery needs { 
             g.far(near, b2d.Far { mesh: .Some(low), from: o.from })
         } else if o.file.len() > 0 && o.simple {
             let s = carved("${o.file}_far", m, o.image.len() > 0)?
-            let low = g.make_mesh(s, look)
+            let low = g.make_mesh(s, coat)
             meshes.push(low)
             g.far(low, b2d.Far { end: o.end })
             g.far(near, b2d.Far { mesh: .Some(low), from: o.from })
@@ -72,6 +74,12 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map, nth: u32) -> Scenery needs { 
     for s in bodies(c, m) {
         let (skin, _, _, _) = s.body.cover()
         let b = g.make_mesh(s.form, b2d.Look { image: .Some(g.load_texture("skin_${skin}.webp", b2d.Coat { slant: 4.0 })?), shadow: false })
+        g.far(b, b2d.Far { end: 1400.0 })
+        meshes.push(b)
+        under_it.push(b)
+    }
+    for s in lips(c, m, 13.0) {
+        let b = g.make_mesh(s, b2d.Look { image: .Some(snow), glitter: if rich(g) { 0.6 } else { 0.0 }, shadow: false })
         g.far(b, b2d.Far { end: 1400.0 })
         meshes.push(b)
         under_it.push(b)

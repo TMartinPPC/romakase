@@ -78,6 +78,48 @@ fn n_wide(n: Node) -> bool { n.rim > 20.0 }
 /// Whether the track is in the air here.
 fn Node.flies(n: Node) -> bool { n.rim < 200.0 && !n.hole }
 
+/// The snow at both edges of the tracks in the air. It has the texture and the colours of the ground, and hides where that ends. `tile` is the one of the ground.
+fn lips(c: Course, m: Map, tile: f32) -> Vec<b2d.Shape3> {
+    let to: Vec<b2d.Shape3> = []
+    let k: u64 = 0
+    while k + 1 < c.line.len() {
+        if !c.line[k].flies() { k += 1; continue }
+        let a = k
+        while k < c.line.len() && c.line[k].flies() && k - a <= PART * 3 { k += 1 }
+        let b = k - 1
+        // The next part starts at the last node of this one.
+        if k < c.line.len() && c.line[k].flies() { k = b }
+        if b == a { k = a + 1; continue }
+        let (cut_a, cut_b) = (a == 0 || c.line[a - 1].hole, b + 1 == c.line.len() || c.line[b + 1].hole)
+        let s = b2d.Shape3 {}
+        for sign in [1.0f32, -1.0] {
+            let first = s.points.len().to_u32()
+            for q in a..b + 1 {
+                let n = c.line[q]
+                let more: f32 = if q == a && cut_a { -2.6 } else if q == b && cut_b { 2.6 } else { 0.0 }
+                let f = way(n.yaw)
+                let side = left_of(n.yaw).mul(sign)
+                let bits = c.tone(n.at.plus(side, n.wide + n.rim - 6.5))
+                let p: Vec<b2d.V3> = []
+                for low in 0..4u32 { let (o, _) = n.skin(c, q.to_u32(), if sign > 0.0 { low } else { SIDES - low }, m, 1.0); p.push(b2d.v3(o.x + f.x * more, o.y - n.drop * more, o.z + f.z * more)) }
+                // It gets the light of the ground beside it.
+                let up = p[2].sub(p[0]).cross(b2d.v3(f.x, -n.drop, f.z)).unit()
+                if up.y < 0.0 { up = up.mul(-1.0) }
+                for low in 0..4u64 {
+                    let v = if low == 3 { up.add(side).unit() } else { up }
+                    let _ = s.point(b2d.Vertex { x: p[low].x, y: p[low].y, z: p[low].z, nx: v.x, ny: v.y, nz: v.z, u: p[low].x / tile, v: p[low].z / tile, color: if low == 3 { m.shade.mix(m.dark, 0.3).bits() } else { bits } })
+                }
+            }
+            for q in 0..(b - a).to_u32() { for j in 0..3u32 {
+                let p = first + q * 4 + j
+                if sign > 0.0 { s.face(p, p + 5, p + 1); s.face(p, p + 4, p + 5) } else { s.face(p, p + 1, p + 5); s.face(p, p + 5, p + 4) }
+            } }
+        }
+        to.push(move s)
+    }
+    to
+}
+
 /// A piece of a body, and what it is.
 struct Part { form: b2d.Shape3, body: Body }
 /// All bodies of a course, in parts.
@@ -120,8 +162,8 @@ fn bodies(c: Course, m: Map) -> Vec<Part> {
                     let _ = s.point(b2d.Vertex { x: p.x + f.x, y: p.y - n.drop * more, z: p.z + f.z, nx: 0.0, ny: 1.0, nz: 0.0, u: if snowy { bu } else { round / tile }, v: if snowy { bv } else { q.to_f32() * STEP / tile }, color: tone.bits() })
                 }
             }
-            for q in 0..(end - i).to_u32() { for j in 0..row - 1 {
-                if j == 3 || j == SIDES - 2 { continue }
+            // The faces of the snow are in `lips`.
+            for q in 0..(end - i).to_u32() { for j in 4..SIDES - 2 {
                 let p = q * row + j
                 s.face(p, p + row + 1, p + 1)
                 s.face(p, p + row, p + row + 1)

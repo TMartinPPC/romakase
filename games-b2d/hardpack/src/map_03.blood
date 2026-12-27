@@ -1,562 +1,285 @@
-/// Ember Ridge: the ridge at sunset.
+/// Fallen Kings: into the open hand of a giant of stone, along its arm, under its chin, over a crown, and through a second hand.
 namespace game
 
-const CARD_3: Card = Card { name: "EMBER RIDGE", place: "The ridge at sunset", top: b2d.hex(0x3A2466), low: b2d.hex(0xFF9048), snow: b2d.hex(0xFFD8B0), shade: b2d.hex(0x9A5C90) }
+const CARD_3: Card = Card { name: "FALLEN KINGS", place: "Along the arm of a giant of stone", top: b2d.hex(0x3A2466), low: b2d.hex(0xFF9048), snow: b2d.hex(0xFFE0C8), shade: b2d.hex(0xA85A6C) }
 
-const SNOW_3: b2d.Color = b2d.hex(0xFFF0DC)
-const STONE_3: b2d.Color = b2d.hex(0xA4503C)
-const DARK_3: b2d.Color = b2d.hex(0x4A2438)
-const WOOD_3: b2d.Color = b2d.hex(0x6A3A28)
-const GLOW_3: b2d.Color = b2d.hex(0xFFB84A)
-const TEAL_3: b2d.Color = b2d.hex(0x12B8B0)
-const CLOTH_3: [b2d.Color; 5] = [b2d.hex(0xE8284C), b2d.hex(0xFFC83C), b2d.hex(0x18B4B8), b2d.hex(0xFFF2DC), b2d.hex(0x7C3CC0)]
-
-/// A box around a point.
-fn box_3(mut s: b2d.Shape3, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, c: b2d.Color) { s.add(b2d.Shape3.box(w, h, d).painted(c), b2d.Place3 { at: b2d.v3(x, y, z) }) }
-/// A square beam between two points.
-fn beam_3(mut s: b2d.Shape3, a: b2d.V3, b: b2d.V3, thick: f32, c: b2d.Color) {
-    let line = b.sub(a)
-    let up = if std.f32.abs(line.unit().y) > 0.9 { b2d.v3(1.0, 0.0, 0.0) } else { b2d.v3(0.0, 1.0, 0.0) }
-    s.add(b2d.Shape3.box(thick, thick, line.len()).painted(c), b2d.Place3 { at: a.mix(b, 0.5), turn: b2d.Turn.facing(line, up) })
-}
-/// A round pole between two points, with one radius at each end.
-fn pole_3(mut s: b2d.Shape3, a: b2d.V3, b: b2d.V3, r0: f32, r1: f32, parts: u32, c: b2d.Color) {
-    let line = b.sub(a)
-    s.add(b2d.Shape3.cylinder(r0, r1, line.len(), parts).painted(c), b2d.Place3 { at: a.mix(b, 0.5), turn: b2d.Turn.between(b2d.v3(0.0, 1.0, 0.0), line.unit()) })
-}
-/// A flat shape in x and y, against the clock, that goes from `z0` to `z1`.
-fn pull_3(mut s: b2d.Shape3, line: Vec<(f32, f32)>, z0: f32, z1: f32, side: b2d.Color, end: b2d.Color) {
-    let n = line.len()
-    for i in 0..n {
-        let (a, b) = (line[i], line[(i + 1) % n])
-        s.quad(b2d.v3(a.0, a.1, z1), b2d.v3(a.0, a.1, z0), b2d.v3(b.0, b.1, z0), b2d.v3(b.0, b.1, z1), side.bits())
-    }
-    let o = line[0]
-    for i in 1..n - 1 {
-        let (a, b) = (line[i], line[i + 1])
-        s.triangle(b2d.v3(o.0, o.1, z1), b2d.v3(a.0, a.1, z1), b2d.v3(b.0, b.1, z1), end.bits())
-        s.triangle(b2d.v3(o.0, o.1, z0), b2d.v3(b.0, b.1, z0), b2d.v3(a.0, a.1, z0), end.bits())
-    }
-}
-/// A roof with two sides over a house that is `half` wide to each side. Snow lies on it.
-fn roof_3(mut s: b2d.Shape3, half: f32, high: f32, rise: f32, z0: f32, z1: f32, wood: b2d.Color, snow: b2d.Color) {
-    let e = half + 0.9
-    let (r, y) = (high + rise, high - 0.9 * rise / half)
-    pull_3(mut s, [(0.0, r), (e, y), (e, y + 0.2), (0.0, r + 0.2)], z0, z1, wood, wood)
-    pull_3(mut s, [(-e, y), (0.0, r), (0.0, r + 0.2), (-e, y + 0.2)], z0, z1, wood, wood)
-    let f = e + 0.12
-    let edge = snow.mix(wood, 0.2)
-    pull_3(mut s, [(0.0, r + 0.2), (f, y + 0.18), (f - 0.15, y + 0.6), (0.0, r + 0.8)], z0 - 0.1, z1 + 0.1, snow, edge)
-    pull_3(mut s, [(-f, y + 0.18), (0.0, r + 0.2), (0.0, r + 0.8), (-f + 0.15, y + 0.6)], z0 - 0.1, z1 + 0.1, snow, edge)
-}
-/// A flat side that looks away from `middle`. The first two points get the colour `low`, and the others `high`.
-fn pane_3(mut s: b2d.Shape3, middle: b2d.V3, a: b2d.V3, b: b2d.V3, c: b2d.V3, d: b2d.V3, low: b2d.Color, high: b2d.Color) {
-    let n = c.sub(a).cross(d.sub(b))
-    let k = s.points.len()
-    if n.dot(a.mix(c, 0.5).sub(middle)) >= 0.0 { s.quad(a, b, c, d, low.bits()) } else { s.quad(b, a, d, c, low.bits()) }
-    s.points[k + 2].color = high.bits()
-    s.points[k + 3].color = high.bits()
-}
-/// A tower of stone with broken sides. `tones` are its colours from the foot to the top.
-fn crag_3(seed: u64, high: f32, r: f32, lean: f32, tones: [b2d.Color; 4]) -> b2d.Shape3 {
-    let dice = b2d.Random.new(seed)
-    let s = b2d.Shape3 {}
-    let n: u64 = 6
-    let rows = [(-0.45f32, 1.45f32), (0.3f32, 1.0f32), (0.7f32, 0.72f32), (1.0f32, 0.36f32)]
-    let spots: Vec<b2d.V3> = []
-    for j in 0..rows.len() {
-        let (y, wide) = rows[j]
-        let off = b2d.v3(lean * y * high, 0.0, dice.range(-0.12, 0.12) * r)
-        for i in 0..n {
-            let a = (i.to_f32() + dice.range(-0.28, 0.28)) / n.to_f32() * 2.0 * PI
-            let p = way(a).mul(r * wide * dice.range(0.72, 1.15)).add(off)
-            spots.push(b2d.v3(p.x, y * high + (if j == 3 { dice.range(-0.1, 0.1) * high } else { 0.0 }), p.z))
-        }
-    }
-    for j in 0..rows.len() - 1 {
-        let mid = b2d.v3(lean * (rows[j].0 + rows[j + 1].0) * 0.5 * high, (rows[j].0 + rows[j + 1].0) * 0.5 * high, 0.0)
-        for i in 0..n {
-            let (p, q) = (j * n + i, j * n + (i + 1) % n)
-            let tone = dice.range(0.0, 0.3)
-            pane_3(mut s, mid, spots[p], spots[q], spots[q + n], spots[p + n], tones[j].mix(tones[j + 1], tone), tones[j + 1].mix(tones[j], tone))
-        }
-    }
-    let top = b2d.v3(lean * high, high * 1.05, 0.0)
-    for i in 0..n { s.triangle(spots[3 * n + i], spots[3 * n + (i + 1) % n], top, tones[3].bits()) }
-    s
-}
-/// A thick arm of stone along a way of points, each with its radius. `top` lies on its upper sides.
-fn arm_3(path: Vec<(b2d.V3, f32)>, seed: u64, wild: f32, n: u64, stone: b2d.Color, dark: b2d.Color, top: b2d.Color) -> b2d.Shape3 {
-    let dice = b2d.Random.new(seed)
-    let s = b2d.Shape3 {}
-    let spots: Vec<b2d.V3> = []
-    for i in 0..path.len() {
-        let (p, r) = path[i]
-        let line = path[std.num.min(i + 1, path.len() - 1)].0.sub(path[if i > 0 { i - 1 } else { 0 }].0).unit()
-        let u = if std.f32.abs(line.z) > 0.8 { b2d.v3(1.0, 0.0, 0.0) } else { b2d.v3(0.0, 0.0, 1.0) }
-        let v = line.cross(u).unit()
-        let u = v.cross(line).unit()
-        for j in 0..n {
-            let (sin, cos) = std.f32.sin_cos(j.to_f32() / n.to_f32() * 2.0 * PI)
-            spots.push(p.plus(u, sin * r * dice.range(1.0 - wild, 1.0 + wild)).plus(v, cos * r * dice.range(1.0 - wild, 1.0 + wild)))
-        }
-    }
-    for i in 0..path.len() - 1 {
-        let mid = path[i].0.mix(path[i + 1].0, 0.5)
-        for j in 0..n {
-            let (a, b, c, d) = (spots[i * n + j], spots[i * n + (j + 1) % n], spots[(i + 1) * n + (j + 1) % n], spots[(i + 1) * n + j])
-            let out = a.mix(c, 0.5).sub(mid).unit()
-            let tone = if out.y > 0.45 { top } else { dark.mix(stone, rk.clamp(0.55 + out.y * 0.5 + dice.range(-0.2, 0.2), 0.0, 1.0)) }
-            pane_3(mut s, mid, a, b, c, d, tone, tone)
-        }
-    }
-    s
-}
-/// A far peak with broken sides: a foot and a height of 1. `line` is where the snow starts.
-fn peak_3(seed: u64, stone: b2d.Color, snow: b2d.Color, line: f32) -> b2d.Shape3 {
-    let dice = b2d.Random.new(seed)
-    let s = b2d.Shape3 {}
-    let n: u64 = 11
-    let rows = [(0.0f32, 1.0f32), (0.3f32, 0.66f32), (0.62f32, 0.33f32), (0.85f32, 0.12f32)]
-    let spots: Vec<b2d.V3> = []
-    for (y, r) in rows { for i in 0..n {
-        let ridge = if i % 2 == 0 { 1.18f32 } else { 0.78f32 }
-        spots.push(way((i.to_f32() + dice.range(-0.2, 0.2)) / n.to_f32() * 2.0 * PI).mul(r * ridge * dice.range(0.85, 1.15)).add(b2d.v3(0.0, y * dice.range(0.93, 1.07), 0.0)))
-    } }
-    for j in 0..3u64 { for i in 0..n {
-        let (p, q) = (j * n + i, j * n + (i + 1) % n)
-        pane_3(mut s, b2d.v3(0.0, spots[p].y - 0.3, 0.0), spots[p], spots[q], spots[q + n], spots[p + n], stone.mix(snow, rk.clamp((rows[j].0 + dice.range(-0.1, 0.1) - line) * 5.0, 0.0, 1.0)), stone.mix(snow, rk.clamp((rows[j + 1].0 + dice.range(-0.1, 0.1) - line) * 5.0, 0.0, 1.0)))
-    } }
-    for i in 0..n { s.triangle(spots[3 * n + i], spots[3 * n + (i + 1) % n], b2d.v3(0.02, 1.0, 0.0), snow.bits()) }
-    s
-}
-/// Clouds that repeat after `SPAN_3` metres to both sides, so that they can follow the rider and still stay in their place.
-const SPAN_3: f32 = 640.0
-fn swell_3(x: f32, z: f32, size: f32, seed: u32) -> f32 {
-    let (u, v) = (std.f32.fract(x / SPAN_3 + 8.0), std.f32.fract(z / SPAN_3 + 8.0))
-    let n = SPAN_3 / size
-    let (a, b, c, d) = (b2d.noise(u * n, v * n, seed), b2d.noise((u + 1.0) * n, v * n, seed), b2d.noise(u * n, (v + 1.0) * n, seed), b2d.noise((u + 1.0) * n, (v + 1.0) * n, seed))
-    rk.mix(rk.mix(b, a, u), rk.mix(d, c, u), v)
-}
-fn clouds_3(high: f32, low: b2d.Color, light: b2d.Color, down: bool) -> b2d.Shape3 {
-    let s = b2d.Shape3.plane(SPAN_3 * 3.0, SPAN_3 * 3.0, 42)
-    for i in 0..s.points.len() {
-        let p = s.points[i]
-        let k = 0.65 * swell_3(p.x, p.z, 110.0, 6) + 0.35 * swell_3(p.x, p.z, 47.0, 7)
-        s.points[i].y = (k - 0.45) * high
-        s.points[i].color = low.mix(light, rk.clamp((k - 0.3) * 2.3, 0.0, 1.0)).bits()
-    }
-    s.smooth()
-    if down {
-        for i in 0..s.points.len() { s.points[i].y = -s.points[i].y; s.points[i].ny = -s.points[i].ny }
-        for i in 0..s.order.len() / 3 { let k = s.order[i * 3]; s.order[i * 3] = s.order[i * 3 + 1]; s.order[i * 3 + 1] = k }
-    }
-    s
-}
-/// Where the clouds are, so that nobody sees them follow.
-fn cloud_place_3(eye: b2d.V3, y: f32) -> b2d.V3 { b2d.v3(std.f32.round(eye.x / SPAN_3) * SPAN_3, y, std.f32.round(eye.z / SPAN_3) * SPAN_3) }
-/// The metres where each leg starts, and the end of the last one.
-fn starts_3(legs: Vec<Leg>) -> Vec<f32> {
-    let to: Vec<f32> = [0.0]
-    let far: f32 = 0.0
-    for l in legs { far += std.num.max((l.long / STEP).to_u32(), 1).to_f32() * STEP; to.push(far) }
-    to
-}
-/// Spread models over a part of the way, behind both edges. `many` is for each 10 metres of a side.
-/// `sink` puts them deeper into the ground, for steep sides.
-fn sow_3(mut to: Vec<Spot>, seed: u64, a: f32, b: f32, many: f32, e0: f32, e1: f32, models: Vec<u32>, small: f32, large: f32, sink: f32) {
-    let dice = b2d.Random.new(seed)
-    let n = ((b - a) / 10.0 * many).to_u32()
-    for i in 0..n { for q in [1.0f32, -1.0] {
-        let far = a + (b - a) * (i.to_f32() + dice.range(0.1, 0.9)) / n.to_f32()
-        let k = dice.range(0.0, 1.0)
-        to.push(Spot { model: models[dice.below(models.len())], far, side: q * (e0 + (e1 - e0) * k * k), edge: true, turn: dice.range(0.0, 6.2), size: dice.range(small, large), lift: -sink })
-    } }
-}
-/// Flags on both edges of a part of the way.
-fn edges_3(mut to: Vec<Spot>, model: u32, a: f32, b: f32, step: f32, out: f32) {
-    let far = a
-    while far < b {
-        for q in [1.0f32, -1.0] { to.push(Spot { model, far: far + (if q > 0.0 { 0.0 } else { step * 0.5 }), side: q * out, edge: true, turn: if q > 0.0 { 0.3 } else { 2.7 } }) }
-        far += step
-    }
-}
-/// A flag at the edge of the way, on a thin pole.
-fn marker_3(pole: b2d.Color, c: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    beam_3(mut s, b2d.v3(0.0, -0.6, 0.0), b2d.v3(0.1, 3.0, 0.0), 0.09, pole)
-    s.triangle(b2d.v3(0.1, 2.95, 0.0), b2d.v3(0.08, 1.95, 0.0), b2d.v3(1.6, 2.35, 0.25), c.bits())
-    s.triangle(b2d.v3(0.1, 2.95, 0.0), b2d.v3(1.6, 2.35, 0.25), b2d.v3(0.08, 1.95, 0.0), c.mix(INKY, 0.12).bits())
-    Model { near: s, end: 330.0, shade: 0.6, shade_long: 2.4, glow: 0.4 }
-}
-/// Smoke or steam that goes up from a place.
-fn smoke_3(mut to: Vec<b2d.Spot3>, at: b2d.V3, time: f32, many: u32, high: f32, size: f32, drift: b2d.V3, c: b2d.Color, shine: f32) {
-    for i in 0..many {
-        let q = i.to_f32() / many.to_f32()
-        let k = std.f32.fract(q + time * 0.11 + at.x * 0.13)
-        let p = at.plus(drift, k * k * high).add(b2d.v3(std.f32.sin(q * 40.0 + k * 3.0) * k * size * 0.5, k * high, std.f32.cos(q * 31.0 + k * 2.0) * k * size * 0.5))
-        to.push(b2d.Spot3 { at: p, size: size * (0.35 + 1.1 * k), angle: q * 6.0 + k, tint: c.with_alpha(shine * rk.min(1.0, k * 5.0) * (1.0 - k)).bits() })
-    }
-}
-/// Flames that move, as spots of light.
-fn flames_3(mut to: Vec<b2d.Spot3>, at: b2d.V3, time: f32, many: u32, high: f32, size: f32) {
-    for i in 0..many {
-        let q = i.to_f32() / many.to_f32()
-        let k = std.f32.fract(q + time * 1.1)
-        let p = at.add(b2d.v3(std.f32.sin(q * 33.0 + time * 2.0) * size * 0.4 * (1.0 - k), k * high, std.f32.cos(q * 27.0 + time * 1.7) * size * 0.4 * (1.0 - k)))
-        to.push(b2d.Spot3 { at: p, size: size * (1.1 - k), tint: b2d.hex(0xFFE070).mix(b2d.hex(0xFF3808), k).with_alpha(0.9 * (1.0 - k)).bits() })
-    }
-}
-/// A needle of red stone with snow on its top.
-fn needle_3(seed: u64, high: f32, r: f32, lean: f32) -> Model {
-    Model { near: crag_3(seed, high, r, lean, [DARK_3, STONE_3, STONE_3.mix(b2d.hex(0xFFA060), 0.35), SNOW_3]), end: 900.0, r: r * 0.95, high: high * 0.8, shade: r * 1.7, shade_long: high * 1.1 }
-}
-fn hang_3(half: f32, high: f32, k: f32) -> b2d.V3 { b2d.v3(-half * 1.03 + 2.06 * half * k, high - 7.0 * k * (1.0 - k), 0.0) }
-/// A line of cloth between two poles, over the way. Each piece has one colour.
-fn cloth_line_3(half: f32, high: f32, seed: u32) -> Model {
-    let s = b2d.Shape3 {}
-    for q in [1.0f32, -1.0] {
-        pole_3(mut s, b2d.v3(q * half, -4.0, 0.0), b2d.v3(q * half * 1.03, high + 0.3, 0.0), 0.16, 0.1, 6, WOOD_3)
-        s.add(flat(rock(SNOW_3, STONE_3)), b2d.Place3 { at: b2d.v3(q * half, 0.0, 0.0), size: 0.9 })
-    }
-    let n: u32 = (half * 1.25).to_u32() * 2
-    for i in 0..n {
-        let (a, b) = (hang_3(half, high, i.to_f32() / n.to_f32()), hang_3(half, high, (i + 1).to_f32() / n.to_f32()))
-        beam_3(mut s, a, b, 0.05, DARK_3)
-        if i == 0 || i + 1 == n { continue }
-        let c = CLOTH_3[((i + seed) % 5).to_u64()]
-        let (p, q) = (a.mix(b, 0.08), a.mix(b, 0.92))
-        let blow = b2d.v3(0.12, -0.95 - 0.12 * std.f32.sin(i.to_f32() * 2.3), 0.35 + 0.25 * std.f32.sin(i.to_f32() * 1.7))
-        s.quad(p.add(blow), q.add(blow), q, p, c.bits())
-        s.quad(q.add(blow), p.add(blow), p, q, c.mix(DARK_3, 0.12).bits())
-    }
-    Model { near: s, end: 420.0, glow: 0.35 }
-}
-fn thick_3(k: f32) -> f32 { 0.12 + 0.88 * std.f32.pow(rk.max(0.0, 4.0 * k * (1.0 - k)), 0.6) }
-/// A wave of snow that the wind made at the edge of the ridge. It bends over to -x, and it is 16 metres long.
-fn wave_3() -> Model {
-    let s = b2d.Shape3 {}
-    let n: u64 = 7
-    let line = [(5.5f32, -1.6f32), (3.2f32, 0.5f32), (1.4f32, 2.2f32), (0.0f32, 3.3f32), (-1.5f32, 3.6f32), (-2.7f32, 2.9f32), (-2.0f32, 2.75f32), (-1.0f32, 1.9f32), (-0.6f32, 0.6f32), (-1.1f32, -2.0f32)]
-    for j in 0..n {
-        let (a, b) = (j.to_f32() / n.to_f32(), (j + 1).to_f32() / n.to_f32())
-        for i in 0..line.len() - 1 {
-            let (p, q) = (line[i], line[i + 1])
-            let (u, v) = (thick_3(a), thick_3(b))
-            let (za, zb) = (a * 16.0 - 8.0, b * 16.0 - 8.0)
-            let tone = if i < 5 { SNOW_3 } else { b2d.hex(0xD88478) }
-            s.quad(b2d.v3(p.0 * u, p.1 * u, zb), b2d.v3(p.0 * v * 0.0 + p.0 * u, p.1 * u, za), b2d.v3(q.0 * u, q.1 * u, za), b2d.v3(q.0 * v, q.1 * v, zb), tone.bits())
-            let k = s.points.len()
-            s.points[k - 4].x = p.0 * v
-            s.points[k - 4].y = p.1 * v
-        }
-    }
-    Model { near: s, end: 500.0, both_sides: true, r: 1.5, high: 2.0 }
-}
-/// The arch of stone over the way.
-fn gate_3() -> Model {
-    let path: Vec<(b2d.V3, f32)> = []
-    for i in 0..14u32 {
-        let k = i.to_f32() / 13.0
-        let (sin, cos) = std.f32.sin_cos(k * (PI + 0.36) - 0.18)
-        path.push((b2d.v3(cos * 18.0 * (1.0 + 0.1 * std.f32.sin(k * 9.0)), sin * 17.0, 2.0 * std.f32.sin(k * 7.0)), 3.0 * (0.7 + 1.5 * std.f32.pow(std.f32.abs(cos), 3.0))))
-    }
-    Model { near: arm_3(path, 5, 0.2, 8, STONE_3, DARK_3, SNOW_3), end: 1200.0 }
-}
-/// One leg of the bridge of stone: an arm that comes up from the deep and carries the way.
-fn buttress_3() -> Model {
-    let path: Vec<(b2d.V3, f32)> = []
-    for i in 0..8u32 {
-        let k = i.to_f32() / 7.0
-        path.push((b2d.v3(0.0, -30.0 + 28.0 * std.f32.sin(k * PI * 0.5), -24.0 + 24.0 * k), 3.4 - 1.5 * k))
-    }
-    let back: Vec<(b2d.V3, f32)> = []
-    for i in 0..8u32 {
-        let k = i.to_f32() / 7.0
-        back.push((b2d.v3(0.0, -30.0 + 28.0 * std.f32.sin(k * PI * 0.5), 24.0 - 24.0 * k), 3.4 - 1.5 * k))
-    }
-    let s = arm_3(path, 9, 0.18, 7, STONE_3, DARK_3, SNOW_3)
-    s.add(arm_3(back, 10, 0.18, 7, STONE_3, DARK_3, SNOW_3), b2d.Place3 {})
-    Model { near: s, end: 380.0 }
-}
-/// The old hut: logs on a foot of stone, a porch, a chimney and snow on the roof.
-fn hut_3() -> Model {
-    let s = b2d.Shape3 {}
-    let (x, z, h): (f32, f32, f32) = (5.2, 4.4, 3.6)
-    box_3(mut s, 0.0, -1.0, 0.0, x * 2.0 + 0.8, 3.2, z * 2.0 + 0.8, DARK_3.mix(STONE_3, 0.5))
-    pull_3(mut s, [(-x, 0.4), (x, 0.4), (x, h), (0.0, h + 3.6), (-x, h)], -z, z, WOOD_3, WOOD_3.mix(GLOW_3, 0.12))
-    // The logs, and their ends at the corners.
-    for i in 0..5u32 {
-        let y = 0.85 + 0.62 * i.to_f32()
-        for q in [1.0f32, -1.0] {
-            pole_3(mut s, b2d.v3(-x - 0.5, y, q * z), b2d.v3(x + 0.5, y, q * z), 0.3, 0.3, 6, WOOD_3.mix(GLOW_3, 0.1))
-            pole_3(mut s, b2d.v3(q * x, y + 0.3, -z - 0.5), b2d.v3(q * x, y + 0.3, z + 0.5), 0.3, 0.3, 6, WOOD_3)
-        }
-    }
-    roof_3(mut s, x, h, 3.6, -z - 1.0, z + 2.6, WOOD_3, SNOW_3)
-    // The porch.
-    box_3(mut s, 0.0, 0.3, z + 1.4, x * 2.0, 0.3, 2.6, WOOD_3)
-    for q in [1.0f32, -1.0] { box_3(mut s, q * (x - 0.3), 1.9, z + 2.3, 0.3, 3.4, 0.3, WOOD_3); beam_3(mut s, b2d.v3(q * (x - 0.3), 2.6, z + 2.3), b2d.v3(q * (x - 1.5), 3.6, z + 2.3), 0.2, WOOD_3) }
-    box_3(mut s, 2.6, h + 3.2, -1.2, 1.5, 4.4, 1.5, STONE_3)
-    box_3(mut s, 2.6, h + 5.5, -1.2, 1.8, 0.35, 1.8, SNOW_3)
-    box_3(mut s, 0.0, 1.55, z + 0.32, 1.5, 2.4, 0.2, DARK_3)
-    // Firewood at the wall.
-    for i in 0..5u32 { for j in 0..3u32 { pole_3(mut s, b2d.v3(x + 0.5, 0.9 + 0.42 * j.to_f32(), -3.2 + 0.5 * i.to_f32() + 0.2 * (j % 2).to_f32()), b2d.v3(x + 1.6, 0.9 + 0.42 * j.to_f32(), -3.2 + 0.5 * i.to_f32() + 0.2 * (j % 2).to_f32()), 0.21, 0.21, 6, WOOD_3.mix(GLOW_3, 0.25)) } }
-    Model { near: s, end: 440.0, r: 5.6, high: 7.0, shade: 9.0, shade_long: 9.0 }
-}
-/// The light in the windows of the hut, and a lantern at its door.
-fn hut_light_3() -> Model {
-    let s = b2d.Shape3 {}
-    for q in [1.0f32, -1.0] {
-        box_3(mut s, q * 2.9, 2.2, 4.75, 1.5, 1.3, 0.1, GLOW_3)
-        box_3(mut s, q * 5.5, 2.2, 0.6, 0.1, 1.3, 1.6, GLOW_3)
-        box_3(mut s, q * 2.9, 2.2, 4.8, 0.12, 1.3, 0.1, DARK_3)
-        box_3(mut s, q * 2.9, 2.2, 4.8, 1.5, 0.12, 0.1, DARK_3)
-    }
-    box_3(mut s, 0.0, 4.9, 4.5, 1.1, 1.0, 0.1, GLOW_3)
-    s.add(b2d.Shape3.ball(0.3, 6).painted(b2d.hex(0xFFE8A0)), b2d.Place3 { at: b2d.v3(1.3, 2.9, 6.5) })
-    Model { near: s, end: 440.0, glow: 1.0 }
-}
-/// The place of the fire: a ring of stones, wood, two benches and a kettle on three poles.
-fn hearth_3() -> Model {
-    let s = b2d.Shape3 {}
-    for i in 0..9u32 { s.add(b2d.Shape3.ball(0.32, 5).painted(DARK_3.mix(STONE_3, 0.4)), b2d.Place3 { at: way(i.to_f32() * 0.698).mul(1.35).add(b2d.v3(0.0, 0.1, 0.0)) }) }
-    for i in 0..5u32 { beam_3(mut s, way(i.to_f32() * 1.257).mul(1.0), b2d.v3(0.0, 0.9, 0.0), 0.2, DARK_3) }
-    for i in 0..3u32 { beam_3(mut s, way(i.to_f32() * 2.094 + 0.4).mul(1.7), b2d.v3(0.0, 3.0, 0.0), 0.1, WOOD_3) }
-    beam_3(mut s, b2d.v3(0.0, 3.0, 0.0), b2d.v3(0.0, 1.9, 0.0), 0.05, DARK_3)
-    s.add(b2d.Shape3.cylinder(0.36, 0.42, 0.5, 8).painted(b2d.hex(0x2A2030)), b2d.Place3 { at: b2d.v3(0.0, 1.7, 0.0) })
-    for q in [1.0f32, -1.0] {
-        pole_3(mut s, b2d.v3(q * 3.0, 0.45, -1.6), b2d.v3(q * 3.2, 0.45, 1.6), 0.36, 0.36, 7, WOOD_3)
-        pole_3(mut s, b2d.v3(q * 3.05, 0.85, -1.6), b2d.v3(q * 3.25, 0.85, 1.6), 0.2, 0.2, 6, SNOW_3)
-    }
-    // Two boards stand in the snow.
-    for (x, c) in [(-4.4f32, CLOTH_3[2]), (-5.1f32, CLOTH_3[1]), (4.6f32, CLOTH_3[4])] { s.add(b2d.Shape3.box(0.34, 1.9, 0.07).painted(c), b2d.Place3 { at: b2d.v3(x, 0.8, -1.0), turn: b2d.Turn.angles(x, 0.12, 0.1) }) }
-    Model { near: s, end: 400.0, r: 1.5, high: 1.5, lamp: b2d.hex(0xFF7A20), lamp_high: 1.8, lamp_reach: 26.0 }
-}
-/// A dead tree: a bent trunk and bare arms.
-fn dead_tree_3(seed: u64) -> Model {
-    let s = b2d.Shape3 {}
-    let dice = b2d.Random.new(seed)
-    let bark = b2d.hex(0x3A1C28)
-    let p = b2d.v3(0.0, -0.6, 0.0)
-    let r: f32 = 0.42
-    for i in 0..5u32 {
-        let q = p.add(b2d.v3(dice.range(-0.55, 0.55), dice.range(1.5, 2.1), dice.range(-0.55, 0.55)))
-        pole_3(mut s, p, q, r, r * 0.76, 5, bark)
-        r *= 0.76
-        p = q
-        if i == 0 { continue }
-        for _ in 0..2u32 {
-            let a = dice.range(0.0, 6.28)
-            let mid = p.add(way(a).mul(dice.range(1.0, 1.9))).add(b2d.v3(0.0, dice.range(0.3, 1.0), 0.0))
-            let tip = mid.add(way(a + dice.range(-0.9, 0.9)).mul(dice.range(0.6, 1.3))).add(b2d.v3(0.0, dice.range(0.4, 1.3), 0.0))
-            pole_3(mut s, p, mid, r * 0.6, r * 0.4, 4, bark)
-            pole_3(mut s, mid, tip, r * 0.4, 0.02, 3, bark)
-        }
-    }
-    let far = b2d.Shape3 {}
-    pole_3(mut far, b2d.v3(0.0, -0.6, 0.0), p, 0.4, 0.05, 4, bark)
-    for i in 0..4u32 { let a = i.to_f32() * 1.7; pole_3(mut far, b2d.v3(0.0, 3.0 + i.to_f32(), 0.0), way(a).mul(2.0).add(b2d.v3(0.0, 4.4 + i.to_f32(), 0.0)), 0.13, 0.02, 3, bark) }
-    Model { near: s, far: .Some(far), from: 60.0, end: 420.0, r: 0.45, high: 6.0, shade: 1.5, shade_long: 8.0 }
-}
-fn low_3(x: f32) -> f32 { 7.2 + 0.010 * x * x }
-/// The gate of the start and of the finish: two needles of stone, and a banner of cloth between them.
-fn banner_3() -> Model {
-    let s = b2d.Shape3 {}
-    for q in [1.0f32, -1.0] {
-        s.add(crag_3(if q > 0.0 { 3 } else { 4 }, 11.5, 2.4, -q * 0.08, [DARK_3, STONE_3, STONE_3.mix(b2d.hex(0xFFA060), 0.35), SNOW_3]), b2d.Place3 { at: b2d.v3(q * 15.0, -0.4, 0.0) })
-    }
-    for i in 0..26u32 {
-        let (a, b) = (i.to_f32() - 13.0, i.to_f32() - 12.0)
-        for (back, k) in [(false, 0.06f32), (true, -0.06f32)] {
-            let (p, q) = if back { (b, a) } else { (a, b) }
-            s.quad(b2d.v3(p, low_3(p), k), b2d.v3(q, low_3(q), k), b2d.v3(q, low_3(q) + 1.7, k), b2d.v3(p, low_3(p) + 1.7, k), CLOTH_3[0].bits())
-            for j in 0..2u32 {
-                let (l, h) = (0.5 + 0.5 * j.to_f32(), 0.5 * j.to_f32())
-                s.quad(b2d.v3(p, low_3(p) - l, k), b2d.v3(q, low_3(q) - l, k), b2d.v3(q, low_3(q) - h, k), b2d.v3(p, low_3(p) - h, k), (if (i + j) % 2 == 0 { PAPER } else { DARK_3 }).bits())
-            }
-        }
-    }
-    Model { near: s, end: 700.0, glow: 0.25 }
-}
-/// A bird that glides.
-fn bird_3() -> Model {
-    let s = b2d.Shape3 {}
-    let c = b2d.hex(0x2A1424).bits()
-    for q in [1.0f32, -1.0] {
-        s.triangle(b2d.v3(0.0, 0.0, 0.35), b2d.v3(0.0, 0.0, -0.35), b2d.v3(q * 1.1, 0.35, -0.1), c)
-        s.triangle(b2d.v3(q * 1.1, 0.35, 0.05), b2d.v3(q * 1.1, 0.35, -0.3), b2d.v3(q * 2.2, 0.1, -0.5), c)
-    }
-    s.triangle(b2d.v3(0.0, 0.0, 0.9), b2d.v3(-0.2, 0.0, -0.8), b2d.v3(0.2, 0.0, -0.8), c)
-    Model { near: s, end: 900.0, both_sides: true }
-}
-
-/// The disc of the sun and the shine around it. The game adds this light to the sky.
-fn sun_3() -> Model {
-    let s = b2d.Shape3 {}
-    for i in 0..36u32 {
-        let (a, b) = (std.f32.sin_cos(i.to_f32() * PI / 18.0), std.f32.sin_cos((i + 1).to_f32() * PI / 18.0))
-        for (r0, r1, c0, c1) in [(0.0f32, 1.0f32, b2d.hex(0xFFC060), b2d.hex(0xFFC060)), (0.0f32, 2.0f32, b2d.hex(0x7A3818), b2d.hex(0x602808)), (2.0f32, 4.0f32, b2d.hex(0x602808), b2d.hex(0x2C1004)), (4.0f32, 8.5f32, b2d.hex(0x2C1004), b2d.hex(0x000000))] {
-            let k = s.points.len()
-            s.quad(b2d.v3(a.1 * r0, a.0 * r0, 0.0), b2d.v3(a.1 * r1, a.0 * r1, 0.0), b2d.v3(b.1 * r1, b.0 * r1, 0.0), b2d.v3(b.1 * r0, b.0 * r0, 0.0), c0.bits())
-            s.points[k + 1].color = c1.bits()
-            s.points[k + 2].color = c1.bits()
-        }
-    }
-    Model { near: s, end: 900.0, both_sides: true, glow: 1.0 }
-}
-
-// The numbers of the models that the picture in motion uses.
-const PEAK_3: u64 = 15
-const SEA_3: u64 = 16
+/// The numbers of the models in the list of this map.
+const LAMP_3: u32 = 1
+const BODY_3: u32 = 2
+const WALL_3: u32 = 3
+const MESA_3: u32 = 5
+const SCAF_3: u32 = 7
+const RING_3: u32 = 8
+const HEAD_3: u64 = 9
+const EYES_3: u64 = 10
+const CROWN_3: u64 = 11
+const PALM_3: u64 = 12
+const FINGER_3: u64 = 13
+const TIP_3: u64 = 14
+const FORE_3: u64 = 15
+const CHIP_3: u64 = 16
 const BIRD_3: u64 = 17
-const SUN_3: u64 = 20
-const FIRE_3: f32 = 684.0
+/// These remember when something started. See `World.since_3`.
+const WAKE_3: u64 = 18
+const LAST_3: u64 = 19
+/// The point that the head of the king turns around. art/map_03.py has the same point.
+const NECK_3: b2d.V3 = b2d.V3 { x: -183.6, y: -367.0, z: 732.5 }
+/// The middle of the crown on the ground, and the place of the second hand, in metres on the way.
+/// How much larger the kings are than their models.
+const BIG_3: f32 = 1.45
+const CROWN_AT_3: f32 = 1552.0
+const HAND_AT_3: f32 = 1862.0
 
-fn legs_3() -> Vec<Leg> {
-    let abyss = Side { bank: -36.0, rise: -0.5 }
-    let brow = Side { bank: -7.0, rise: -0.7 }
-    let bank = Side { bank: 3.0, rise: 0.45 }
-    [
-        Leg { long: 78.0, drop: 0.2, wide: 14.0, left: brow, right: brow, trees: 0.0 }
-        Leg { long: 120.0, turn: 14.0, drop: 0.3, wide: 10.5, left: abyss, right: abyss, trees: 0.0 }
-        Leg { long: 108.0, drop: 0.35, wide: 12.0, ramp: 2.4, left: abyss, right: abyss, trees: 0.0 }
-        // The needles.
-        Leg { long: 150.0, turn: -34.0, drop: 0.3, wide: 15.0, left: bank, right: bank, trees: 0.0 }
-        Leg { long: 60.0, turn: -8.0, drop: 0.26, wide: 10.0, left: bank, right: bank, trees: 0.0 }
-        // The bridge of stone.
-        Leg { long: 99.0, turn: 6.0, drop: 0.24, wide: 5.2, left: abyss, right: abyss, trees: 0.0 }
-        // The hut.
-        Leg { long: 150.0, turn: 30.0, drop: 0.2, wide: 19.0, left: Side { bank: 1.2, rise: 0.12 }, right: brow, trees: 0.0 }
-        Leg { long: 90.0, drop: 0.34, wide: 13.0, ramp: 2.6, gap: 10.0, left: bank, right: bank, trees: 0.0 }
-        // The dead trees.
-        Leg { long: 180.0, turn: 36.0, drop: 0.3, wide: 12.0, left: HILL, right: HILL, trees: 0.0, cover: .Powder }
-        Leg { long: 60.0, turn: -10.0, drop: 0.25, wide: 12.0, left: abyss, right: abyss, trees: 0.0 }
-        // From one ridge to the next.
-        Leg { long: 120.0, drop: 0.31, wide: 13.0, ramp: 2.8, gap: 14.0, left: abyss, right: abyss, trees: 0.0 }
-        Leg { long: 180.0, turn: -50.0, drop: 0.36, wide: 9.0, left: WALL, right: abyss, trees: 0.0 }
-        Leg { long: 90.0, drop: 0.32, wide: 13.0, ramp: 2.2, left: abyss, right: abyss, trees: 0.0 }
-        Leg { long: 150.0, turn: 24.0, drop: 0.29, wide: 15.0, left: bank, right: bank, trees: 0.0 }
-        Leg { long: 120.0, drop: 0.1, wide: 20.0, left: OPEN, right: OPEN, trees: 0.0 }
-    ]
-}
-
-/// The places of the tall needles: how far, how far from the edge, and the size.
-fn tall_3(at: Vec<f32>) -> Vec<(f32, f32, f32)> { [(96.0f32, 34.0f32, 2.8f32), (150.0f32, -30.0f32, 2.9f32), (at[2] + 30.0, 26.0f32, 2.9f32), (at[2] + 74.0, -22.0f32, 2.8f32), (at[5] - 4.0, -15.0f32, 2.7f32), (at[5] + 48.0, 24.0f32, 2.9f32), (at[5] + 80.0, -26.0f32, 2.8f32), (at[9] + 24.0, -20.0f32, 2.8f32), (at[9] + 46.0, 26.0f32, 3.0f32), (at[10] + 82.0, 14.0f32, 3.1f32), (at[10] + 86.0, -14.0f32, 3.3f32), (at[11] + 40.0, -24.0f32, 2.9f32), (at[11] + 96.0, -30.0f32, 2.8f32), (at[11] + 150.0, -20.0f32, 2.9f32), (at[12] + 40.0, 26.0f32, 2.9f32)] }
+/// High towers of red stone: metres on the way, to its left, up, and the size.
+const MESAS_3: [(f32, f32, f32, f32); 34] = [(10.0, -92.0, 10.0, 1.7), (40.0, 100.0, 22.0, 1.9), (120.0, 118.0, 50.0, 1.7), (190.0, -170.0, -20.0, 1.7), (250.0, 128.0, 70.0, 1.9), (330.0, -190.0, -60.0, 1.8), (380.0, 116.0, 60.0, 1.7), (470.0, 150.0, 96.0, 2.2)
+    (560.0, 190.0, 130.0, 2.5), (600.0, -150.0, -90.0, 1.9), (760.0, -140.0, -40.0, 2.0), (850.0, -120.0, -20.0, 1.8), (890.0, 130.0, -30.0, 1.9), (960.0, -96.0, 20.0, 1.9), (1020.0, 92.0, -14.0, 1.4), (1090.0, 110.0, 6.0, 1.7), (1170.0, 90.0, 0.0, 1.4)
+    (1220.0, -92.0, 24.0, 1.8), (1290.0, 84.0, 16.0, 1.5), (1370.0, -86.0, 0.0, 1.5), (1420.0, 96.0, -8.0, 1.6), (1500.0, -128.0, 14.0, 1.9), (1600.0, -140.0, -10.0, 1.8), (1700.0, -90.0, -10.0, 1.4), (1730.0, 100.0, 56.0, 1.8), (1800.0, 120.0, 80.0, 2.0)
+    (1862.0, -205.0, 34.0, 2.1), (1930.0, 104.0, -10.0, 1.6), (2010.0, 92.0, -20.0, 1.5), (2090.0, 110.0, 16.0, 1.9), (2180.0, -92.0, 40.0, 1.6), (2230.0, 104.0, 66.0, 1.8), (2310.0, -120.0, 90.0, 2.0), (2330.0, 136.0, 74.0, 2.1)]
 
 fn map_3() -> Map {
-    let legs = legs_3()
-    let at = starts_3(legs)
-    let models: Vec<Model> = [
-        banner_3(), marker_3(DARK_3, TEAL_3), needle_3(5, 13.0, 3.0, 0.1), needle_3(11, 19.0, 3.4, -0.12), needle_3(17, 8.0, 2.4, 0.2)
-        rock_model(SNOW_3, STONE_3), cloth_line_3(11.5, 8.6, 0), cloth_line_3(16.0, 9.6, 2), wave_3(), gate_3()
-        buttress_3(), hut_3(), hut_light_3(), hearth_3(), dead_tree_3(4)
-        Model { near: peak_3(3, b2d.hex(0x8A4048), b2d.hex(0xFFD0A8), 0.35), end: 3000.0 }, Model { near: clouds_3(30.0, b2d.hex(0xC06080), b2d.hex(0xFFD8A0), false), end: 3000.0 }, bird_3()
-        dead_tree_3(8), dead_tree_3(15), sun_3(), cloth_line_3(21.5, 10.6, 3)
-    ]
-    let spots: Vec<Spot> = [Spot { model: 0, far: 30.0, side: 0.0 }, Spot { model: 0, far: at[14] + 84.0, side: 0.0 }]
-    for i in 0..legs.len() { if i != 5 { edges_3(mut spots, 1, at[i] + 4.0, at[i + 1], 24.0, -0.7) } }
-    // Lines of cloth over the first ridge, and before the finish.
-    for (k, m) in [(84.0f32, 7u32), (111.0f32, 6u32), (138.0f32, 6u32), (165.0f32, 6u32), (at[13] + 96.0, 7u32), (at[13] + 123.0, 7u32), (at[11] + 78.0, 6u32), (at[11] + 150.0, 6u32)] { spots.push(Spot { model: m, far: k, side: 0.0 }) }
-    // Waves of snow on the edges of the ridge.
-    for (k, q) in [(192.0f32, 1.0f32), (208.0f32, 1.0f32), (224.0f32, 1.0f32), (at[2] + 62.0, 1.0f32), (at[11] + 34.0, -1.0f32), (at[11] + 50.0, -1.0f32), (at[11] + 100.0, -1.0f32), (at[11] + 116.0, -1.0f32), (at[11] + 132.0, -1.0f32), (at[12] - 14.0, -1.0f32), (at[12] + 4.0, -1.0f32), (at[12] + 20.0, -1.0f32), (at[12] + 60.0, 1.0f32), (at[9] + 10.0, 1.0f32), (at[9] + 26.0, 1.0f32), (at[9] + 42.0, 1.0f32)] {
-        spots.push(Spot { model: 8, far: k, side: q * 0.6, edge: true, turn: if q > 0.0 { 0.0 } else { PI }, lift: -0.4 })
+    let spots: Vec<Spot> = [Spot { model: 0, far: 30.0, side: 0.0 }, Spot { model: 0, far: 2310.0, side: 0.0 }, Spot { model: BODY_3, far: 0.0, side: 0.0, whole: true }]
+    for k in 0..MESAS_3.len() { let (far, side, lift, size) = MESAS_3[k]; spots.push(Spot { model: MESA_3 + k.to_u32() % 2, far, side, lift, size, turn: far }) }
+    // Rings of gold around the arm.
+    for (far, size) in [(276.0f32, 1.0f32), (292.0, 1.03), (308.0, 1.06)] { spots.push(Spot { model: RING_3, far, side: 0.0, lift: -15.0, size }) }
+    // Cliffs behind the walls of the two large turns, and along the dry river.
+    for (far, side, lift, turn) in [(950.0f32, -50.0f32, -30.0f32, 0.0f32), (1024.0, -52.0, -24.0, 0.1), (1096.0, -50.0, -28.0, -0.1), (1190.0, 50.0, -34.0, 0.1), (1262.0, 52.0, -30.0, -0.1), (1330.0, -56.0, -44.0, 0.0), (1976.0, -50.0, -26.0, 0.0), (2044.0, -52.0, -30.0, 0.1), (2108.0, -50.0, -34.0, -0.1)] {
+        spots.push(Spot { model: WALL_3 + (far / 70.0).to_u32() % 2, far, side, lift, turn: PI * 0.5 + turn, size: 1.05 })
     }
-    // The needles stand in two rows, and two of them stand in the way.
-    for (k, e, m, size) in [(14.0f32, 4.0f32, 3u32, 1.2f32), (20.0f32, -5.0f32, 2u32, 1.2f32), (44.0f32, 3.5f32, 2u32, 1.0f32), (52.0f32, -4.0f32, 3u32, 1.1f32), (74.0f32, 5.0f32, 3u32, 1.4f32), (84.0f32, -4.0f32, 2u32, 1.1f32), (104.0f32, 4.0f32, 2u32, 1.3f32), (116.0f32, -5.0f32, 3u32, 1.3f32), (138.0f32, 5.0f32, 3u32, 1.0f32), (142.0f32, -4.5f32, 2u32, 1.2f32)] {
-        spots.push(Spot { model: m, far: at[3] + k, side: e, edge: true, turn: k, size })
-        spots.push(Spot { model: 4, far: at[3] + k + 9.0, side: e * 2.6, edge: true, turn: k * 2.0, size: size * 1.5 })
+    // People repair the kings. Their towers of wood stand beside the way.
+    for (far, side, turn) in [(66.0f32, 18.5f32, 0.3f32), (236.0, -24.0, -0.2), (356.0, 17.5, 0.4), (452.0, -17.0, 0.2), (700.0, 25.0, -0.3), (792.0, 24.0, 0.2), (1478.0, 34.0, 0.5), (1524.0, -44.0, 1.0), (1590.0, 48.0, 0.1), (1604.0, -36.0, 0.7), (1828.0, 25.0, 0.4), (2252.0, -28.0, 0.2), (2290.0, 30.0, 0.8)] {
+        spots.push(Spot { model: SCAF_3, far, side, turn, size: 0.9 + 0.1 * (far / 10.0).to_u32().to_f32() % 0.4 })
     }
-    spots.push(Spot { model: 4, far: at[3] + 64.0, side: 10.0, turn: 1.0, size: 0.8 })
-    spots.push(Spot { model: 4, far: at[3] + 96.0, side: -10.5, turn: 3.0, size: 0.8 })
-    spots.push(Spot { model: 9, far: at[4] + 36.0, side: 0.0 })
-    for q in [1.0f32, -1.0] { for k in [26.0f32, 74.0] { spots.push(Spot { model: 10, far: at[5] + k, side: q * 6.6 }) } }
-    // The hut looks at the riders who come.
-    spots.push(Spot { model: 11, far: FIRE_3 + 18.0, side: 5.0, edge: true, turn: PI * -0.72 })
-    spots.push(Spot { model: 12, far: FIRE_3 + 18.0, side: 5.0, edge: true, turn: PI * -0.72 })
-    spots.push(Spot { model: 13, far: FIRE_3, side: 1.5, edge: true, turn: 0.6 })
-    sow_3(mut spots, 3, at[8] + 6.0, at[9], 2.8, 1.5, 34.0, [14, 18, 19], 0.8, 1.5, 0.25)
-    sow_3(mut spots, 9, at[6] + 6.0, at[6] + 40.0, 0.7, 4.0, 20.0, [14, 18], 0.7, 1.1, 0.25)
-    sow_3(mut spots, 4, at[13] + 10.0, at[13] + 90.0, 1.1, 3.0, 26.0, [2, 3, 4], 0.6, 1.1, 0.25)
-    sow_3(mut spots, 5, at[14], at[14] + 110.0, 1.0, 6.0, 40.0, [14, 18, 4], 0.7, 1.2, 0.25)
-    for (a, b) in [(3u64, 5u64), (6, 9), (13, 15)] { sow_3(mut spots, a + 20, at[a], at[b], 0.8, 1.5, 30.0, [5], 0.7, 2.2, 0.25) }
-    // The end: an arch around the sun, and two fires.
-    spots.push(Spot { model: 9, far: at[15] - 6.0, side: 0.0, size: 1.5 })
-    for q in [1.0f32, -1.0] { spots.push(Spot { model: 13, far: at[14] + 70.0, side: q * 1.5, edge: true, turn: q }); spots.push(Spot { model: 3, far: at[14] + 20.0, side: q * 7.0, edge: true, turn: q, size: 1.2 }) }
-    for k in [24.0f32, 48.0] { spots.push(Spot { model: 21, far: at[14] + k, side: 0.0 }) }
-    // Tall needles come up from the clouds. Two of them are the gate of the large jump.
-    for (k, e, size) in tall_3(at) { spots.push(Spot { model: 3, far: k, side: e, edge: true, turn: k, size }) }
     Map {
-        seed: 37, bumps: 0.5, rough: 0.55
-        legs: move legs
-        models: move models
-        spots: move spots
-        rails: [RailSpot { far: at[1] + 60.0, side: -5.0, long: 26.0, high: 0.8 }, RailSpot { far: at[5] + 12.0, side: 3.4, long: 36.0, high: 0.8 }, RailSpot { far: at[6] + 96.0, side: -8.0, long: 30.0, high: 0.8 }, RailSpot { far: at[10] + 44.0, side: -9.5, long: 46.0, high: 1.0 }, RailSpot { far: at[11] + 60.0, side: 5.0, long: 26.0, high: 0.8 }]
-        snow: SNOW_3, shade: b2d.hex(0xDCA8AC), rock: b2d.hex(0x8A4440), ice: b2d.hex(0xE08A70), cave: b2d.hex(0x6A3840)
-        top: b2d.hex(0x34205E), low: b2d.hex(0xFF9850), disc: 0.0, disc_color: b2d.hex(0xFFF0B0)
-        sun: b2d.V3 { x: 0.42, y: 0.25, z: 0.86 }, light: b2d.hex(0xFFAC50), air: b2d.hex(0x74729C)
-        fog_start: 120.0, fog_end: 950.0, song: 3
+        seed: 23
+        // sky land=2600 near=6400 eye=1100 capped=0.9 cirrus=0.7 haze=2.6
+        legs: [
+            Leg { long: 96.0, drop: 0.46, wide: 14.0, body: .Rock, trees: 0.0, deep: 26.0, left: OPEN, right: OPEN, rim: 8.0 }
+            Leg { long: 105.0, drop: 0.78, ramp: 1.8, gap: 30.0, wide: 15.0, body: .Stone, trees: 0.0, deep: 12.0, left: OPEN, right: OPEN, rim: 2.5 }
+            Leg { long: 60.0, drop: 0.60, wide: 15.0, body: .Stone, trees: 0.0, deep: 12.0, left: OPEN, right: OPEN, rim: 2.5 }
+            Leg { long: 168.0, drop: 0.5, wide: 12.0, body: .Stone, trees: 0.0, deep: 12.0, left: OPEN, right: OPEN, rim: 2.5 }
+            Leg { long: 120.0, turn: -28.0, drop: 0.5, wide: 12.0, body: .Stone, trees: 0.0, deep: 12.0, left: OPEN, right: OPEN, rim: 2.5 }
+            Leg { long: 150.0, turn: -52.0, drop: 0.42, wide: 14.0, body: .Stone, trees: 0.0, deep: 12.0, left: HILL, right: OPEN, rim: 8.0 }
+            Leg { long: 120.0, drop: 0.32, wide: 15.0, body: .Stone, trees: 0.0, deep: 12.0, left: HILL, right: OPEN, rim: 8.0, roof: 26.0 }
+            Leg { long: 99.0, fall: 26.0, drop: 0.85, wide: 17.0, body: .Rock, trees: 0.0, deep: 30.0, left: OPEN, right: OPEN, rim: 8.0 }
+            Leg { long: 240.0, turn: 95.0, drop: 0.5, wide: 15.0, body: .Rock, trees: 0.0, deep: 30.0, left: OPEN, right: WALL, rim: 8.0 }
+            Leg { long: 180.0, turn: -60.0, drop: 0.58, wide: 13.0, pipe: true, body: .Rock, trees: 0.0, deep: 24.0, left: PIPE, right: PIPE, rim: 9.0 }
+            Leg { long: 126.0, drop: 0.62, ramp: 2.5, gap: 24.0, wide: 16.0, body: .Rock, trees: 0.0, deep: 26.0, left: OPEN, right: OPEN, rim: 8.0 }
+            Leg { long: 180.0, drop: 0.34, wide: 20.0, body: .Rock, trees: 0.0, deep: 34.0, left: OPEN, right: OPEN, rim: 56.0 }
+            Leg { long: 135.0, fall: 18.0, drop: 0.8, wide: 16.0, body: .Rock, trees: 0.0, deep: 26.0, left: OPEN, right: OPEN, rim: 8.0 }
+            Leg { long: 159.0, turn: -40.0, drop: 0.5, wide: 14.0, body: .Rock, trees: 0.0, deep: 26.0, left: OPEN, right: OPEN, rim: 32.0 }
+            Leg { long: 180.0, turn: 75.0, drop: 0.55, wide: 15.0, body: .Rock, trees: 0.0, deep: 26.0, left: OPEN, right: WALL, rim: 8.0 }
+            Leg { long: 120.0, drop: 0.55, ramp: 2.2, gap: 18.0, wide: 18.0, body: .Rock, trees: 0.0, deep: 26.0, left: OPEN, right: OPEN, rim: 20.0 }
+            Leg { long: 99.0, drop: 0.3, wide: 18.0, body: .Rock, trees: 0.0, deep: 30.0, left: OPEN, right: OPEN, rim: 34.0 }
+        ]
+        post: LAMP_3, posts: 33.0, vaults: false
+        models: [gate()
+            Model { file: "m03_lamp", end: 260.0, glow: 0.2, lamp: b2d.hex(0xFF8A30), lamp_high: 4.5, lamp_reach: 17.0 }
+            Model { file: "m03_body", image: "m03_sand", end: 4000.0, glow: 0.10 }
+            Model { file: "m03_wall1", image: "m03_sand", end: 800.0, glow: 0.14 }, Model { file: "m03_wall2", image: "m03_sand", end: 800.0, glow: 0.14 }
+            Model { file: "m03_mesa1", image: "m03_sand", simple: true, from: 330.0, end: 950.0, glow: 0.14 }, Model { file: "m03_mesa2", image: "m03_sand", simple: true, from: 330.0, end: 950.0, glow: 0.14 }
+            Model { file: "m03_scaffold", end: 420.0, glow: 0.2 }
+            Model { file: "m03_ring", image: "m03_gold", end: 1200.0, glow: 0.55 }
+            Model { file: "m03_head", image: "m03_sand", end: 1500.0, glow: 0.10 }, Model { file: "m03_eyes", end: 1500.0, glow: 1.0 }, Model { file: "m03_crown", image: "m03_gold", end: 1500.0, glow: 0.55 }
+            Model { file: "m03_palm", image: "m03_sand", end: 1500.0, glow: 0.10 }, Model { file: "m03_finger", image: "m03_sand", end: 1500.0, glow: 0.10 }, Model { file: "m03_tip", image: "m03_sand", end: 1500.0, glow: 0.10 }, Model { file: "m03_fore", image: "m03_sand", end: 1500.0, glow: 0.10 }
+            Model { file: "m03_chip", end: 900.0, glow: 0.1 }, Model { file: "m03_bird", end: 700.0, glow: 0.5, both_sides: true }
+            Model { near: nothing(), end: 2000.0 }, Model { near: nothing(), end: 2000.0 }]
+        spots
+        snow: b2d.hex(0xFFEEDF), shade: b2d.hex(0xC490A8), rock: b2d.hex(0xB4553A), ice: b2d.hex(0x7C3440), skin: b2d.hex(0xD88860), dark: b2d.hex(0x5A2440)
+        main: b2d.hex(0xFFC24A), other: b2d.hex(0xFFF2DC)
+        top: b2d.hex(0x3A2A78), mid: b2d.hex(0xC2608C), low: b2d.hex(0xFFB070), cloud: b2d.hex(0xFFD8A8), cloud_dark: b2d.hex(0x94507C), clouds: 0.5, halo: 1.0
+        disc: 0.05, disc_color: b2d.hex(0xFFE8B0), sun: b2d.V3 { x: -0.80, y: 0.36, z: -0.40 }, light: b2d.hex(0xFFB478), air: b2d.hex(0x8A6A9C)
+        below: .Clouds, peaks: 0.66, fog_start: 260.0, fog_end: 1700.0, weather: .Clear, song: 3
+    }
+}
+
+@inline fn dice_3(k: f32, seed: f32) -> f32 { std.f32.fract(std.f32.sin(k * 12.9898 + seed * 78.233) * 43758.547 + 4000.0) }
+/// The seconds since something started, or -1 before. The model `k` has no shape, and its place keeps the moment of the start.
+/// The clock of the race stops in a pause, and a new race starts it at 0. Then the event can start again.
+fn World.since_3(w: World, mut g: b2d.Game, k: u64, go: bool) -> f32 needs { b2d.Host } {
+    let m = w.view.kinds[k]
+    let now = w.run.clock + w.run.age
+    let from = g.mesh_box(m).middle.x
+    if from > 0.01 && now >= from { return now - from }
+    if from <= 0.01 && !go { return -1.0 }
+    let s = b2d.Shape3 {}
+    let at = b2d.v3(if go { rk.max(now, 0.02) } else { 0.0 }, 0.0, 0.0)
+    s.triangle(at, at, at, 0)
+    g.change_mesh(m, s)
+    if go { 0.0 } else { -1.0 }
+}
+/// Turn the way `a` toward the way `b`. Both are at a right angle.
+@inline fn bend_3(a: b2d.V3, b: b2d.V3, by: f32) -> b2d.V3 { a.mul(std.f32.cos(by)).plus(b, std.f32.sin(by)) }
+
+/// A right hand of stone. `at` is the wrist, `f` goes to the fingers, and `inside` is the side of the palm. `curl` closes each finger, and `spread` opens the thumb.
+fn World.hand_3(w: World, mut g: b2d.Game, at: b2d.V3, f: b2d.V3, inside: b2d.V3, size: f32, curl: [f32; 5], spread: f32) needs { b2d.Host } {
+    let l = inside.cross(f)
+    g.mesh(w.view.kinds[PALM_3], b2d.Place3 { at, turn: b2d.Turn.facing(f, inside), size })
+    let fingers = [(-26.0f32, 60.0f32, -0.15f32, 0.94f32), (-9.0, 64.0, -0.05, 1.04), (8.5, 63.0, 0.05, 1.0), (25.0, 57.0, 0.16, 0.86)]
+    for i in 0..5u64 {
+        let root = at
+        let d = f
+        let n = inside
+        let s = size
+        if i < 4 {
+            let (x, z, open, own) = fingers[i]
+            root = at.plus(l, x * size).plus(f, z * size).plus(inside, -8.0 * size)
+            d = bend_3(f, l, open)
+            s = size * own
+        } else {
+            root = at.plus(l, -31.0 * size).plus(f, 26.0 * size).plus(inside, -3.0 * size)
+            d = bend_3(f, l, -spread)
+            n = bend_3(inside, bend_3(l, f, spread), 0.6)
+            s = size * 1.08
+        }
+        let parts: u32 = if i < 4 { 3 } else { 2 }
+        for k in 0..parts {
+            let by = curl[i] * (if k == 0 { 0.8f32 } else { 1.1 })
+            let next = bend_3(d, n, by)
+            n = bend_3(n, d, -by)
+            d = next
+            let own = s * (1.0 - 0.07 * k.to_f32())
+            g.mesh(w.view.kinds[(if k + 1 == parts { TIP_3 } else { FINGER_3 })], b2d.Place3 { at: root, turn: b2d.Turn.facing(d, n), size: own })
+            root = root.plus(d, 23.0 * own)
+        }
+    }
+}
+/// The head of a king: `f` is where it looks, and `u` is the way to the top of its head. `awake` lights its eyes.
+fn World.king_3(w: World, mut g: b2d.Game, mut light: Vec<b2d.Spot3>, at: b2d.V3, f: b2d.V3, u: b2d.V3, size: f32, awake: f32, crown: bool, time: f32) needs { b2d.Host } {
+    let turn = b2d.Turn.facing(f, u)
+    let l = u.cross(f)
+    g.mesh(w.view.kinds[HEAD_3], b2d.Place3 { at, turn, size })
+    if crown { g.mesh(w.view.kinds[CROWN_3], b2d.Place3 { at: at.plus(u, 170.0 * size).plus(f, -8.0 * size), turn, size }) }
+    if awake <= 0.02 { return }
+    let flicker = awake * (0.92 + 0.08 * std.f32.sin(time * 9.0))
+    g.mesh_as(w.view.kinds[EYES_3], b2d.Place3 { at, turn, size }, b2d.Look { glow: 1.0, color: b2d.hex(0xFFFFFF).with_alpha(rk.min(1.0, awake)), cover: .Clear, shadow: false })
+    for q in [1.0f32, -1.0] {
+        let eye = at.plus(l, 26.0 * size * q).plus(u, 127.0 * size).plus(f, 64.0 * size)
+        light.push(b2d.Spot3 { at: eye, size: 62.0 * size * flicker, tint: b2d.hex(0xFF9030).with_alpha(0.55 * flicker).bits() })
+        light.push(b2d.Spot3 { at: eye, size: 26.0 * size * flicker, tint: b2d.hex(0xFFE0A0).with_alpha(0.8 * flicker).bits() })
+        // Two beams go where it looks.
+        for i in 0..12u32 { let k = i.to_f32() / 12.0; light.push(b2d.Spot3 { at: eye.plus(f, 14.0 + 210.0 * k), size: 16.0 + 40.0 * k, tint: b2d.hex(0xFFB050).with_alpha(0.13 * flicker * (1.0 - k)).bits() }) }
+    }
+}
+/// Stones and dust that fall from a place while something moves. `t` goes from 0 to 1.
+fn World.rubble_3(w: World, mut g: b2d.Game, mut dust: Vec<b2d.Spot3>, at: b2d.V3, wide: f32, high: f32, t: f32, seed: f32, time: f32) needs { b2d.Host } {
+    if t <= 0.0 || t >= 1.0 { return }
+    let much = rk.min(1.0, rk.min(t * 8.0, (1.0 - t) * 3.0))
+    for i in 0..26u32 {
+        let k = i.to_f32() + seed * 50.0
+        let q = std.f32.fract(time * (0.30 + 0.12 * dice_3(k, 1.0)) + dice_3(k, 2.0))
+        let a = 6.28 * dice_3(k, 3.0)
+        g.mesh(w.view.kinds[CHIP_3], b2d.Place3 { at: at.add(way(a).mul(wide * (0.8 + 0.5 * dice_3(k, 4.0)))).add(b2d.v3(0.0, high * dice_3(k, 5.0) - 170.0 * q * q, 0.0)), turn: b2d.Turn.angles(time * 3.0 + k, time * 2.0 + k, 0.0), size: much * (0.7 + 2.2 * dice_3(k, 6.0) * dice_3(k, 6.0)) })
+    }
+    for i in 0..(if rich(g) { 90u32 } else { 36 }) {
+        let k = i.to_f32() + seed * 90.0
+        let q = std.f32.fract(time * 0.34 + dice_3(k, 7.0))
+        let a = 6.28 * dice_3(k, 8.0)
+        dust.push(b2d.Spot3 { at: at.add(way(a).mul(wide * (0.8 + 0.6 * q))).add(b2d.v3(0.0, high * dice_3(k, 9.0) - 70.0 * q * q, 0.0)), size: 10.0 + 30.0 * q, angle: k, tint: b2d.hex(0xE8A880).with_alpha(0.42 * much * (1.0 - q)).bits() })
     }
 }
 
 fn map_3_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
     let eye = w.eye.at
-    let n = w.c.line[std.num.min(w.run.riders[0].node, w.c.line.len().to_u32() - 1).to_u64()]
-    // The sea of clouds goes down with the way. It moves slowly, so nobody sees it.
-    g.mesh_as(w.view.kinds[SEA_3], b2d.Place3 { at: cloud_place_3(eye, n.at.y - 46.0) }, b2d.Look { glow: 0.45 })
-    // Mist lies around the tall needles, where they come out of the clouds.
-    let mist: Vec<b2d.Spot3> = []
-    for (k, e, size) in tall_3(starts_3(legs_3())) {
-        let wide = w.c.line[(k / STEP).to_u64()].wide
-        let p = w.c.spot(k, if e > 0.0 { e + wide } else { e - wide }).0
-        if p.far(eye) > 330.0 { continue }
-        for i in 0..7u32 {
-            let q = i.to_f32()
-            let to = way(q * 0.9 + k).mul(size * (4.4 + 0.8 * std.f32.fract(q * 0.618)))
-            let (x, z) = (p.x + to.x, p.z + to.z)
-            // The same height and colour as the clouds have at this place.
-            let h = 0.65 * swell_3(x, z, 110.0, 6) + 0.35 * swell_3(x, z, 47.0, 7)
-            let y = n.at.y - 46.0 + (h - 0.45) * 30.0
-            if p.y > y { continue }
-            mist.push(b2d.Spot3 { at: b2d.v3(x, y + size * (0.7 + 0.8 * std.f32.fract(q * 0.37)), z), size: size * (6.4 + 1.8 * std.f32.fract(q * 0.71)), angle: q + time * 0.04, tint: b2d.hex(0xD88088).mix(b2d.hex(0xFFC898), rk.clamp((h - 0.3) * 2.3, 0.0, 1.0)).with_alpha(0.85).bits() })
+    let me = w.run.riders[0]
+    let far = me.far(w.c)
+    let up = b2d.v3(0.0, 1.0, 0.0)
+    let (light, dust): (Vec<b2d.Spot3>, Vec<b2d.Spot3>) = ([], [])
+    let toward = rk.clamp(way(w.c.line[rk.min(far / STEP + 5.0, (w.c.line.len() - 1).to_f32()).to_u64()].yaw).dot(w.map.sun.unit()) * 1.3, 0.0, 1.0)
+    g.sun(b2d.Sun { way: w.map.sun.unit(), color: b2d.hex(0xFFC490).mix(b2d.hex(0xA87448), 0.8 * toward), sky: b2d.hex(0x7074A4), ground: b2d.hex(0x966878), soft: 0.25 })
+
+    // The first king: it sleeps, and it wakes when the player lands in its hand. Then it looks at the player all the time.
+    let wake = w.since_3(mut g, WAKE_3, far > 200.0)
+    let k = if wake < 0.0 { 0.0f32 } else { rk.smooth(rk.clamp((wake - 0.4) / 2.8, 0.0, 1.0)) }
+    if far < 1250.0 {
+        let to = me.at.sub(NECK_3.add(b2d.v3(0.0, 175.0, 0.0)))
+        let home: f32 = 2.896
+        let turn = std.f32.atan2(to.x, to.z) - home
+        if turn > PI { turn -= 2.0 * PI }
+        if turn < -PI { turn += 2.0 * PI }
+        turn = rk.clamp(turn, -1.2, 1.0)
+        let tip = rk.clamp(std.f32.atan2(to.y, std.f32.sqrt(to.x * to.x + to.z * to.z)), -0.34, 0.2)
+        let yaw = home + rk.mix(-0.40, turn, k)
+        let (sin, cos) = std.f32.sin_cos(rk.mix(-0.16, tip, k) + (1.0 - k) * 0.01 * std.f32.sin(time * 0.8))
+        let f = way(yaw).mul(cos).plus(up, sin)
+        let u = up.mul(cos).plus(way(yaw), -sin)
+        let shake = if wake > 0.0 && wake < 3.4 { 0.5 * std.f32.sin(time * 40.0) } else { 0.0 }
+        w.king_3(mut g, mut light, NECK_3.add(b2d.v3(shake, 0.0, 0.0)), f, u, BIG_3, k, true, time)
+        w.rubble_3(mut g, mut dust, NECK_3.add(b2d.v3(0.0, 30.0, 0.0)), 98.0, 250.0, wake / 7.0, 1.0, time)
+    }
+    // Its open hand. The fingers move a little, and they rise around the riders.
+    if far < 420.0 {
+        let (a, yaw) = w.c.spot(262.0, 0.0)
+        let (b, _) = w.c.spot(204.0, 0.0)
+        let f = b.sub(a).unit()
+        let inside = way(yaw).mul(-1.0).cross(up).cross(f).unit()
+        if inside.y < 0.0 { inside = inside.mul(-1.0) }
+        let near = rk.smooth(rk.clamp((far - 150.0) / 60.0, 0.0, 1.0))
+        let c = [0.0f32, 0.0, 0.0, 0.0, 0.0]
+        for i in 0..5u64 { c[i] = (if i == 0 || i == 3 { 0.36 } else { 0.13 }) + 0.12 * near + 0.05 * std.f32.sin(time * 0.9 + 0.7 * i.to_f32()) }
+        c[4] = 0.12 + 0.10 * near
+        w.hand_3(mut g, a.plus(inside, -8.0), f, inside, 1.0, c, 1.15)
+    }
+
+    // The crown on the ground, and the head that lost it. Its eyes open when the player rides over the crown.
+    if far > 1100.0 && far < 1800.0 {
+        let (o, yaw) = w.c.spot(CROWN_AT_3, 0.0)
+        let n = w.c.line[(CROWN_AT_3 / STEP).to_u64()]
+        let f = way(yaw).sub(b2d.v3(0.0, n.drop, 0.0)).unit()
+        let u = f.cross(left_of(yaw)).unit()
+        if u.y < 0.0 { u = u.mul(-1.0) }
+        g.mesh(w.view.kinds[CROWN_3], b2d.Place3 { at: o.plus(u, -22.6), turn: b2d.Turn.facing(f, u) })
+        let l = left_of(yaw)
+        let open = rk.smooth(rk.clamp((far - 1330.0) / 50.0, 0.0, 1.0))
+        let to = me.at.sub(o.plus(l, 150.0))
+        let look = l.mul(-1.0).plus(way(yaw), rk.clamp(to.dot(way(yaw)) / 150.0, -0.5, 0.5)).add(b2d.v3(0.0, 0.12, 0.0)).unit()
+        let side = way(yaw).mul(-0.86).add(b2d.v3(0.0, 0.5, 0.0))
+        let top = side.plus(look, -side.dot(look)).unit()
+        w.king_3(mut g, mut light, o.plus(l, 158.0).plus(way(yaw), 122.0).add(b2d.v3(0.0, -52.0, 0.0)), look, top, 1.0, open, false, time)
+    }
+
+    // The second hand stands on its fingers over the way. It drums on the ground until the riders come.
+    if far > 1380.0 && far < 2050.0 {
+        let (o, yaw) = w.c.spot(HAND_AT_3, 0.0)
+        let l = left_of(yaw)
+        let f = bend_3(l, up, 0.22)
+        let inside = bend_3(up, l, -0.22).mul(-1.0)
+        let still = rk.smooth(rk.clamp((HAND_AT_3 - 40.0 - far) / 60.0, 0.0, 1.0))
+        let c = [0.0f32, 0.0, 0.0, 0.0, 0.0]
+        for i in 0..5u64 {
+            let beat = rk.max(0.0, std.f32.sin(time * 4.6 - 0.75 * i.to_f32()))
+            c[i] = 0.56 - 0.26 * still * beat * beat
+            if i < 4 && beat <= 0.02 && still > 0.1 { let e = i.to_f32(); for j in 0..3u32 { dust.push(b2d.Spot3 { at: o.plus(l, 34.0 + 4.0 * j.to_f32()).plus(way(yaw), 24.0 * (e - 1.5)).add(b2d.v3(0.0, 2.0, 0.0)), size: 9.0 + 5.0 * j.to_f32(), tint: b2d.hex(0xFFE4D0).with_alpha(0.3).bits() }) } }
         }
+        let at = o.plus(l, -108.0).add(b2d.v3(0.0, 53.0, 0.0))
+        w.hand_3(mut g, at, f, inside, 1.3, c, 0.8)
+        g.mesh(w.view.kinds[FORE_3], b2d.Place3 { at, turn: b2d.Turn.facing(f, inside.mul(-1.0)), size: 1.3 })
+        w.rubble_3(mut g, mut dust, o.plus(l, -20.0).add(b2d.v3(0.0, 40.0, 0.0)), 34.0, 10.0, rk.clamp((far - 1640.0) / 330.0, 0.0, 1.0), 2.0, time)
     }
-    if mist.len() > 0 { g.sprites(b2d.Look { image: .Some(w.view.puff.anchored(0.5, 0.5)), cover: .Clear, glow: 0.8 }, .Camera, mist) }
-    // The sun and its shine. They are near the eye, so that the fog does not take their light.
-    let to = b2d.v3(0.42, 0.155, 0.86).unit()
-    let dot = w.view.puff.anchored(0.5, 0.5)
-    let shine = b2d.Look { cover: .Add, both_sides: true, glow: 1.0 }
-    g.mesh_as(w.view.kinds[SUN_3], b2d.Place3 { at: eye.plus(to, 112.0), turn: b2d.Turn.facing(to.mul(-1.0), b2d.v3(0.0, 1.0, 0.0)), size: 10.5 }, shine)
-    for i in 0..12u32 {
-        let k = i.to_f32()
-        let m = w.c.line[(20.0 + k * 46.0).to_u64()]
-        let q: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
-        let at = m.at.plus(left_of(m.yaw), q * (260.0 + 130.0 * std.f32.fract(k * 0.618)))
-        let size = 90.0 + 70.0 * std.f32.fract(k * 0.37)
-        g.mesh(w.view.kinds[PEAK_3], b2d.Place3 { at: b2d.v3(at.x, m.at.y - 110.0, at.z), turn: b2d.Turn.angles(k * 2.0, 0.0, 0.0), stretch: b2d.v3(size, 150.0 + 90.0 * std.f32.fract(k * 0.71), size) })
+
+    // The last king comes up out of the ground behind the finish.
+    if far > 1960.0 {
+        let last = w.since_3(mut g, LAST_3, far > 2050.0)
+        let e = if last < 0.0 { 0.0f32 } else { rk.smooth(rk.clamp(last / 3.4, 0.0, 1.0)) }
+        let n = w.c.line[w.c.line.len() - 1]
+        let f = way(n.yaw)
+        let at = n.at.plus(f, 128.0).plus(left_of(n.yaw), 14.0).add(b2d.v3(0.0, -178.0 + 122.0 * e, 0.0))
+        let to = me.at.sub(at.add(b2d.v3(0.0, 120.0, 0.0))).unit()
+        let look = to.add(b2d.v3(0.0, 0.08, 0.0)).unit()
+        let u = up.plus(look, -up.dot(look)).unit()
+        w.king_3(mut g, mut light, at, look, u, 1.0, rk.clamp((last - 1.6) / 1.4, 0.0, 1.0), true, time)
+        w.rubble_3(mut g, mut dust, n.at.plus(f, 120.0).add(b2d.v3(0.0, 0.0, 0.0)), 72.0, 40.0, last / 8.0, 3.0, time)
     }
-    // Birds over the ridge.
-    for i in 0..7u32 {
-        let k = i.to_f32()
-        let a = time * (0.22 + 0.03 * k) + k * 0.9
-        let m = w.c.line[std.num.min(w.run.riders[0].node.to_i32() / 40 * 40 + 46, w.c.line.len().to_i32() - 1).to_u64()]
-        g.mesh(w.view.kinds[BIRD_3], b2d.Place3 { at: m.at.add(way(a).mul(30.0 + 5.0 * k)).add(b2d.v3(0.0, 22.0 + 2.5 * k + 2.0 * std.f32.sin(time + k), 0.0)), turn: b2d.Turn.angles(a + PI * 0.5, 0.0, 0.35) })
+
+    // Birds circle around the first king, the crown and the second hand.
+    for i in 0..42u32 {
+        let e = i.to_f32()
+        let group = i / 14
+        let (o, _) = w.c.spot(match group { 0 => 330.0, 1 => CROWN_AT_3, _ => 1900.0 }, 0.0)
+        if o.far(eye) > 600.0 { continue }
+        let a = time * (0.20 + 0.05 * dice_3(e, 1.0)) + e * 0.46
+        let at = o.add(way(a).mul(50.0 + 50.0 * dice_3(e, 2.0))).add(b2d.v3(0.0, 44.0 + 40.0 * dice_3(e, 3.0) + 4.0 * std.f32.sin(time * 0.7 + e), 0.0))
+        g.mesh(w.view.kinds[BIRD_3], b2d.Place3 { at, turn: b2d.Turn.angles(a + PI * 0.5, 0.0, -0.4), stretch: b2d.v3(1.0, 0.4 + 1.9 * std.f32.sin(time * (5.0 + 2.0 * dice_3(e, 4.0)) + e), 1.0) })
     }
-    let last = w.c.long() - 50.0
-    if n.at.far(w.c.spot(last, 0.0).0) < 300.0 {
-        let light: Vec<b2d.Spot3> = []
-        for q in [1.0f32, -1.0] { flames_3(mut light, w.c.spot(last, q * 21.5).0.add(b2d.v3(0.0, 0.4, 0.0)), time + q, 12, 3.4, 2.0) }
-        g.sprites(b2d.Look { image: .Some(dot), cover: .Add, glow: 1.0 }, .Camera, light)
-    }
-    // The fire of the hut, and the smoke of its chimney.
-    let (fire, yaw) = w.c.spot(FIRE_3, 1.5 + w.c.line[(FIRE_3 / STEP).to_u64()].wide)
-    if fire.far(eye) > 320.0 { return }
-    let (hut, _) = w.c.spot(FIRE_3 + 18.0, 5.0 + w.c.line[(FIRE_3 / STEP).to_u64()].wide)
-    let light: Vec<b2d.Spot3> = []
-    flames_3(mut light, fire.add(b2d.v3(0.0, 0.4, 0.0)), time, 16, 3.4, 2.0)
-    light.push(b2d.Spot3 { at: fire.add(b2d.v3(0.0, 1.2, 0.0)), size: 7.0 + 0.6 * std.f32.sin(time * 11.0), tint: b2d.hex(0xFF7A20).with_alpha(0.35).bits() })
-    g.sprites(b2d.Look { image: .Some(dot), cover: .Add, glow: 1.0 }, .Camera, light)
-    let grey: Vec<b2d.Spot3> = []
-    smoke_3(mut grey, hut.plus(way(yaw + PI * -0.72), -1.2).plus(left_of(yaw + PI * -0.72), 2.6).add(b2d.v3(0.0, 9.4, 0.0)), time, 12, 16.0, 3.4, b2d.v3(0.7, 0.0, -0.4), b2d.hex(0xE8A8A0), 0.55)
-    g.sprites(b2d.Look { image: .Some(dot), cover: .Clear, glow: 1.0 }, .Camera, grey)
+    g.sprites(b2d.Look { image: .Some(w.view.puff), cover: .Clear, glow: 0.9 }, .Camera, dust)
+    g.sprites(b2d.Look { image: .Some(w.view.puff), cover: .Add, glow: 1.0, fog: false }, .Camera, light)
 }

@@ -248,6 +248,14 @@ fn lay(line: Vec<Node>, m: Map) -> b2d.Heights {
     move h
 }
 
+/// The colour of the ground at a place.
+fn Course.tone(c: Course, p: b2d.V3) -> u32 {
+    let h = c.ground
+    let i = std.num.min(rk.max(0.0, (p.x - h.x) / h.cell + 0.5).to_u32(), h.w - 1)
+    let j = std.num.min(rk.max(0.0, (p.z - h.z) / h.cell + 0.5).to_u32(), h.d - 1)
+    h.colors[(j * h.w + i).to_u64()]
+}
+
 /// Put the things that grow everywhere beside the track.
 fn Course.plant(mut c: Course, m: Map) {
     let dice = b2d.Random.new(m.seed.to_u64() + 77)
