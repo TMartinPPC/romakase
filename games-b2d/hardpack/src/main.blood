@@ -159,6 +159,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         if start == "bot" || start == "look" { screen = .Play; w.run.riders[0].skill = 0.5 }
         if start == "maps" { screen = .Maps }
         if start == "riders" { screen = .Riders }
+        let snd = Sounds.load(mut g)?
         let hands = rk.Hands.new()
         let menu = rk.Menu.new()
         let wipe = rk.Wipe.new()
@@ -226,9 +227,22 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 told = true
                 menu = rk.Menu.new()
                 fresh = rec.take(w.run, w.c)
+                if fresh { snd.play(mut g, "best", 1.0, 1.0, 0.0) }
                 if keeps { g.save("records.txt", rec.text())? }
             }
             if start == "look" { let r = w.run.riders[0]; w.eye.at = r.at.add(way(r.yaw + 2.4).mul(2.6)).add(b2d.v3(0.0, 1.1, 0.0)); w.eye.look = r.at.add(b2d.v3(0.0, 0.7, 0.0)); w.eye.fov = 0.9 }
+
+            // What one hears: the ride, the menus and the song.
+            let loud: f32 = if paused { 0.0 } else if screen == .Play { 1.0 } else { 0.25 }
+            if !paused { snd.tell(mut g, w, loud, dt) }
+            snd.follow(mut g, w, loud, dt)
+            if screen != .Play || paused || w.run.over && w.run.age > 1.2 {
+                if h.step_x != 0 || h.step_y != 0 { snd.play(mut g, "menu_move", 1.0, 1.0, 0.0) }
+                if h.a_hit { snd.play(mut g, "menu_ok", 1.0, 1.0, 0.0) }
+                if h.b_hit && screen != .Play { snd.play(mut g, "menu_back", 1.0, 1.0, 0.0) }
+            }
+            snd.sing(mut g, if screen != .Play { "menu" } else if w.run.over { "win" } else { "ride${w.map.song % 6}" })
+            g.music_volume(if paused { 0.2 } else { 0.55 })
 
             w.draw(mut g, dolls, time)
             v.hud(mut g)
