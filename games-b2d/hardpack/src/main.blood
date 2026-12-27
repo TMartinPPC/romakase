@@ -221,7 +221,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         let g = b2d.open(b2d.Setup { title: "Hardpack", width: 1280, height: 720, depth: true, samples: 4, background: b2d.hex(0x9CC4E4) })?
         defer g.close()
         if start == "measure" { g.save("log.txt", measure(pick))?; return }
-        let ui = Ui { big: g.load_font("title.ttf", 48.0)?, small: g.load_font("font.ttf", 32.0)? }
+        let ui = Ui { big: g.load_font("title.ttf", 48.0)?, small: g.load_font("font.ttf", 32.0)?, cards: g.load_image("cards.webp")? }
         let dolls: Vec<Figure> = []
         for i in 0..6u32 { dolls.push(Figure.new(mut g, i)?) }
         let keeps = scene == "" || rk.env("RK_SAVE") != ""
@@ -229,6 +229,8 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         if keeps { if g.load("records.txt")? is .Some(text) { rec = Records.read(text) } }
         let bot = scene != ""
         let rides = start == "bot" || start == "look" || start == "speed"
+        // For pictures of a place without the numbers on it.
+        let bare = rk.env("RK_BARE") != ""
         let (cost, watch) = (Cost {}, rk.env("RK_WORK") != "")
         let (screen, next, want): (Screen, Screen, Mode) = (.Title, .Title, .Race)
         let w = World.new(mut g, if bot { pick } else { rec.map }, if rides { .Race } else { .Demo }, rec.who, [])?
@@ -356,7 +358,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 .Maps => { ui.maps(mut g, v, rec, want) }
                 .Riders => { ui.riders(mut g, v, rec.who) }
                 .Play => {
-                    if !(w.run.over && w.run.age > 0.8) { ui.ride(mut g, v, w.run, w.c, if w.run.best.len() > 0 { w.run.best[w.run.best.len() - 1] } else { 0.0 }) }
+                    if !bare && !(w.run.over && w.run.age > 0.8) { ui.ride(mut g, v, w.run, w.c, if w.run.best.len() > 0 { w.run.best[w.run.best.len() - 1] } else { 0.0 }) }
                     if w.run.over && w.run.age > 0.8 { ui.result(mut g, v, w.run, w.c, rec, fresh); if w.run.age > 1.2 { ui.lines(mut g, menu, ["AGAIN", "OTHER MOUNTAIN", "HOME"], 60.0, v.h - 240.0) } }
                     if paused {
                         g.color(INKY.with_alpha(0.55))
