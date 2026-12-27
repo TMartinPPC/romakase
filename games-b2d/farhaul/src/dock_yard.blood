@@ -352,7 +352,7 @@ fn Desk.place_draw(d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, own: C
     let tx = x + 218.0
     let none = own.room == R_NONE
     let name = if none { "An empty hole" } else { ROOM_NAME[own.room.to_u64()] }
-    rk.words(mut g, l, name, tx, y + 24.0, 32.0, if none { l.paper } else { tone(ROOM[own.room.to_u64()].color, 1.35) }, .Left)
+    rk.words(mut g, l, name, tx, y + 24.0, 32.0, if none { l.paper } else { tone(ROOM[own.room.to_u64()].color, 1.35).mix(hex(0xD8B87A), 0.7) }, .Left)
     if !none { g.font(l.font.sized(32.0)); let nw = g.text_width(name); for k in 0..ROOM_LEVELS { if k < own.level { draw_sign(mut g, a, SIGN_STAR, tx + nw + 24.0 + k.to_f32() * 28.0, y + 25.0, 0.0, 0.62) } } }
     let menu = d.yard.mode == YD_MENU
     let right = x + w * 0.5 + 40.0
@@ -427,7 +427,7 @@ fn Desk.list_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
     let cx = mid + (d.yard.cat.to_f32() - d.yard.slide) * gap + shake
     in_small_room(mut g, a, b, room, 1, cx - 150.0 * 0.38, y + 2.0, 0.38, t, 0.0, 0, true)
     let why = in_room_why(b, room)
-    rk.words(mut g, l, ROOM_NAME[room.to_u64()], x + 12.0, y + 116.0, 32.0, tone(r.color, 1.35), .Left)
+    rk.words(mut g, l, ROOM_NAME[room.to_u64()], x + 12.0, y + 116.0, 32.0, tone(r.color, 1.35).mix(hex(0xD8B87A), 0.7), .Left)
     g.font(l.font.sized(24.0))
     g.color(hex(0xE4D8C8))
     g.text(ROOM_WHAT[room.to_u64()], x + 12.0, y + 134.0)
@@ -516,7 +516,7 @@ fn Desk.grow_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
         g.color(paint.mix(hex(0xFFFFFF), 0.22))
         for i in 0..nx { in_hall_with(mut g, a, Z_SD_CAP, px + (i.to_f32() + 0.5) * 90.0 * s, py, 0.0, s, s) }
         g.color(hex(0xFFFFFF))
-        if k > 1.5 { for q in 0..3u32 { let wy = py + ph * (0.2 + 0.3 * q.to_f32()); in_glow(mut g, a, px + pw, wy, 60.0 + 30.0 * abs(sin(t * 33.0 + q.to_f32())), 0xBFE8FF, 0.9); room_sparks(mut g, px + pw, wy, t + q.to_f32(), 0xFFE08A) } }
+        if k > 1.5 { for q in 0..3u32 { let wy = py + ph * (0.2 + 0.3 * q.to_f32()); in_glow(mut g, a, px + pw, wy, 60.0 + 30.0 * abs(sin(t * 33.0 + q.to_f32())), 0xFFD8A0, 0.9); room_sparks(mut g, px + pw, wy, t + q.to_f32(), 0xFFE08A) } }
     } else {
         let q = k - 2.7
         let hop = 1.0 + 0.16 * sin(q * 11.0) * rk.max(0.0, 1.0 - q * 1.4)

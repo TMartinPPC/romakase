@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import inside_lairs  # noqa: F401  it fills the tables of inside_grim first
 import inside_rooms
 import inside_rooms2
 import inside_rooms3

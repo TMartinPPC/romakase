@@ -64,8 +64,8 @@ fn Flight.edge(f: Flight, v: rk.View, x: f32, y: f32, margin: f32) -> Option<(f3
     let k = rk.max(0.0, rk.min(kx, ky))
     .Some((px + dx * k, py + dy * k, atan2(dy, dx)))
 }
-/// A distance in words that one can compare: 100 units of the world are 1.
-fn sp_far(d: f32) -> str { "${(d / 100.0).to_u32()}" }
+/// A distance in words that one can compare: 100 units of the world are 1 km.
+fn sp_far(d: f32) -> str { "${(d / 100.0).to_u32()} km" }
 /// The seconds that the ship needs for the way that is left.
 fn Flight.seconds_left(f: Flight, b: Book) -> f32 { let fast = b.ship.speed() * b.ship.drive(); f.left / rk.max(200.0, if f.auto && f.drive > 0.8 { rk.max(fast * 0.8, hypot(f.vx, f.vy)) } else { fast }) + (if f.auto { 0.0 } else { 1.0 }) }
 
@@ -185,7 +185,7 @@ fn Flight.course_mark(f: Flight, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art
             let k = rk.smooth((f.drive - 0.3) / 0.7)
             let fast = if f.road > 0.5 { "Star road to ${name}" } else { "Star drive to ${name}" }
             rk.words(mut g, l, fast, v.w * 0.5, v.h - 64.0, 26.0, c.mix(hex(0xFFFFFF), 0.45).with_alpha(k), .Middle)
-            rk.words(mut g, l, "${sp_far(f.left)}   ${secs} s", v.w * 0.5, v.h - 33.0, 26.0, hex(0xFFFFFF).with_alpha(k), .Middle)
+            rk.words(mut g, l, "${sp_far(f.left)} · ${secs} s", v.w * 0.5, v.h - 33.0, 26.0, hex(0xFFFFFF).with_alpha(k), .Middle)
         }
     }
 }

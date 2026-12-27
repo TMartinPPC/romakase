@@ -1,5 +1,5 @@
 """What stands in the rooms of the ship, part one. A room is 300 by 230, its floor is at 206, and the ladder takes x 14 to 58."""
-from inside_kit import *
+from inside_grim import *
 
 
 def desk(x, y, w, c=WOOD, legs=True, h=8):

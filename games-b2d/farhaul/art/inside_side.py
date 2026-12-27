@@ -1,5 +1,5 @@
 """The ship from the side. One room is 90 by 69 units, and 0, 0 is the middle of the room. White parts get the paint of the ship in the code."""
-from inside_kit import *
+from inside_grim import *
 
 W, H = 90, 69
 WHITE = "#ffffff"

@@ -1,5 +1,5 @@
 """What stands in the rooms of the ship, part three: from the garden to the pool."""
-from inside_kit import *
+from inside_grim import *
 from inside_rooms import ROUND, desk, mug
 
 

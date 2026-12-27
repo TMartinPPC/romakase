@@ -1,5 +1,5 @@
 """What stands in the rooms of the ship, part two: turret, thick walls, star drive, tractor beam, radar and kitchen."""
-from inside_kit import *
+from inside_grim import *
 from inside_rooms import ROUND, desk, mug
 
 

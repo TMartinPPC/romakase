@@ -118,7 +118,7 @@ fn Inside.update(mut i: Inside, mut b: Book, mut talk: Talk, mut ears: Ears, h: 
     if i.alarm { ears.hum("in_alarm", 1.0, 1.0) }
     if i.sleep > 0.0 {
         i.sleep -= dt
-        if i.sleep <= 0.0 { i.tell("Good morning. All hearts are full."); ears.play("win") }
+        if i.sleep <= 0.0 { i.tell("You wake up. That is something. All hearts are full"); ears.play("win") }
         i.follow(b, dt)
         return .Stay
     }

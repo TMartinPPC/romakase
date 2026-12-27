@@ -1,5 +1,5 @@
 """The hull, the walls, the windows, the lamps and the ladders of the ship, seen from the side."""
-from inside_kit import *
+from inside_grim import *
 
 
 def make(out):

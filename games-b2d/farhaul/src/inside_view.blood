@@ -69,8 +69,8 @@ fn Inside.draw(mut i: Inside, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
         g.rect(0.0, v.h - 16.0, v.w, 16.0)
         g.rect(0.0, 0.0, 16.0, v.h)
         g.rect(v.w - 16.0, 0.0, 16.0, v.h)
-        rk.panel(mut g, l, v.w * 0.5 - 250.0, 70.0, 500.0, 54.0, hex(0xC9304A))
-        rk.words(mut g, l, "Raiders. Go to the cockpit", v.w * 0.5, 94.0, 32.0, hex(0xFFFFFF), .Middle)
+        rk.panel(mut g, l, v.w * 0.5 - 250.0, 70.0, 500.0, 54.0, hex(0x7A1A20))
+        rk.words(mut g, l, "Raiders. Get to the cockpit", v.w * 0.5, 94.0, 32.0, hex(0xFFFFFF), .Middle)
     }
 }
 
@@ -79,13 +79,14 @@ fn in_frame(mut g: b2d.Game, a: Art, b: Book, c: u64, d: u64, x: f32, y: f32) ne
     in_put(mut g, a, X_SLAB, x, y + IN_FLOOR)
     if d + 1 < b.ship.decks() { in_put(mut g, a, X_HATCH, x + IN_LADDER, y + IN_FLOOR); in_with(mut g, a, X_LADDER, x + IN_LADDER, y + IN_FLOOR + 14.0, 0.0, 1.0, 0.05) }
     if c > 0 { in_put(mut g, a, X_WALL_TOP, x, y); in_put(mut g, a, X_WALL_FOOT, x, y) }
-    if d == 0 { g.color(hex(0x565F85)); g.rect(x, y - 2.0, IN_WIDE, 13.0); g.color(hex(INK)); g.rect(x, y + 9.0, IN_WIDE, 3.0) }
+    if d == 0 { g.color(hex(0x3A3230)); g.rect(x, y - 2.0, IN_WIDE, 13.0); g.color(hex(INK)); g.rect(x, y + 9.0, IN_WIDE, 3.0) }
 }
 
 /// The hull around the rooms, in the colour of the ship.
 fn in_hull(mut g: b2d.Game, a: Art, b: Book, spot: Spot, t: f32, left: f32, right: f32, high: f32, low: f32) needs { b2d.Host } {
     let (w, h) = (b.ship.wide().to_f32() * IN_WIDE, b.ship.decks().to_f32() * IN_HIGH)
-    let paint = hex(PAINTS[b.ship.paint.to_u64()])
+    // Old paint: half of it is soot.
+    let paint = hex(PAINTS[b.ship.paint.to_u64()]).mix(hex(INK), 0.42)
     let m = IN_HULL
     // Legs on the ground, and fire at the back in space.
     if spot != .Space { for i in 0..b.ship.wide() + 1 { if i % 2 == 0 { in_with(mut g, a, X_LEG, rk.min(w - 60.0, 60.0 + i.to_f32() * IN_WIDE), h + m - 8.0, 0.0, 1.0, 0.86) } } }
@@ -96,10 +97,10 @@ fn in_hull(mut g: b2d.Game, a: Art, b: Book, spot: Spot, t: f32, left: f32, righ
         if spot == .Space {
             let long = (if strong { 170.0 } else { 90.0 }) * (1.0 + 0.12 * sin(t * 31.0 + d.to_f32() * 2.0))
             g.blend(.Add)
-            let (hot, cold) = (hex(0x7FD8FF).with_alpha(0.85), hex(0x4F6BFF).with_alpha(0.0))
+            let (hot, cold) = (hex(0xFFA04A).with_alpha(0.8), hex(0xC03A1A).with_alpha(0.0))
             g.quad(a.white, b2d.Corner { x: -m - 66.0 * k, y: y - 44.0 * k, color: hot }, b2d.Corner { x: -m - 66.0 * k, y: y + 44.0 * k, color: hot }, b2d.Corner { x: -m - 66.0 * k - long, y: y + 14.0 * k, color: cold }, b2d.Corner { x: -m - 66.0 * k - long, y: y - 14.0 * k, color: cold })
             g.blend(.Alpha)
-            in_glow(mut g, a, -m - 74.0 * k, y, 76.0 * k, 0x9FE4FF, 0.7)
+            in_glow(mut g, a, -m - 74.0 * k, y, 76.0 * k, 0xFFB060, 0.7)
         }
         in_with(mut g, a, X_NOZZLE, -m + 6.0, y, 0.0, k, k)
     }
@@ -116,9 +117,9 @@ fn in_hull(mut g: b2d.Game, a: Art, b: Book, spot: Spot, t: f32, left: f32, righ
     g.color(paint)
     g.line_width(m - 13.0)
     g.rect_line(-m, -m, w + m * 2.0, h + m * 2.0 - 7.0, 47.0)
-    g.color(paint.mix(hex(0xFFFFFF), 0.45))
+    g.color(paint.mix(hex(0xFFFFFF), 0.12))
     g.round_rect(-m + 34.0, -m + 5.0, w + m * 2.0 - 68.0, 5.0, 2.5)
-    g.color(hex(0xF6F0E2))
+    g.color(hex(0x8A7C68))
     g.rect(-m + 30.0, -m + 15.0, w + m * 2.0 - 60.0, 5.0)
     let n = ((w + m) / 60.0).to_u32()
     for i in 0..n + 1 {
@@ -142,22 +143,22 @@ fn in_outside(mut g: b2d.Game, v: rk.View, a: Art, b: Book, f: Flight, spot: Spo
         .Ground => {
             let p = PLANET[std.num.min(29, b.at).to_u64()]
             let sun = hex(SUN[(b.at / PER_SUN).to_u64() % SUNS].color)
-            rk.sky(mut g, a.white, 0.0, 0.0, v.w, v.h, hex(p.air).mix(hex(p.dark), 0.55), hex(p.air).mix(hex(0xFFFFFF), 0.15))
-            g.color(sun.mix(hex(0xFFFFFF), 0.5).with_alpha(0.9))
+            rk.sky(mut g, a.white, 0.0, 0.0, v.w, v.h, hex(p.dark).mix(hex(INK), 0.72), hex(p.air).mix(hex(0x3A2420), 0.62))
+            g.color(sun.mix(hex(0x3A1410), 0.35).with_alpha(0.9))
             g.circle(v.w * 0.78 - cx * 0.03, v.h * 0.2 - cy * 0.03, 46.0)
             in_glow(mut g, a, v.w * 0.78 - cx * 0.03, v.h * 0.2 - cy * 0.03, 190.0, SUN[(b.at / PER_SUN).to_u64() % SUNS].color, 0.6)
             let floor_y = v.h * 0.5 + (b.ship.decks().to_f32() * IN_HIGH + 78.0 - cy) * zoom
             for row in 0..3u32 {
                 let k = 0.12 + 0.16 * row.to_f32()
-                g.color(hex(p.color).mix(hex(p.air), 0.6 - 0.25 * row.to_f32()).mix(hex(p.dark), 0.1 + 0.12 * row.to_f32()))
+                g.color(hex(p.color).mix(hex(p.air), 0.6 - 0.25 * row.to_f32()).mix(hex(p.dark), 0.1 + 0.12 * row.to_f32()).mix(hex(INK), 0.5 + 0.1 * row.to_f32()))
                 for i in 0..9u32 {
                     let far = i.to_f32() * 210.0 + (row * 97).to_f32() - (cx * k * zoom) % 210.0 - 200.0
                     let high = 90.0 + 50.0 * sin(i.to_f32() * 2.3 + row.to_f32() * 1.7 + b.at.to_f32())
                     g.ellipse(far, floor_y - 40.0 + row.to_f32() * 24.0, 190.0, high + 50.0)
                 }
             }
-            rk.sky(mut g, a.white, 0.0, floor_y, v.w, rk.max(0.0, v.h - floor_y), hex(p.color).mix(hex(p.dark), 0.25), hex(p.dark))
-            g.color(hex(0xFFFFFF).with_alpha(0.35))
+            rk.sky(mut g, a.white, 0.0, floor_y, v.w, rk.max(0.0, v.h - floor_y), hex(p.color).mix(hex(INK), 0.62), hex(p.dark).mix(hex(INK), 0.8))
+            g.color(hex(0x9A8A80).with_alpha(0.4))
             for i in 0..14u32 { let q = i.to_f32(); g.circle((q * 131.0 + t * (12.0 + q)) % v.w, (q * 67.0 + 20.0 * sin(t * 0.6 + q)) % (v.h * 0.8), 2.0 + (i % 3).to_f32()) }
         }
         .Dock => { hall_far(mut g, v, a, b, std.num.min(11, b.at), cx * 0.4 * zoom, t) }
@@ -204,7 +205,7 @@ fn Inside.people(i: Inside, mut g: b2d.Game, a: Art, b: Book) needs { b2d.Host }
         return
     }
     if i.sit { draw_hero(mut g, a, b.who, Pose { x: i.col(b).to_f32() * IN_WIDE + 160.0, y: i.y - 24.0, size: 0.86, face: 1.0, hold: 5, helmet: false }); return }
-    let glad = i.act_age < 0.9 && i.speed < 0.2
+    let glad = false
     draw_hero(mut g, a, b.who, Pose { x: i.x, y: i.y + (if in_pool { 14.0 + 3.0 * sin(i.time * 2.0) } else { 0.0 }), size: 0.88, face: i.face, walk: i.walk, speed: if i.climb != 0 { 1.0 } else { i.speed }, helmet: false, back: i.climb != 0, glad })
 }
 
@@ -213,9 +214,9 @@ fn Inside.words(i: Inside, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: B
     in_purse(mut g, v, l, a, b)
     if i.whole > 0.5 {
         let e = b.ship.cells[i.pick]
-        let name = if e.room == R_NONE { "Room for more" } else { "${ROOM_NAME[e.room.to_u64()]}" }
+        let name = if e.room == R_NONE { "An empty hole" } else { "${ROOM_NAME[e.room.to_u64()]}" }
         rk.words(mut g, l, name, v.w * 0.5, 92.0, 46.0, l.main, .Middle)
-        rk.words(mut g, l, if e.room == R_NONE { "Build here at a station" } else { ROOM_WHAT[e.room.to_u64()] }, v.w * 0.5, 134.0, 26.0, l.paper, .Middle)
+        rk.words(mut g, l, if e.room == R_NONE { "A yard can put a room here" } else { ROOM_WHAT[e.room.to_u64()] }, v.w * 0.5, 134.0, 26.0, l.paper, .Middle)
         rk.help(mut g, l, v, ["D-pad", "Choose", "Let go of L", "Go there"])
         return
     }
@@ -224,8 +225,8 @@ fn Inside.words(i: Inside, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: B
     if i.say_age < 2.6 + i.say.len().to_f32() * 0.03 { in_bubble(mut g, l, v, i.say, sx, sy - 6.0, rk.pop(i.say_age * 5.0)) } else if i.climb == 0 && e.room != R_NONE && i.act_age > 0.6 && i.whole < 0.1 {
         in_hint(mut g, l, "A", in_does(e.room, i.spot), sx, sy - 20.0 + 3.0 * sin(i.time * 4.0))
     }
-    let name = if e.room == R_NONE { "Room for more" } else { ROOM_NAME[e.room.to_u64()] }
-    rk.words(mut g, l, name, v.w * 0.5, 38.0, 38.0, if e.room == R_NONE { l.paper } else { tone(ROOM[e.room.to_u64()].color, 1.35) }, .Middle)
+    let name = if e.room == R_NONE { "An empty hole" } else { ROOM_NAME[e.room.to_u64()] }
+    rk.words(mut g, l, name, v.w * 0.5, 38.0, 38.0, if e.room == R_NONE { l.paper } else { tone(ROOM[e.room.to_u64()].color, 1.35).mix(hex(0xD8B87A), 0.7) }, .Middle)
     if e.room != R_NONE { for k in 0..e.level { draw_sign(mut g, a, SIGN_STAR, v.w * 0.5 + (k.to_f32() - (e.level - 1).to_f32() * 0.5) * 30.0, 72.0, 0.0, 0.55) } }
     if e.room == R_COCKPIT || i.time < 5.0 { rk.words(mut g, l, b.goal(), v.w * 0.5, 106.0, 26.0, l.paper, .Middle) }
     let out = if i.spot == .Space { "To the seat" } else if i.spot == .Dock { "Into the station" } else { "Go out" }
@@ -235,31 +236,31 @@ fn Inside.words(i: Inside, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: B
 fn in_does(room: u32, spot: Spot) -> str {
     match room {
         0 => if spot == .Space { "Sit down" } else { "Fly" }
-        1 => "More fire"
+        1 => "Kick it"
         2 => "What is in it"
-        3 => "Sleep"
+        3 => "Sleep, if you can"
         4 => "Make better"
         5 => "Choose weapons"
         6 => "Touch it"
         7 => "Test it"
-        8 => "Knock"
+        8 => "Count the holes"
         9 => "Spin it"
-        10 => "Lift the duck"
-        11 => "Look around"
-        12 => "Cook"
-        13 => "Plants"
-        14 => "Album"
-        15 => "Pets"
-        16 => "Mix"
-        17 => "A small show"
-        18 => "Say aah"
-        19 => "Breathe in"
-        20 => "Songs"
+        10 => "Lift the skull"
+        11 => "Who is out there"
+        12 => "Cook something"
+        13 => "What grows there"
+        14 => "Read the dead book"
+        15 => "See who bites"
+        16 => "Melt"
+        17 => "Call a drone"
+        18 => "Lie down"
+        19 => "Breathe"
+        20 => "Put on a song"
         21 => "Sell"
-        22 => "Look far"
-        23 => "Say hello"
+        22 => "Listen"
+        23 => "Knock on the bars"
         24 => "Load it"
-        _ => "Jump in"
+        _ => "Get in"
     }
 }
 fn in_key(mut g: b2d.Game, l: rk.Look, key: str, x: f32, y: f32) -> f32 needs { b2d.Host } {
@@ -278,7 +279,7 @@ fn in_hint(mut g: b2d.Game, l: rk.Look, key: str, what: str, x: f32, y: f32) nee
     let k = in_key(mut g, l, key, x - w * 0.5, y)
     rk.words(mut g, l, what, x - w * 0.5 + k + 8.0, y - 2.0, 26.0, l.paper, .Left)
 }
-/// Some words in a white bubble over a head.
+/// Some words in a pale bubble over a head.
 fn in_bubble(mut g: b2d.Game, l: rk.Look, v: rk.View, s: str, x: f32, y: f32, k: f32) needs { b2d.Host } {
     g.font(l.font.sized(25.0))
     let wide = rk.min(430.0, g.text_width(s) + 2.0)
@@ -293,7 +294,7 @@ fn in_bubble(mut g: b2d.Game, l: rk.Look, v: rk.View, s: str, x: f32, y: f32, k:
     g.color(l.ink)
     g.round_rect(left - 4.0, top - 4.0, wide + 44.0, high + 30.0, 20.0)
     g.triangle(tip - 15.0, -14.0, tip + 15.0, -14.0, tip, 8.0)
-    g.color(hex(0xFFF8E8))
+    g.color(hex(0xD8CCB4))
     g.round_rect(left, top, wide + 36.0, high + 22.0, 16.0)
     g.triangle(tip - 10.0, -15.0, tip + 10.0, -15.0, tip, 1.0)
     g.font(l.font.sized(25.0))
