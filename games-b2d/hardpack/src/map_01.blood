@@ -22,7 +22,7 @@ fn pull_1(mut s: b2d.Shape3, line: Vec<(f32, f32)>, z0: f32, z1: f32, side: b2d.
         let (a, b) = (line[i], line[(i + 1) % n])
         s.quad(b2d.v3(a.0, a.1, z1), b2d.v3(a.0, a.1, z0), b2d.v3(b.0, b.1, z0), b2d.v3(b.0, b.1, z1), side.bits())
     }
-    let (o) = line[0]
+    let o = line[0]
     for i in 1..n - 1 {
         let (a, b) = (line[i], line[i + 1])
         s.triangle(b2d.v3(o.0, o.1, z1), b2d.v3(a.0, a.1, z1), b2d.v3(b.0, b.1, z1), end.bits())
@@ -442,52 +442,53 @@ fn kite_1() -> Model {
     Model { near: s, glow: 1.0, end: 600.0 }
 }
 
-const KITE_1: u64 = 34
+const KITE_1: u64 = 31
 
 fn map_1() -> Map {
     let snow = b2d.hex(0xE4E8FF)
-    let sizes = [Size_1 { w: 8.0, d: 9.0, h: 6.0, r: 3.4 }, Size_1 { w: 6.6, d: 8.0, h: 9.2, r: 3.8 }, Size_1 { w: 9.0, d: 8.0, h: 6.2, r: 3.2 }, Size_1 { w: 7.6, d: 8.6, h: 9.0, r: 4.2 }, Size_1 { w: 12.0, d: 10.0, h: 8.6, r: 4.8 }]
+    let sizes = [Size_1 { w: 8.0, d: 9.0, h: 6.0, r: 3.4 }, Size_1 { w: 6.6, d: 8.0, h: 9.2, r: 3.8 }, Size_1 { w: 7.6, d: 8.6, h: 9.0, r: 4.2 }, Size_1 { w: 12.0, d: 10.0, h: 8.6, r: 4.8 }]
     let models: Vec<Model> = [
-        house_1(sizes[0], b2d.hex(0xB4523E), false, snow), house_1(sizes[1], b2d.hex(0xD8A850), true, snow), house_1(sizes[2], b2d.hex(0x4A8C90), false, snow), house_1(sizes[3], b2d.hex(0xE0CDB8), true, snow), house_1(sizes[4], b2d.hex(0x9A5A3A), false, snow)
-        panes_1(sizes[0], 3, 3), panes_1(sizes[1], 8, 3), panes_1(sizes[2], 5, 3), panes_1(sizes[3], 13, 3), panes_1(sizes[4], 21, 5)
+        house_1(sizes[0], b2d.hex(0xB4523E), false, snow), house_1(sizes[1], b2d.hex(0xD8A850), true, snow), house_1(sizes[2], b2d.hex(0xE0CDB8), true, snow), house_1(sizes[3], b2d.hex(0x3E8088), false, snow)
+        panes_1(sizes[0], 3, 3), panes_1(sizes[1], 8, 3), panes_1(sizes[2], 13, 3), panes_1(sizes[3], 21, 5)
         pine_model(b2d.hex(0xB8C8F4)), rock_model(snow, b2d.hex(0x4A4870)), string_1(10.6, 0), string_1(14.6, 2)
         tower_1(false, snow), tower_1(true, snow), market_tree_1(false, snow), market_tree_1(true, snow)
-        stall_1(b2d.hex(0xE8403C), snow), stall_1(b2d.hex(0x2E9C70), snow), snowman_1(snow)
+        stall_1(b2d.hex(0xE8403C), snow), snowman_1(snow)
         low_house_1(false, 14.8, 2.6, 0.3, snow), low_house_1(true, 14.8, 2.6, 0.3, snow), attic_1(false, 0.28, snow), attic_1(true, 0.28, snow)
         bridge_1(false, 45.0, 0.2, snow), bridge_1(true, 45.0, 0.2, snow), gate_1(false, 11.6, snow), gate_1(true, 11.6, snow), stairs_1(0.3, snow)
         arch_1(12.6), arch_1(19.0), post_1(b2d.hex(0xFF6A3C)), string_1(23.0, 1), kite_1(), fire_1()
     ]
     let spots: Vec<Spot> = [
-        Spot { model: 30, far: 30.0, side: 0.0 }, Spot { model: 31, far: 1407.0, side: 0.0 }
-        Spot { model: 21, far: 237.0, side: 0.0 }, Spot { model: 22, far: 237.0, side: 0.0 }
+        Spot { model: 27, far: 30.0, side: 0.0 }, Spot { model: 28, far: 1407.0, side: 0.0 }
+        Spot { model: 18, far: 237.0, side: 0.0 }, Spot { model: 19, far: 237.0, side: 0.0 }
         // The market: the tree, the tower and the stalls.
-        Spot { model: 16, far: 486.0, side: 11.0 }, Spot { model: 17, far: 486.0, side: 11.0 }
-        Spot { model: 14, far: 590.0, side: -9.0, edge: true, turn: PI }, Spot { model: 15, far: 590.0, side: -9.0, edge: true, turn: PI }
-        Spot { model: 25, far: 720.0, side: 0.0 }, Spot { model: 26, far: 720.0, side: 0.0 }
-        Spot { model: 23, far: 861.0, side: 5.2 }, Spot { model: 24, far: 861.0, side: 5.2 }, Spot { model: 23, far: 876.0, side: 5.2 }, Spot { model: 24, far: 876.0, side: 5.2 }
-        Spot { model: 27, far: 1065.0, side: 0.0 }, Spot { model: 28, far: 1065.0, side: 0.0 }
-        Spot { model: 29, far: 912.0, side: -6.4, turn: -0.05 }, Spot { model: 29, far: 984.0, side: 6.4, turn: -0.04 }
+        Spot { model: 14, far: 486.0, side: 11.0 }, Spot { model: 15, far: 486.0, side: 11.0 }
+        Spot { model: 12, far: 590.0, side: -9.0, edge: true, turn: PI }, Spot { model: 13, far: 590.0, side: -9.0, edge: true, turn: PI }
+        Spot { model: 22, far: 720.0, side: 0.0 }, Spot { model: 23, far: 720.0, side: 0.0 }
+        Spot { model: 20, far: 861.0, side: 5.2 }, Spot { model: 21, far: 861.0, side: 5.2 }, Spot { model: 20, far: 876.0, side: 5.2 }, Spot { model: 21, far: 876.0, side: 5.2 }
+        Spot { model: 24, far: 1065.0, side: 0.0 }, Spot { model: 25, far: 1065.0, side: 0.0 }
+        Spot { model: 26, far: 912.0, side: -6.4, turn: -0.05 }, Spot { model: 26, far: 984.0, side: 6.4, turn: -0.04 }
     ]
     for i in 0..8u32 {
         let k = i.to_f32()
         let left = i % 2 == 0
-        spots.push(Spot { model: 18 + i / 2 % 2, far: 446.0 + k * 11.0, side: if left { 0.2 } else { -0.2 }, edge: true, turn: if left { -PI * 0.5 } else { PI * 0.5 } })
+        spots.push(Spot { model: 16, far: 446.0 + k * 11.0, side: if left { 0.2 } else { -0.2 }, edge: true, turn: if left { -PI * 0.5 } else { PI * 0.5 } })
     }
-    for (far, side) in [(110.0f32, 1.0f32), (322.0f32, -1.0f32), (470.0f32, -1.2f32), (640.0f32, 1.2f32), (906.0f32, 1.0f32), (1210.0f32, -2.0f32), (1340.0f32, 2.0f32)] { spots.push(Spot { model: 20, far, side, edge: true, turn: PI + side * 0.6 }) }
+    for (far, side) in [(110.0f32, 1.0f32), (322.0f32, -1.0f32), (470.0f32, -1.2f32), (640.0f32, 1.2f32), (906.0f32, 1.0f32), (1210.0f32, -2.0f32), (1340.0f32, 2.0f32)] { spots.push(Spot { model: 17, far, side, edge: true, turn: PI + side * 0.6 }) }
     // Houses along the lane, wall to wall, and two more rows on the slopes behind them.
     let dice = b2d.Random.new(12)
     for q in [1.0f32, -1.0] {
         let far: f32 = 48.0
         let last: u32 = 9
         while far < 1040.0 {
-            let kind = dice.below(5).to_u32()
-            if kind == last { kind = (kind + 1) % 5 }
+            // No two houses of the same kind stand side by side.
+            let kind = dice.below(4).to_u32()
+            if kind == last { kind = (kind + 1) % 4 }
             last = kind
             let o = sizes[kind.to_u64()]
             far += o.w * 0.5 + 0.8
             let away = far > 672.0 && far < 772.0 || q < 0.0 && far > 566.0 && far < 616.0
             if !away {
-                for m in [kind, kind + 5] { spots.push(Spot { model: m, far, side: q * (if far > 440.0 && far < 552.0 { 4.4 } else { 1.9 } + o.d * 0.5), edge: true, turn: -q * PI * 0.5 }) }
+                for m in [kind, kind + 4] { spots.push(Spot { model: m, far, side: q * (if far > 440.0 && far < 552.0 { 4.4 } else { 1.9 } + o.d * 0.5), edge: true, turn: -q * PI * 0.5 }) }
             }
             far += o.w * 0.5 + 0.8 + dice.range(0.0, 2.0)
         }
@@ -496,25 +497,26 @@ fn map_1() -> Map {
             while far < 1030.0 {
                 far += step + dice.range(0.0, 5.0)
                 if far > 650.0 && far < 790.0 || q < 0.0 && far > 550.0 && far < 640.0 { continue }
-                let kind = dice.below(4).to_u32()
+                let kind = dice.below(3).to_u32()
                 let turn = -q * PI * 0.5 + dice.range(-0.25, 0.25)
-                for m in [kind, kind + 5] { spots.push(Spot { model: m, far, side: q * (e + dice.range(-2.0, 2.0) * 0.0), edge: true, turn }) }
+                for m in [kind, kind + 4] { spots.push(Spot { model: m, far, side: q * (e + dice.range(-2.0, 2.0)), edge: true, turn }) }
             }
         }
     }
     // The lanterns show the way.
-    for far in [45.0f32, 62.0, 78.0, 99.0, 120.0, 141.0, 162.0, 183.0, 291.0, 309.0, 327.0, 345.0, 363.0, 381.0, 399.0, 417.0, 567.0, 588.0, 609.0, 630.0, 651.0, 906.0, 927.0, 948.0, 969.0, 990.0, 1011.0] { spots.push(Spot { model: 12, far, side: 0.0 }) }
-    for far in [207.0f32, 276.0, 790.0, 811.0, 1032.0] { spots.push(Spot { model: 13, far, side: 0.0 }) }
-    for far in [444.0f32, 465.0, 510.0, 531.0] { spots.push(Spot { model: 33, far, side: 0.0 }) }
-    for i in 0..19u32 { for q in [1.0f32, -1.0] { spots.push(Spot { model: 32, far: 1128.0 + i.to_f32() * 15.0, side: q * 0.8, edge: true, turn: -q * PI * 0.5 }) } }
+    for far in [45.0f32, 62.0, 78.0, 99.0, 120.0, 141.0, 162.0, 183.0, 291.0, 309.0, 327.0, 345.0, 363.0, 381.0, 399.0, 417.0, 567.0, 588.0, 609.0, 630.0, 651.0, 906.0, 927.0, 948.0, 969.0, 990.0, 1011.0] { spots.push(Spot { model: 10, far, side: 0.0 }) }
+    for far in [207.0f32, 276.0, 790.0, 811.0, 1032.0] { spots.push(Spot { model: 11, far, side: 0.0 }) }
+    for far in [444.0f32, 465.0, 510.0, 531.0] { spots.push(Spot { model: 30, far, side: 0.0 }) }
+    for i in 0..19u32 { for q in [1.0f32, -1.0] { spots.push(Spot { model: 29, far: 1128.0 + i.to_f32() * 15.0, side: q * 0.8, edge: true, turn: -q * PI * 0.5 }) } }
     // Farms, fires and trees in the valley.
     for i in 0..16u32 {
         let k = i.to_f32()
         let q: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
-        for m in [i * 3 % 4, i * 3 % 4 + 5] { spots.push(Spot { model: m, far: 1138.0 + k * 18.0, side: q * (15.0 + 9.0 * std.f32.fract(k * 0.37)), edge: true, turn: -q * (PI * 0.5 - 0.5) }) }
-        if i % 4 < 2 { spots.push(Spot { model: 35, far: 1150.0 + k * 18.0, side: q * 5.0, edge: true }) }
+        let kind = i % 3
+        for m in [kind, kind + 4] { spots.push(Spot { model: m, far: 1138.0 + k * 18.0, side: q * (15.0 + 9.0 * std.f32.fract(k * 0.37)), edge: true, turn: -q * (PI * 0.5 - 0.5) }) }
+        if i % 4 < 2 { spots.push(Spot { model: 32, far: 1150.0 + k * 18.0, side: q * 5.0, edge: true }) }
     }
-    for far in [1290.0f32, 1335.0, 1380.0] { spots.push(Spot { model: 33, far, side: 0.0 }) }
+    for far in [1290.0f32, 1335.0, 1380.0] { spots.push(Spot { model: 30, far, side: 0.0 }) }
     let lane = Side { bank: 0.9, rise: 0.24 }
     let far = Side { bank: 1.0, rise: 0.16 }
     let low = Side { bank: 0.9, rise: 0.1 }
@@ -530,12 +532,12 @@ fn map_1() -> Map {
             Leg { long: 102.0, drop: 0.2, wide: 7.4, left: DROP, right: DROP, trees: 0.0 }
             Leg { long: 120.0, drop: 0.28, wide: 12.8, ramp: 2.4, left: lane, right: lane, trees: 0.0 }
             Leg { long: 141.0, turn: -62.0, drop: 0.3, wide: 9.4, left: lane, right: low, trees: 0.0 }
-            Leg { long: 111.0, drop: 0.3, wide: 11.4, ramp: 2.4, gap: 11.0, left: low, right: low, trees: 0.0 }
+            Leg { long: 111.0, drop: 0.3, wide: 11.4, ramp: 2.2, gap: 11.0, left: low, right: low, trees: 0.0 }
             Leg { long: 171.0, turn: 46.0, drop: 0.29, wide: 17.0, left: far, right: far, trees: 1.0 }
             Leg { long: 120.0, drop: 0.1, wide: 18.0, left: far, right: far, trees: 0.8, cover: .Snow }
         ]
         models: move models
-        grows: [Grow { model: 10, share: 0.92 }, Grow { model: 11, share: 1.0, small: 0.6, large: 1.6 }]
+        grows: [Grow { model: 8, share: 0.92 }, Grow { model: 9, share: 1.0, small: 0.6, large: 1.6 }]
         spots: move spots
         rails: [RailSpot { far: 852.0, side: 5.2, long: 32.0, high: 2.45 }, RailSpot { far: 912.0, side: -6.4, long: 16.0, high: 0.8 }, RailSpot { far: 984.0, side: 6.4, long: 16.0, high: 0.8 }, RailSpot { far: 330.0, side: 5.0, long: 15.0, high: 0.8 }, RailSpot { far: 1180.0, side: -6.0, long: 20.0 }]
         snow, shade: b2d.hex(0xA8B0EC), rock: b2d.hex(0x4A4870), ice: b2d.hex(0x7C9CF0)
@@ -545,7 +547,7 @@ fn map_1() -> Map {
     }
 }
 fn round_1(x: f32, size: f32) -> f32 { x - std.f32.floor(x / size) * size }
-/// Paper lanterns go up over the village, and smoke comes from the chimneys of the low house.
+/// Paper lanterns go up over the village, smoke comes from the chimneys of the low house, and the valley has fireworks.
 fn map_1_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
     let wide: f32 = 260.0
     let high: f32 = 76.0
@@ -559,6 +561,18 @@ fn map_1_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
         let size = rk.min(1.0, rk.min(y / 10.0, (high - y) / 14.0)) * (0.7 + 0.5 * b)
         if size > 0.02 { g.mesh(w.view.kinds[KITE_1], b2d.Place3 { at, size }) }
     }
+    let puffs: Vec<b2d.Spot3> = []
+    if w.run.riders[0].node > 30 && w.run.riders[0].node < 92 {
+        // The two chimneys stand beside the lip of the first ramp.
+        let (foot, yaw) = w.c.spot(237.0, 0.0)
+        for i in 0..20u32 {
+            let age = std.f32.fract(time * 0.22 + i.to_f32() * 0.05)
+            let q: f32 = if i % 2 == 0 { 8.0 } else { -8.0 }
+            let at = foot.plus(way(yaw), 15.0 + 2.0 * age * age).plus(left_of(yaw), q + 1.6 * age)
+            puffs.push(b2d.Spot3 { at: b2d.v3(at.x, foot.y + 1.7 + 8.0 * age, at.z), size: 0.8 + 2.8 * age, angle: i.to_f32(), tint: b2d.hex(0xB8B4E0).with_alpha(0.55 * (1.0 - age) * rk.min(1.0, age * 9.0)).bits() })
+        }
+        g.sprites(b2d.Look { image: .Some(w.view.puff), cover: .Clear, glow: 1.0 }, .Camera, puffs)
+    }
     // Fireworks over the valley, for riders who are out of the gate.
     if w.run.riders[0].node < 338 { return }
     let sparks: Vec<b2d.Spot3> = []
@@ -569,12 +583,12 @@ fn map_1_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
         let h = n * 7.13 + j.to_f32() * 3.7
         let m = w.c.line[(400.0 + 70.0 * std.f32.fract(h * 0.618)).to_u64()]
         let at = m.at.plus(left_of(m.yaw), 130.0 * (std.f32.fract(h * 0.383) - 0.5)).add(b2d.v3(0.0, 42.0 + 26.0 * std.f32.fract(h * 0.271), 0.0))
-        let tone = tones[(std.f32.fract(h * 0.147) * 5.0).to_u64() % 5]
+        let tone = tones[(n + 2.0 * j.to_f32()).to_u64() % 5]
         let r = 24.0 * (1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k))
         for i in 0..48u32 {
             let y = 1.0 - 2.0 * (i.to_f32() + 0.5) / 48.0
             let out = way(i.to_f32() * 2.4).mul(std.f32.sqrt(1.0 - y * y))
-            sparks.push(b2d.Spot3 { at: at.add(b2d.v3(out.x * r, y * r - 9.0 * k * k, out.z * r)), size: 2.6 * (1.0 - k), tint: tone.mix(PAPER, 0.4 * (1.0 - k)).with_alpha(1.0 - k * k).bits() })
+            sparks.push(b2d.Spot3 { at: at.add(b2d.v3(out.x * r, y * r - 9.0 * k * k, out.z * r)), size: 5.4 * (1.0 - 0.8 * k), tint: tone.mix(PAPER, 0.5 * (1.0 - k) * (1.0 - k)).with_alpha(1.0 - k * k).bits() })
         }
     }
     g.sprites(b2d.Look { image: .Some(w.view.puff), cover: .Add, glow: 1.0 }, .Camera, sparks)
