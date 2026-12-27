@@ -72,6 +72,7 @@ The compiler is in `~/.cache/romakase-b2d/blood`, and the Python tools are in `~
 
 - Use files with the CC0 licence only. `tools/sound.sh` makes them equally loud. One piece of music has 90 to 120 seconds at most, and a game has 6 MB at most. `farhaul` is much larger than the others and can have 16 MB. `hardpack` has eight songs and can have 12 MB.
 - `tools/small.py SLUG` makes the picture sheets about 70 percent smaller. Run it as the last step before a commit, because `tools/build.sh SLUG art` writes the full pictures again. For `farhaul` use `--keep la_pat`, because the floors need all their colors.
+- `tools/device-speed.sh SLUG user@host "SCENE"` measures a game on a device over SSH: frames, work, temperatures and clocks. With `local` in place of the device it runs on this PC. `hardpack` has the scenes `speed 0` to `speed 11` for it.
 - A game with many large sheets can have the empty file `art/half_on_arm`. The pack for the handhelds then uses `tools/half.py`, which makes each sheet half as wide and half as high. This needs a quarter of the memory, and looks the same on 640x480. `farhaul` uses it.
 - `music_volume` is 0.5 to 0.6. A sound that plays often gets a random pitch between 0.9 and 1.1.
 
