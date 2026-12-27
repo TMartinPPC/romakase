@@ -26,7 +26,8 @@ remote() { "${ssh[@]}" -o ControlMaster=auto -o ControlPath="$TMP/ssh" -o Contro
 cleanup() {
   if [[ "$dir" == /tmp/device-speed.* ]]; then
     remote "[ ! -f $dir/pid ] || kill \$(cat $dir/pid) 2>/dev/null; rm -rf $dir" </dev/null || true
-    "${ssh[@]}" -o ControlPath="$TMP/ssh" -O exit "$host" 2>/dev/null || true
+    # A connection that was open before stays open.
+    [[ "${ssh[*]}" == *ControlPath* ]] || "${ssh[@]}" -o ControlPath="$TMP/ssh" -O exit "$host" 2>/dev/null || true
   fi
   rm -rf "$TMP"
 }
