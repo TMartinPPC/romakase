@@ -172,7 +172,10 @@ fn lay(line: Vec<Node>, m: Map) -> b2d.Heights {
             let p = (j * w + i).to_u64()
             let x = h.x + i.to_f32() * cell
             let n = line[if sum[p] > 0.0 { which[p].to_u64() } else { beside }]
-            let base = if sum[p] > 0.0 { h.at[p] / sum[p] } else { n.at.y }
+            // Far behind the finish and far before the start, the ground goes on with the same slope.
+            let f = way(n.yaw)
+            let on = if beside == 0 || beside + 1 == line.len() { n.drop * ((x - n.at.x) * f.x + (z - n.at.z) * f.z) } else { 0.0 }
+            let base = if sum[p] > 0.0 { h.at[p] / sum[p] } else { n.at.y - on }
             let l = left_of(n.yaw)
             let side = (x - n.at.x) * l.x + (z - n.at.z) * l.z
             let gone = (x - n.at.x) * (x - n.at.x) + (z - n.at.z) * (z - n.at.z)
