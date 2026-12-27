@@ -53,7 +53,7 @@ fn measure(n: u32) -> str {
 enum Screen { Title, Maps, Riders, Play }
 
 /// A mountain that is ready: its way, its look, and what the boards do to it.
-struct World { map: Map, c: Course, view: Scenery, tracks: Vec<Track>, spray: Spray, eye: Eye, run: Run }
+struct World { map: Map, c: Course, view: Scenery, tracks: Vec<Track>, spray: Spray, air: Air, eye: Eye, run: Run }
 fn World.new(mut g: b2d.Game, n: u32, mode: Mode, who: u32, move best: Vec<f32>) -> World needs { b2d.Host } fails { b2d.Error } {
     let map = map_of(n)
     let c = Course.new(map)
@@ -63,10 +63,12 @@ fn World.new(mut g: b2d.Game, n: u32, mode: Mode, who: u32, move best: Vec<f32>)
     let run = Run.new(c, mode, n, who, move best)
     let r = run.riders[0]
     let eye = Eye { at: r.at.plus(way(r.yaw), -5.0).add(b2d.v3(0.0, 2.2, 0.0)), yaw: r.yaw, look: r.at, fov: 1.0 }
-    World { map, c, view, tracks, spray: Spray.new(), eye, run }
+    let air = Air.new(mut g, map)
+    World { map, c, view, tracks, spray: Spray.new(), air, eye, run }
 }
 fn World.free(mut g: b2d.Game, move w: World) needs { b2d.Host } {
     for t in w.tracks { g.free_mesh(t.mesh) }
+    g.free_mesh(w.air.lights)
     let s = move w.view
     (move s).free(mut g)
 }
@@ -108,6 +110,10 @@ fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { 
     // The sky comes first, without fog.
     g.begin_3d(lens)
     g.mesh(w.view.sky, b2d.Place3 { at: w.eye.at, size: 1500.0 })
+    if w.map.aurora > 0.0 {
+        g.change_mesh(w.air.lights, curtain(w.map, time))
+        g.mesh(w.air.lights, b2d.Place3 { at: w.eye.at, size: 1450.0 })
+    }
     g.end_3d()
     g.begin_3d(lens)
     g.sun(b2d.Sun { way: w.map.sun.unit(), color: w.map.light, sky: w.map.air, ground: w.map.air.mix(w.map.shade, 0.3), soft: 0.25 })
@@ -116,6 +122,7 @@ fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { 
     g.mesh(w.view.solid, b2d.Place3 {})
     if w.view.roofs is .Some(m) { g.mesh(m, b2d.Place3 {}) }
     w.lamps(mut g)
+    w.more(mut g, time)
     for f in w.view.flocks { g.copies(f) }
     for i in 0..w.run.riders.len() {
         let r = w.run.riders[i]
@@ -124,6 +131,7 @@ fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { 
         dolls[r.figure.to_u64()].draw(mut g, r, time)
     }
     w.spray.draw(mut g, w.view.puff, w.map)
+    w.air.draw(mut g, w.map, w.eye.at, w.view.puff, time)
     g.end_3d()
 }
 

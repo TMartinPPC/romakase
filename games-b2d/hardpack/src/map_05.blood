@@ -1,0 +1,7 @@
+/// Stillwater: the frozen lake and the old dam.
+namespace game
+
+const CARD_5: Card = Card { name: "STILLWATER", place: "The frozen lake and the old dam", top: b2d.hex(0x3D7CC9), low: b2d.hex(0xCFE3F5), snow: b2d.hex(0xF2F6FF), shade: b2d.hex(0xC2D2EE) }
+
+fn map_5() -> Map { map_0() }
+fn map_5_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {}

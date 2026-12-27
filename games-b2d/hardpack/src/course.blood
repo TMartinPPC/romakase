@@ -10,6 +10,8 @@ const HILL: Side = Side { bank: 2.2, rise: 0.35 }
 const WALL: Side = Side { bank: 6.0, rise: 1.1 }
 const CLIFF: Side = Side { bank: 9.0, rise: 2.6 }
 const OPEN: Side = Side { bank: 0.5, rise: 0.06 }
+/// The wall of a half pipe. Use it on both sides, with `pipe: true`.
+const PIPE: Side = Side { bank: 6.0, rise: 0.03 }
 const DROP: Side = Side { bank: 0.9, rise: -1.7 }
 
 /// What lies on the track.
@@ -38,11 +40,13 @@ struct Leg {
     /// The height of a roof over the track, for caves and tunnels. The sides should be `CLIFF` there. 0 is the open sky.
     roof: f32 = 0.0
     cover: Cover = .Snow
+    /// A half pipe: a rider who flies out over its edge comes back into it.
+    pipe: bool = false
 }
 
 /// A point of the middle line, one for each `STEP` metres.
 @derive(Copy)
-struct Node { at: b2d.V3, yaw: f32, drop: f32, wide: f32, left: Side, right: Side, trees: f32, cover: Cover, hole: bool, roof: f32 }
+struct Node { at: b2d.V3, yaw: f32, drop: f32, wide: f32, left: Side, right: Side, trees: f32, cover: Cover, hole: bool, roof: f32, pipe: bool }
 const STEP: f32 = 3.0
 
 /// A ramp of snow. It goes up from its start to its lip.
@@ -107,7 +111,7 @@ fn Course.new(m: Map) -> Course {
                 before = if l.ramp > 0.0 { 7.0 + l.ramp * 3.0 } else { 0.0 }
             }
             if before > -1.0 { before -= STEP } else if hole > 0.0 { hole -= STEP }
-            line.push(Node { at, yaw, drop: now.drop, wide: now.wide, left: now.left, right: now.right, trees: now.trees, cover: l.cover, hole: before <= -1.0 && hole > 0.0, roof: l.roof })
+            line.push(Node { at, yaw, drop: now.drop, wide: now.wide, left: now.left, right: now.right, trees: now.trees, cover: l.cover, hole: before <= -1.0 && hole > 0.0, roof: l.roof, pipe: l.pipe })
             if l.ramp > 0.0 && i == n / 2 { ramps.push(Ramp { at, yaw, wide: rk.min(now.wide * 0.55, 6.5), long: 7.0 + l.ramp * 3.0, high: l.ramp, slope: now.drop }) }
             at = at.plus(way(yaw), STEP)
             at.y -= now.drop * STEP

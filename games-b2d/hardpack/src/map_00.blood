@@ -28,3 +28,4 @@ fn map_0() -> Map {
         rails: [RailSpot { far: 560.0, side: -5.0, long: 20.0 }, RailSpot { far: 1130.0, side: 6.0, long: 18.0, high: 0.8 }]
     }
 }
+fn map_0_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {}

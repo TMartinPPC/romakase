@@ -1,0 +1,7 @@
+/// The Split: the glacier with the deep cracks.
+namespace game
+
+const CARD_2: Card = Card { name: "THE SPLIT", place: "The glacier with the deep cracks", top: b2d.hex(0x3D7CC9), low: b2d.hex(0xCFE3F5), snow: b2d.hex(0xF2F6FF), shade: b2d.hex(0xC2D2EE) }
+
+fn map_2() -> Map { map_0() }
+fn map_2_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {}

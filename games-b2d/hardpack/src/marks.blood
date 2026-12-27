@@ -8,7 +8,7 @@ const TRACK: u64 = 90
 fn Track.new(mut g: b2d.Game, m: Map) -> Track needs { b2d.Host } {
     let s = b2d.Shape3 {}
     s.quad(b2d.V3 {}, b2d.V3 {}, b2d.V3 {}, b2d.V3 {}, 0)
-    Track { at: [], last: b2d.V3 {}, mesh: g.make_mesh(s, b2d.Look { cover: .Clear, on_ground: true, glow: 1.0, color: m.shade.mix(m.air, 0.55) }) }
+    Track { at: [], last: b2d.V3 {}, mesh: g.make_mesh(s, b2d.Look { cover: .Clear, on_ground: true, color: m.shade.mix(m.rock, 0.3) }) }
 }
 fn Track.add(mut t: Track, r: Rider, c: Course) {
     if r.state == .Wait || r.at.far(t.last) < 0.55 { return }

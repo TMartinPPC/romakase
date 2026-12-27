@@ -222,6 +222,16 @@ fn Rider.fly(mut r: Rider, c: Course, h: Steer, dt: f32) {
     r.v.y -= G * dt
     r.v = r.v.mul(1.0 - 0.0012 * r.v.len() * dt)
     r.at = r.at.plus(r.v, dt)
+    let here = c.line[r.node.to_u64()]
+    if here.pipe {
+        // Over the edge of a half pipe, the way goes straight up, and then back into it.
+        let l = left_of(here.yaw)
+        let side = c.side(r.at, r.node)
+        let over = std.f32.abs(side) - here.wide - 4.6
+        let out = r.v.dot(l) * (if side > 0.0 { 1.0 } else { -1.0 })
+        if over > -1.5 && out > -2.0 { r.v = r.v.plus(l, (if side > 0.0 { -1.0 } else { 1.0 }) * (out + 2.0) * rk.ease(9.0, dt)) }
+        if over > 0.0 { r.at = r.at.plus(l, (if side > 0.0 { -1.0 } else { 1.0 }) * over) }
+    }
     let (y, n, _) = c.under(r.at.x, r.at.z)
     let high = r.at.y - y
     // Seconds until the snow, about.
@@ -407,6 +417,8 @@ fn Rider.mind(r: Rider, c: Course) -> Steer {
     // Take the inner side of the next turn.
     let bow = rk.turn_to(n.yaw, c.line[far.to_u64()].yaw)
     let lane = rk.clamp(r.lane * n.wide * 0.5 + bow * 9.0, -n.wide * 0.7, n.wide * 0.7)
+    // In a half pipe, from wall to wall.
+    if n.pipe { lane = n.wide * 1.5 * std.f32.sin(r.node.to_f32() * STEP * 0.055 + r.who.to_f32()) }
     // To the middle before a ramp.
     let jump = false
     for p in c.ramps {

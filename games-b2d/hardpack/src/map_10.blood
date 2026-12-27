@@ -1,0 +1,34 @@
+/// Skyfire Pipe: the half pipe under the northern lights.
+namespace game
+
+const CARD_10: Card = Card { name: "SKYFIRE PIPE", place: "The half pipe under the northern lights", top: b2d.hex(0x070B24), low: b2d.hex(0x1F5A6E), snow: b2d.hex(0xBFE8E8), shade: b2d.hex(0x3E7C94) }
+
+fn map_10() -> Map {
+    let snow = b2d.hex(0xDCEBFF)
+    let spots: Vec<Spot> = [Spot { model: 2, far: 30.0, side: 0.0 }, Spot { model: 2, far: 1130.0, side: 0.0 }]
+    // Lamps on both edges, in three colours, one after the other.
+    for i in 0..50u32 {
+        let k = i.to_f32()
+        spots.push(Spot { model: 3 + i % 3, far: 90.0 + k * 20.0, side: if i % 2 == 0 { 8.5 } else { -8.5 }, edge: true })
+    }
+    Map {
+        seed: 101, cell: 2.0, bumps: 0.15, rough: 0.8
+        legs: [
+            Leg { long: 60.0, drop: 0.24, wide: 12.0, trees: 0.5 }
+            Leg { long: 240.0, turn: 10.0, drop: 0.24, wide: 7.5, left: PIPE, right: PIPE, pipe: true, trees: 0.7 }
+            Leg { long: 60.0, drop: 0.26, wide: 11.0, ramp: 2.4, trees: 0.6 }
+            Leg { long: 260.0, turn: -26.0, drop: 0.24, wide: 7.5, left: PIPE, right: PIPE, pipe: true, trees: 0.7 }
+            Leg { long: 60.0, drop: 0.26, wide: 11.0, ramp: 3.0, trees: 0.6 }
+            Leg { long: 300.0, turn: 30.0, drop: 0.25, wide: 8.0, left: PIPE, right: PIPE, pipe: true, trees: 0.7 }
+            Leg { long: 120.0, drop: 0.1, wide: 16.0, left: OPEN, right: OPEN, trees: 0.6 }
+        ]
+        models: [pine_model(b2d.hex(0xA8C8E8)), rock_model(snow, b2d.hex(0x2C3450)), arch_model(b2d.hex(0x3CFFB0)), lamp_model(b2d.hex(0x3CFFB0)), lamp_model(b2d.hex(0xFF5AC8)), lamp_model(b2d.hex(0x5AA0FF))]
+        grows: [Grow { model: 0, share: 0.9 }, Grow { model: 1, share: 1.0, small: 0.6, large: 1.6 }]
+        spots: move spots
+        snow, shade: b2d.hex(0x8CB4E0), rock: b2d.hex(0x2C3450), ice: b2d.hex(0x58D8E0)
+        top: b2d.hex(0x050920), low: b2d.hex(0x1C4A66), stars: true, aurora: 1.0, disc: 0.03
+        sun: b2d.V3 { x: 0.5, y: 0.45, z: 0.7 }, light: b2d.hex(0x5A6C98), air: b2d.hex(0x2E4676)
+        fog_start: 70.0, fog_end: 520.0, song: 5
+    }
+}
+fn map_10_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {}

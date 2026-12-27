@@ -4,12 +4,13 @@ namespace game
 /// A light that belongs to a thing, such as a street lamp.
 @derive(Copy)
 struct Light { at: b2d.V3, color: b2d.Color, reach: f32 }
-struct Scenery { hill: b2d.Ground, solid: b2d.Mesh, roofs: Option<b2d.Mesh>, flocks: Vec<b2d.Copies>, meshes: Vec<b2d.Mesh>, sky: b2d.Mesh, blob: b2d.Mesh, puff: b2d.Image, lights: Vec<Light> }
+/// `kinds` has the mesh of each model of the map, in the same order.
+struct Scenery { kinds: Vec<b2d.Mesh>, hill: b2d.Ground, solid: b2d.Mesh, roofs: Option<b2d.Mesh>, flocks: Vec<b2d.Copies>, meshes: Vec<b2d.Mesh>, sky: b2d.Mesh, blob: b2d.Mesh, puff: b2d.Image, lights: Vec<Light> }
 
 fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host } fails { b2d.Error } {
     let snow = g.load_texture("snow.png", b2d.Coat { slant: 4.0 })?
     let hill = g.make_ground(c.ground, b2d.Look { image: .Some(snow) }, b2d.Tiles { fine: 90.0, piece: 32, tile: 7.0 })
-    let meshes: Vec<b2d.Mesh> = []
+    let (meshes, kinds): (Vec<b2d.Mesh>, Vec<b2d.Mesh>) = ([], [])
     let flocks: Vec<b2d.Copies> = []
     let lights: Vec<Light> = []
     // A soft dark spot for shadows.
@@ -28,6 +29,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host }
         let look = b2d.Look { glow: o.glow, both_sides: o.both_sides }
         let near = g.make_mesh(o.near, look)
         meshes.push(near)
+        kinds.push(near)
         if o.far is .Some(s) {
             let low = g.make_mesh(s, look)
             meshes.push(low)
@@ -59,7 +61,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host }
     let roofs: Option<b2d.Mesh> = if cave.order.len() > 0 { .Some(g.make_mesh(cave, b2d.Look { image: .Some(snow) })) } else { .None }
     meshes.push(blob)
     meshes.push(under)
-    Scenery { hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?, lights: move lights }
+    Scenery { kinds: move kinds, hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?, lights: move lights }
 }
 /// Give the memory of a mountain back.
 fn Scenery.free(move s: Scenery, mut g: b2d.Game) needs { b2d.Host } {
@@ -165,6 +167,26 @@ fn dome(m: Map) -> b2d.Shape3 {
         let _ = s.point(b2d.Vertex { x: sin * wide, y, z: cos * wide, color: row.1.bits() })
     } }
     for j in 0..4u32 { for i in 0..n { let a = j * (n + 1) + i; s.face(a, a + n + 1, a + n + 2); s.face(a, a + n + 2, a + 1) } }
+    if m.disc > 0.0 {
+        // A disc with a soft ring around it.
+        let to = m.sun.unit().mul(0.992)
+        let l = b2d.v3(0.0, 1.0, 0.0).cross(to).unit()
+        let u = to.cross(l)
+        for (r0, r1, a, b) in [(1.0f32, 2.6f32, 0.45f32, 0.0f32), (0.0f32, 1.0f32, 1.0f32, 1.0f32)] {
+            for i in 0..28u32 {
+                let (s0, c0) = std.f32.sin_cos(i.to_f32() / 28.0 * PI * 2.0)
+                let (s1, c1) = std.f32.sin_cos((i + 1).to_f32() / 28.0 * PI * 2.0)
+                let sky = m.top.mix(m.low, rk.clamp(1.0 - to.y * 2.0, 0.0, 1.0))
+                let first = s.points.len().to_u32()
+                for (x, y, r, k) in [(c0, s0, r0, a), (c1, s1, r0, a), (c1, s1, r1, b), (c0, s0, r1, b)] {
+                    let p = to.plus(l, x * r * m.disc).plus(u, y * r * m.disc).mul(if r1 > 1.0 { 1.002 } else { 1.0 })
+                    let _ = s.point(b2d.Vertex { x: p.x, y: p.y, z: p.z, color: sky.mix(m.disc_color, k).bits() })
+                }
+                s.face(first, first + 2, first + 1)
+                s.face(first, first + 3, first + 2)
+            }
+        }
+    }
     if m.stars {
         let dice = b2d.Random.new(m.seed.to_u64() + 5)
         for _ in 0..260u32 {

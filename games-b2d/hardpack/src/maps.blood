@@ -60,6 +60,13 @@ struct Map {
     top: b2d.Color = b2d.hex(0x3D7CC9)
     low: b2d.Color = b2d.hex(0xCFE3F5)
     stars: bool = false
+    /// A moon or a large sun in the sky, at the way to the sun. 0 is none, and 0.05 is a normal moon.
+    disc: f32 = 0.0
+    disc_color: b2d.Color = b2d.hex(0xFFF6E0)
+    /// Northern lights in these two colours, when it is above 0.
+    aurora: f32 = 0.0
+    aurora_low: b2d.Color = b2d.hex(0x3CFFB0)
+    aurora_high: b2d.Color = b2d.hex(0x8A5CFF)
     /// The way to the sun, its light, and the light from the sky.
     sun: b2d.V3 = b2d.V3 { x: 0.55, y: 0.5, z: 0.35 }
     light: b2d.Color = b2d.hex(0xB89A78)
@@ -73,11 +80,38 @@ struct Map {
 
 /// What the page of the mountains shows. It is a list on its own, so that the page does not make whole maps.
 struct Card { name: str, place: str, top: b2d.Color, low: b2d.Color, snow: b2d.Color, shade: b2d.Color }
-const CARDS: [Card; 12] = [CARD_0, CARD_0, CARD_0, CARD_0, CARD_4, CARD_0, CARD_0, CARD_0, CARD_0, CARD_0, CARD_0, CARD_0]
+const CARDS: [Card; 12] = [CARD_0, CARD_1, CARD_2, CARD_3, CARD_4, CARD_5, CARD_6, CARD_7, CARD_8, CARD_9, CARD_10, CARD_11]
 
 fn map_of(n: u32) -> Map {
     match n {
+        1 => map_1()
+        2 => map_2()
+        3 => map_3()
         4 => map_4()
+        5 => map_5()
+        6 => map_6()
+        7 => map_7()
+        8 => map_8()
+        9 => map_9()
+        10 => map_10()
+        11 => map_11()
         _ => map_0()
+    }
+}
+/// What moves in a mountain and is not a rider. Each mountain can draw its own things here.
+fn World.more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
+    match w.run.map {
+        1 => map_1_more(w, mut g, time)
+        2 => map_2_more(w, mut g, time)
+        3 => map_3_more(w, mut g, time)
+        4 => map_4_more(w, mut g, time)
+        5 => map_5_more(w, mut g, time)
+        6 => map_6_more(w, mut g, time)
+        7 => map_7_more(w, mut g, time)
+        8 => map_8_more(w, mut g, time)
+        9 => map_9_more(w, mut g, time)
+        10 => map_10_more(w, mut g, time)
+        11 => map_11_more(w, mut g, time)
+        _ => map_0_more(w, mut g, time)
     }
 }

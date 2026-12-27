@@ -1,0 +1,7 @@
+/// Iron Pass: the old railway and its tunnels.
+namespace game
+
+const CARD_6: Card = Card { name: "IRON PASS", place: "The old railway and its tunnels", top: b2d.hex(0x3D7CC9), low: b2d.hex(0xCFE3F5), snow: b2d.hex(0xF2F6FF), shade: b2d.hex(0xC2D2EE) }
+
+fn map_6() -> Map { map_0() }
+fn map_6_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {}

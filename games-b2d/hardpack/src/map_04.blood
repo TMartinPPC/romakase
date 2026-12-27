@@ -61,3 +61,4 @@ fn map_4() -> Map {
         fog_start: 30.0, fog_end: 300.0, song: 2
     }
 }
+fn map_4_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {}
