@@ -5,6 +5,7 @@
 #   tools/build.sh SLUG                     build the program in work/b2d/SLUG/game
 #   tools/build.sh SLUG run                 build it, then play it
 #   tools/build.sh SLUG art                 make data/art.png and data/art.txt from art/
+#   tools/build.sh SLUG art NAME            make only the sheet NAME, for a game with more than one
 #   tools/build.sh SLUG shot N OUT.png      build it, then save frame N without a window
 #   tools/build.sh SLUG sheet N OUT.jpg     build it, then save one sheet with 12 pictures of N frames
 #   tools/build.sh SLUG pack OUT.b2d        build for all PCs, and put data/ in the program
@@ -31,7 +32,7 @@ work="$HERE/../work/b2d/$slug"
 [[ -f "$game/src/main.blood" || $what == art ]] || { echo "no such game: $slug" >&2; exit 1; }
 
 if [[ $what == art ]]; then
-  exec "$CACHE/venv/bin/python" "$HERE/tools/atlas.py" "$game"
+  exec "$CACHE/venv/bin/python" "$HERE/tools/atlas.py" "$game" 2 ${3:+"$3"}
 fi
 
 if [[ $what == pack ]]; then out="$(realpath -m "${3:?name the file}")"; fi

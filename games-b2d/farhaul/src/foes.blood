@@ -1,0 +1,113 @@
+/// The monsters and the guardians. This is the first small version.
+namespace game
+
+struct FoeArt { none: u32 }
+fn FoeArt.load(mut g: b2d.Game) -> FoeArt needs { b2d.Host } fails { b2d.Error } { let _ = g; FoeArt { none: 0 } }
+
+/// One monster. A guardian is one too, with a kind from BOSS on, and `Ground.boss` has what it plans.
+/// Other parts of the game read x, y, z, r, life, full, kind and awake.
+@derive(Copy)
+struct Foe {
+    x: f32
+    y: f32
+    z: f32 = 0.0
+    kind: u32
+    r: f32 = 22.0
+    life: f32
+    full: f32
+    /// A larger one with a crown, which has something good.
+    elder: bool = false
+    awake: bool = false
+    px: f32 = 0.0
+    py: f32 = 0.0
+    hit: f32 = 0.0
+    t: f32 = 0.0
+    face: f32 = 1.0
+    seed: f32 = 0.0
+}
+struct Boss { on: bool, kind: u32, phase: u32, t: f32 }
+fn Boss.new() -> Boss { Boss { on: false, kind: 0, phase: 0, t: 0.0 } }
+/// Something bad that flies or lies on the ground.
+@derive(Copy)
+struct Bad { x: f32, y: f32, z: f32 = 24.0, vx: f32 = 0.0, vy: f32 = 0.0, vz: f32 = 0.0, kind: u32 = 0, r: f32 = 10.0, left: f32 = 3.0, age: f32 = 0.0 }
+
+/// Life of a normal monster on a planet of this rank. The rivet gun at level 1 does 45 damage in a second.
+fn foe_life(rank: u32) -> f32 { 26.0 * std.f32.pow(1.27, rank.to_f32()) }
+
+/// Put a new monster in the world.
+fn Ground.spawn(mut w: Ground, kind: u32, x: f32, y: f32, elder: bool) {
+    let life = foe_life(w.rank) * (if elder { 4.0 } else { 1.0 }) * (if kind >= BOSS { 30.0 } else { 1.0 })
+    let seed = w.random.range(0.0, 100.0)
+    w.foes.push(Foe { x, y, kind, life, full: life, elder, seed, r: if kind >= BOSS { 70.0 } else if elder { 32.0 } else { 22.0 } })
+}
+/// Hurt monster number `i`. It falls when its life is 0, and then the journal hears of it.
+fn Ground.hurt_foe(mut w: Ground, mut b: Book, mut ears: Ears, i: u64, damage: f32, push_x: f32, push_y: f32, effect: Effect) {
+    let _ = effect
+    let f = w.foes[i]
+    if f.life <= 0.0 { return }
+    f.life -= damage
+    f.hit = 1.0
+    f.px += push_x
+    f.py += push_y
+    f.awake = true
+    w.foes[i] = f
+    w.burst(f.x, f.y, 20.0, 0, 0x9BE564, 4, 160.0)
+    if f.life > 0.0 { return }
+    ears.play("pop")
+    w.burst(f.x, f.y, 20.0, 1, 0x9BE564, 8, 120.0)
+    let roll = w.random.range(0.0, 1.0)
+    w.drop(f.x, f.y, 100, 1 + w.rank / 2 + (if f.elder { 6 } else { 0 }))
+    if roll < 0.3 { w.drop(f.x, f.y, if roll < 0.2 { I_GOO } else { I_SHELL }, 1) }
+    b.tell(if f.kind >= BOSS { Deed.Guardian } else { Deed.Beat }, f.kind, w.planet, 1)
+}
+/// Move all monsters and all that they throw.
+fn Ground.step_foes(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
+    let i: u64 = 0
+    while i < w.foes.len() {
+        let f = w.foes[i]
+        if f.life <= 0.0 { let _ = try w.foes.swap_remove(i); continue }
+        f.t += dt
+        f.hit = rk.max(0.0, f.hit - dt * 6.0)
+        let far = hypot(w.hero.x - f.x, w.hero.y - f.y)
+        if far < 360.0 { f.awake = true }
+        let (dx, dy) = if f.awake { w.way(f.x, f.y) } else { (0.0f32, 0.0f32) }
+        let calm = std.f32.exp(-6.0 * dt)
+        f.px *= calm
+        f.py *= calm
+        if abs(dx) > 0.1 { f.face = if dx > 0.0 { 1.0 } else { -1.0 } }
+        let (x, y) = w.map.walk(f.x, f.y, (dx * 90.0 + f.px) * dt, (dy * 90.0 + f.py) * dt, f.r * 0.7)
+        f.x = x
+        f.y = y
+        w.foes[i] = f
+        if far < f.r + 18.0 { let half = b.hurt(); let _ = w.hit_hero(b, mut ears, half, f.x, f.y, 260.0) }
+        i += 1
+    }
+}
+/// Wake the guardian, when the hauler comes to its lair.
+fn Ground.wake_boss(mut w: Ground) { if !w.boss.on { w.boss.on = true; let kind = if w.planet == LAST { HUSH } else { BOSS + w.map.land }; let (x, y) = (w.map.lair_x, w.map.lair_y); w.spawn(kind, x, y, false) } }
+
+/// Draw monster number `i` with its feet at its place. The caller has sorted all things from the back to the front.
+fn draw_foe(mut g: b2d.Game, a: Art, w: Ground, i: u64) needs { b2d.Host } {
+    let _ = a
+    let f = w.foes[i]
+    let y = f.y * Q - f.z - f.r
+    g.color(hex(INK))
+    g.circle(f.x, y, f.r + 4.0)
+    g.color(if f.hit > 0.6 { hex(0xFFFFFF) } else { hex([0x9BE564u32, 0xE0703F, 0x5CE1FF, 0xC97BD1][(f.kind % 4).to_u64()]) })
+    g.circle(f.x, y, f.r)
+}
+/// Draw all that the monsters throw, and the zones on the ground.
+fn draw_bads(mut g: b2d.Game, a: Art, w: Ground) needs { b2d.Host } {
+    let _ = a
+    g.color(hex(0xFF6B6B))
+    for e in w.bads { g.circle(e.x, e.y * Q - e.z, e.r) }
+}
+/// A monster for a page of the album and for a contract: about 120 units high, with its feet at the point.
+fn draw_foe_card(mut g: b2d.Game, a: Art, kind: u32, x: f32, y: f32, size: f32, t: f32) needs { b2d.Host } {
+    let _ = a
+    let _ = t
+    g.color(hex(INK))
+    g.circle(x, y - 40.0 * size, 40.0 * size)
+    g.color(hex([0x9BE564u32, 0xE0703F, 0x5CE1FF, 0xC97BD1][(kind % 4).to_u64()]))
+    g.circle(x, y - 40.0 * size, 34.0 * size)
+}

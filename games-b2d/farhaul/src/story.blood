@@ -1,0 +1,72 @@
+/// The story: one step after the other. A step ends when the journal hears of its deed, and then somebody says something.
+namespace game
+
+/// One line of a talk: the number of a person, and what they say. Person 99 is the hauler.
+struct Line { who: u32, text: str }
+/// Who says a line of TALK_TEXT.
+@derive(Copy)
+struct Say { who: u32 }
+/// What a step waits for. `what` and `at` are numbers for the deed, and 999 is any one. A step with the deed `.Lamp` and `at` 100 + sun wants lamps around this sun.
+@derive(Copy)
+struct Step {
+    deed: Deed
+    what: u32 = 999
+    at: u32 = 999
+    many: u32 = 1
+    /// Coins at the end of the step.
+    pay: u32 = 0
+    /// The course that helps: the numbers of `Book.course`.
+    course: u32 = 0
+    /// The talk that starts the step: from this line of TALK, so many lines.
+    from: u64 = 0
+    lines: u64 = 0
+}
+const STEPS: u64 = 4
+const STEP_GOAL: [str; 4] = [
+    "Talk to Captain Olla at the dock"
+    "Dig 6 Tinpebbles on Mossback"
+    "Light 3 lamps around Lantern"
+    "Fly where you want"
+]
+const STEP: [Step; 4] = [
+    Step { deed: .Talked, what: P_OLLA, course: 101, from: 0, lines: 1 }
+    Step { deed: .Dug, what: 0, many: 6, pay: 30, course: 1, from: 1, lines: 2 }
+    Step { deed: .Lamp, at: 100, many: 3, pay: 300, course: 1, from: 3, lines: 1 }
+    Step { deed: .Job, what: 998 }
+]
+const TALK_TEXT: [str; 4] = [
+    "Good morning. The kettle is warm, and the Captain waits for you."
+    "There you are. The lamps on the planets went out, one after the other."
+    "Take the Kettle to Mossback, and dig some Tinpebbles. Then we talk about lamps."
+    "Good work. Now find the lamp on Mossback. Something large sleeps near it."
+]
+const TALK: [Say; 4] = [
+    Say { who: P_BUTTON }
+    Say { who: P_OLLA }
+    Say { who: P_OLLA }
+    Say { who: P_OLLA }
+]
+
+/// The step hears of a deed.
+fn Book.story(mut b: Book, deed: Deed, what: u32, at: u32, many: u32) {
+    if b.step.to_u64() >= STEPS { return }
+    let s = STEP[b.step.to_u64()]
+    if s.deed != deed || s.what != 999 && s.what != what { return }
+    if deed == .Lamp && s.at >= 100 && s.at < 999 { b.got = b.lit_at(s.at - 100) } else if s.at != 999 && s.at != at { return } else { b.got += many }
+    if b.got < s.many { return }
+    if s.pay > 0 { b.earn(s.pay); b.say("${s.pay} coins from ${PERSON_NAME[P_OLLA.to_u64()]}", 101, 0xFFD24A) }
+    b.next_step()
+}
+fn Book.next_step(mut b: Book) {
+    b.got = 0
+    if b.step.to_u64() + 1 < STEPS { b.step += 1 } else { return }
+    let s = STEP[b.step.to_u64()]
+    // Lamps that burn already count.
+    if s.deed == .Lamp && s.at >= 100 && s.at < 999 { b.got = b.lit_at(s.at - 100); if b.got >= s.many { b.next_step() } }
+}
+/// The goal, with its numbers.
+fn Book.goal(b: Book) -> str {
+    let i = std.num.min(STEPS - 1, b.step.to_u64())
+    let s = STEP[i]
+    if s.many > 1 { "${STEP_GOAL[i]} (${std.num.min(b.got, s.many)}/${s.many})" } else { STEP_GOAL[i].clone() }
+}

@@ -1,0 +1,79 @@
+/// The map of a planet: a grid that says where one can walk, with minerals, plants, secrets and the lamp. This is the first small version.
+namespace game
+
+/// The world is flat, and the camera looks down at an angle: lengths from the back to the front are drawn at this part of their size.
+const Q: f32 = 0.7
+/// One square of the grid, in units of the ground.
+const TILE: f32 = 64.0
+
+// What a square is.
+const T_GROUND: u8 = 0
+/// Stone or a wall: nobody walks there, and shots stop.
+const T_ROCK: u8 = 1
+/// Deep water, lava, or no ground at all: nobody walks there, but shots fly over it.
+const T_DEEP: u8 = 2
+/// Shallow water, mud or deep snow: slow.
+const T_SLOW: u8 = 3
+/// A road or a floor.
+const T_ROAD: u8 = 4
+/// The second kind of ground of this land, which only looks different.
+const T_OTHER: u8 = 5
+/// Soft stone: like T_ROCK, but the drill makes a way through it.
+const T_SOFT: u8 = 6
+
+/// A thing that stands on the ground and that the land draws. `r` is how much of it stops a walker, and 0 is nothing.
+@derive(Copy)
+struct Prop { x: f32, y: f32, kind: u32, size: f32 = 1.0, flip: bool = false, r: f32 = 0.0 }
+/// Minerals in the ground. `left` is how many come out, and `hard` the drill level that one needs.
+@derive(Copy)
+struct Vein { x: f32, y: f32, item: u32, left: u32, hard: u32, life: f32, shake: f32 = 0.0 }
+/// A place with something to do: 0 a box, 1 a nest that makes monsters, 2 an old gate to a small cave, 3 the lamp, 4 a lost traveller, 5 a sign or an old machine that tells something.
+/// `n` is the number of the secret (0 to 4), or 99. `done` is true after it was used.
+@derive(Copy)
+struct Place { x: f32, y: f32, kind: u32, n: u32 = 99, done: bool = false, life: f32 = 0.0 }
+
+struct Map {
+    planet: u32
+    land: u32
+    wide: u64
+    deep: u64
+    tiles: Vec<u8>
+    props: Vec<Prop>
+    veins: Vec<Vein>
+    places: Vec<Place>
+    /// Where the ship stands, and where the guardian sleeps beside the lamp.
+    ship_x: f32
+    ship_y: f32
+    lair_x: f32
+    lair_y: f32
+}
+/// Make the map of a planet. The same planet always has the same map. The journal says which secrets are found.
+fn Map.new(b: Book, planet: u32) -> Map {
+    let p = PLANET[planet.to_u64()]
+    let r = b2d.Random.new(planet.to_u64() * 7717 + 5)
+    let (w, d) = (60u64, 50u64)
+    let m = Map { planet, land: p.land, wide: w, deep: d, tiles: Vec.filled<u8>(w * d, T_GROUND), props: [], veins: [], places: [], ship_x: 900.0, ship_y: 1600.0, lair_x: 3200.0, lair_y: 900.0 }
+    for i in 0..w * d { let (x, y) = (i % w, i / w); if x < 2 || y < 2 || x + 2 >= w || y + 2 >= d { m.tiles[i] = T_ROCK } }
+    for _ in 0..40u32 { m.veins.push(Vein { x: r.range(200.0, 3600.0), y: r.range(200.0, 3000.0), item: p.ores[r.below(3)], left: 3, hard: 0, life: 1.0 }) }
+    m.places.push(Place { x: m.lair_x, y: m.lair_y - 160.0, kind: 3, done: b.lamps[planet.to_u64()] })
+    dress(mut m, mut r)
+    m
+}
+fn Map.tile(m: Map, x: f32, y: f32) -> u8 {
+    if x < 0.0 || y < 0.0 { return T_ROCK }
+    let (i, j) = ((x / TILE).to_u64(), (y / TILE).to_u64())
+    if i >= m.wide || j >= m.deep { T_ROCK } else { m.tiles[j * m.wide + i] }
+}
+/// Whether something of this size can stand here.
+fn Map.free(m: Map, x: f32, y: f32, r: f32) -> bool {
+    for (dx, dy) in [(-r, 0.0f32), (r, 0.0), (0.0, -r), (0.0, r)] { let t = m.tile(x + dx, y + dy); if t == T_ROCK || t == T_DEEP || t == T_SOFT { return false } }
+    for p in m.props { if p.r > 0.0 && hypot(p.x - x, p.y - y) < p.r + r { return false } }
+    true
+}
+/// Walk from a place by a step, and slide along what stands in the way. Returns the new place.
+fn Map.walk(m: Map, x: f32, y: f32, dx: f32, dy: f32, r: f32) -> (f32, f32) {
+    if m.free(x + dx, y + dy, r) { return (x + dx, y + dy) }
+    if m.free(x + dx, y, r) { return (x + dx, y) }
+    if m.free(x, y + dy, r) { return (x, y + dy) }
+    (x, y)
+}

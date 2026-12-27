@@ -1,0 +1,93 @@
+/// The inside of the ship, and the halls of the stations. This is the first small version.
+namespace game
+
+struct InsideArt { none: u32 }
+fn InsideArt.load(mut g: b2d.Game) -> InsideArt needs { b2d.Host } fails { b2d.Error } { let _ = g; InsideArt { none: 0 } }
+
+struct Inside { spot: Spot, x: f32, deck: u64, walk: f32, face: f32, alarm: bool }
+/// `spot` says where the ship is while one walks around in it.
+fn Inside.new(b: Book, spot: Spot) -> Inside {
+    let (col, deck) = b.ship.find(R_COCKPIT) ?? (0, 0)
+    Inside { spot, x: (col.to_f32() + 0.5) * 300.0, deck, walk: 0.0, face: 1.0, alarm: false }
+}
+fn Inside.update(mut i: Inside, mut b: Book, mut talk: Talk, mut ears: Ears, h: rk.Hand, dt: f32) -> Go {
+    let _ = ears
+    let _ = talk
+    i.x = rk.clamp(i.x + h.x * 260.0 * dt, 40.0, b.ship.wide().to_f32() * 300.0 - 40.0)
+    if abs(h.x) > 0.2 { i.face = if h.x > 0.0 { 1.0 } else { -1.0 }; i.walk += dt * 11.0 }
+    if h.step_y > 0 && i.deck + 1 < b.ship.decks() { i.deck += 1 }
+    if h.step_y < 0 && i.deck > 0 { i.deck -= 1 }
+    if h.a_hit && b.ship.cell((i.x / 300.0).to_u64(), i.deck).room == R_COCKPIT { return if i.spot == .Space { Go.Seat } else { Go.Leave } }
+    if h.b_hit { return if i.spot == .Space { Go.Seat } else { Go.Out } }
+    .Stay
+}
+fn Inside.draw(mut i: Inside, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, f: Flight, dt: f32) needs { b2d.Host } {
+    let _ = dt
+    let _ = f
+    v.hud(mut g)
+    g.color(hex(0x10142B))
+    g.rect(0.0, 0.0, v.w, v.h)
+    v.camera(mut g, i.x, (i.deck.to_f32() + 0.5) * 230.0, 1.0, 0.0)
+    for deck in 0..b.ship.decks() {
+        for col in 0..b.ship.wide() {
+            let c = b.ship.cell(col, deck)
+            let (x, y) = (col.to_f32() * 300.0, deck.to_f32() * 230.0)
+            g.color(if c.room == R_NONE { hex(0x2A2F4A) } else { tone(ROOM[c.room.to_u64()].color, 0.5) })
+            g.rect(x + 4.0, y + 4.0, 292.0, 222.0)
+            if c.room != R_NONE { rk.words(mut g, l, ROOM_NAME[c.room.to_u64()], x + 150.0, y + 40.0, 26.0, l.paper, .Middle) }
+        }
+    }
+    draw_hero(mut g, a, b.who, Pose { x: i.x, y: (i.deck.to_f32() + 1.0) * 230.0 - 14.0, face: i.face, walk: i.walk, speed: 1.0, helmet: false })
+}
+fn Inside.bot(i: Inside, b: Book) -> rk.Hand { let _ = b; rk.Hand { x: i.face } }
+/// The ship from the side with closed walls, as it stands on a planet. The point is on the ground under its middle.
+fn draw_ship_side(mut g: b2d.Game, a: Art, s: Ship, x: f32, y: f32, size: f32, t: f32) needs { b2d.Host } {
+    let _ = a
+    let _ = t
+    let (w, h) = (s.wide().to_f32() * 90.0 * size, s.decks().to_f32() * 69.0 * size)
+    g.color(hex(INK))
+    g.round_rect(x - w * 0.5 - 6.0, y - h - 36.0, w + 12.0, h + 12.0, 30.0)
+    g.color(hex(PAINTS[s.paint.to_u64()]))
+    g.round_rect(x - w * 0.5, y - h - 30.0, w, h, 26.0)
+}
+
+/// A station from the inside: a hall with people, shops, contracts and a yard that builds the ship.
+struct Dock { station: u32, at: u64 }
+fn Dock.new(b: Book, station: u32) -> Dock { let _ = b; Dock { station, at: 0 } }
+fn Dock.update(mut d: Dock, mut b: Book, mut talk: Talk, mut ears: Ears, h: rk.Hand, dt: f32) -> Go {
+    let _ = dt
+    let _ = ears
+    if h.step_y != 0 { d.at = (d.at + 1) % 3 }
+    if h.a_hit {
+        match d.at {
+            0 => { let who = STATION[d.station.to_u64()].host; b.tell(.Talked, who, d.station, 1); talk.step(b.step) }
+            1 => { for i in 0..ITEMS { let n = b.hold[i]; if n > 0 { b.hold[i] = 0; b.earn(n * b.sell_price(i.to_u32(), d.station)); b.tell(.Sold, i.to_u32(), d.station, n) } } }
+            _ => { return .Leave }
+        }
+    }
+    if h.b_hit { return .Inside }
+    .Stay
+}
+fn Dock.draw(mut d: Dock, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, dt: f32) needs { b2d.Host } {
+    let _ = dt
+    let _ = a
+    v.hud(mut g)
+    g.color(tone(STATION[d.station.to_u64()].color, 0.4))
+    g.rect(0.0, 0.0, v.w, v.h)
+    rk.words(mut g, l, STATION_NAME[d.station.to_u64()], v.w * 0.5, 80.0, 50.0, l.paper, .Middle)
+    rk.words(mut g, l, "${b.coins} coins   ${b.goal()}", v.w * 0.5, 140.0, 28.0, l.main, .Middle)
+    for i in 0..3u64 { rk.words(mut g, l, ["Talk", "Sell all", "Fly"][i], v.w * 0.5, 300.0 + i.to_f32() * 60.0, 36.0, if i == d.at { l.main } else { l.paper }, .Middle) }
+}
+fn Dock.bot(d: Dock, b: Book) -> rk.Hand { let _ = d; let _ = b; rk.Hand {} }
+/// The face of a person in a talk box, about 130 units high, with its middle at the point. `t` is the time.
+fn draw_face(mut g: b2d.Game, a: Art, who: u32, x: f32, y: f32, size: f32, t: f32, talks: bool) needs { b2d.Host } {
+    let _ = a
+    g.color(hex(INK))
+    g.circle(x, y, 58.0 * size)
+    g.color(hex(PERSON[who.to_u64()].color))
+    g.circle(x, y, 52.0 * size)
+    g.color(hex(INK))
+    g.circle(x - 18.0 * size, y - 10.0 * size, 7.0 * size)
+    g.circle(x + 18.0 * size, y - 10.0 * size, 7.0 * size)
+    g.ellipse(x, y + 20.0 * size, 16.0 * size, (if talks { 4.0 + 6.0 * abs(sin(t * 14.0)) } else { 4.0 }) * size)
+}

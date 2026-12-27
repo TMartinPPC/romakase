@@ -1,0 +1,115 @@
+/// The flight between the planets. This is the first small version.
+namespace game
+
+struct SpaceArt { stars: Vec<(f32, f32, f32)> }
+fn SpaceArt.load(mut g: b2d.Game) -> SpaceArt needs { b2d.Host } fails { b2d.Error } { let _ = g; SpaceArt { stars: [] } }
+
+struct Flight { x: f32, y: f32, angle: f32, vx: f32, vy: f32, time: f32 }
+/// Start at the place that the journal has.
+fn Flight.new(b: Book, seed: u64) -> Flight { let _ = seed; Flight { x: b.x, y: b.y, angle: b.angle, vx: 0.0, vy: 0.0, time: 0.0 } }
+
+/// Where the course goes, from the sun of the journal: the place and its name. `.None` when there is no course.
+fn course_place(b: Book) -> Option<(f32, f32, str)> {
+    let c = b.course
+    if c >= 1 && c <= 30 && (c - 1) / PER_SUN == b.sun { let p = PLANET[c.to_u64() - 1]; return .Some((p.x, p.y, PLANET_NAME[c.to_u64() - 1].clone())) }
+    if c >= 101 && c <= 112 && (c - 101) / 2 == b.sun { let s = STATION[c.to_u64() - 101]; return .Some((s.x, s.y, STATION_NAME[c.to_u64() - 101].clone())) }
+    let s = SUN[b.sun.to_u64()]
+    if c == 201 { return .Some((s.gate_x, s.gate_y, "Gate")) }
+    if c == 202 { return .Some((s.back_x, s.back_y, "Gate back")) }
+    .None
+}
+/// One frame with the hauler at the wheel.
+fn Flight.update(mut f: Flight, mut b: Book, mut ears: Ears, h: rk.Hand, dt: f32) -> Go {
+    let _ = ears
+    f.time += dt
+    if hypot(h.x, h.y) > 0.3 { f.angle += rk.clamp(rk.turn_to(f.angle, atan2(h.y, h.x)), -b.ship.turn() * dt, b.ship.turn() * dt) }
+    let push = if hypot(h.x, h.y) > 0.3 { b.ship.speed() } else { 0.0 }
+    f.vx += (cos(f.angle) * push - f.vx) * rk.ease(1.2, dt)
+    f.vy += (sin(f.angle) * push - f.vy) * rk.ease(1.2, dt)
+    f.x += f.vx * dt
+    f.y += f.vy * dt
+    b.x = f.x
+    b.y = f.y
+    b.angle = f.angle
+    if h.c_hit { return .Inside }
+    if h.r_hit { return .Chart }
+    if h.a_hit {
+        for i in 0..5u32 { let p = PLANET[(b.sun * PER_SUN + i).to_u64()]; if hypot(p.x - f.x, p.y - f.y) < p.r + 200.0 { return .Land { planet: b.sun * PER_SUN + i } } }
+        for i in 0..2u32 { let s = STATION[(b.sun * 2 + i).to_u64()]; if hypot(s.x - f.x, s.y - f.y) < 700.0 { return .Dock { station: b.sun * 2 + i } } }
+        let s = SUN[b.sun.to_u64()]
+        if b.gate_open(b.sun) && hypot(s.gate_x - f.x, s.gate_y - f.y) < 700.0 { return .Jump { sun: b.sun + 1 } }
+        if b.sun > 0 && hypot(s.back_x - f.x, s.back_y - f.y) < 700.0 { return .Jump { sun: b.sun - 1 } }
+    }
+    .Stay
+}
+/// One frame while the hauler walks around in the ship: it flies on along the course. `alarm` is true when somebody must come to the seat.
+fn Flight.drift(mut f: Flight, mut b: Book, mut ears: Ears, dt: f32) -> bool {
+    let h = rk.Hand {}
+    if course_place(b) is .Some((x, y, _)) { let far = hypot(x - f.x, y - f.y); if far > 1500.0 { h.x = (x - f.x) / far; h.y = (y - f.y) / far } }
+    let _ = f.update(mut b, mut ears, h, dt)
+    false
+}
+/// What the computer does at the wheel, for the title and for tests.
+fn Flight.bot(f: Flight, b: Book) -> rk.Hand {
+    let h = rk.Hand {}
+    if course_place(b) is .Some((x, y, _)) { let far = rk.max(1.0, hypot(x - f.x, y - f.y)); h.x = (x - f.x) / far; h.y = (y - f.y) / far }
+    h
+}
+/// The picture of space with all in it. `hud` is false behind the title.
+fn Flight.draw(mut f: Flight, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, hud: bool, dt: f32) needs { b2d.Host } {
+    let _ = dt
+    v.hud(mut g)
+    g.color(hex(SUN[b.sun.to_u64()].sky))
+    g.rect(0.0, 0.0, v.w, v.h)
+    v.camera(mut g, f.x, f.y, 0.6, 0.0)
+    for i in 0..5u32 {
+        let p = PLANET[(b.sun * PER_SUN + i).to_u64()]
+        g.color(hex(p.color))
+        g.circle(p.x, p.y, p.r)
+    }
+    draw_ship_top(mut g, a, b.ship, f.x, f.y, f.angle, 1.0, hypot(f.vx, f.vy) / b.ship.speed(), f.time)
+    if hud { v.hud(mut g); rk.words(mut g, l, b.goal(), v.w * 0.5, 40.0, 28.0, l.paper, .Middle) }
+}
+/// The ship from above. The point is its middle, and the front goes along the angle. `fire` is the strength of the engines from 0 to 1.
+fn draw_ship_top(mut g: b2d.Game, a: Art, s: Ship, x: f32, y: f32, angle: f32, size: f32, fire: f32, t: f32) needs { b2d.Host } {
+    let _ = a
+    let (_, _) = (fire, t)
+    g.push()
+    g.move_by(x, y)
+    g.turn(angle)
+    g.scale(size, size)
+    let (w, h) = (s.wide().to_f32() * 40.0, s.decks().to_f32() * 34.0)
+    g.color(hex(INK))
+    g.round_rect(-w * 0.5 - 6.0, -h * 0.5 - 6.0, w + 12.0, h + 12.0, 24.0)
+    g.color(hex(PAINTS[s.paint.to_u64()]))
+    g.round_rect(-w * 0.5, -h * 0.5, w, h, 20.0)
+    g.pop()
+}
+/// What one sees through a window of the ship: a box of the screen with the sky, which moves with the flight. Used by the inside.
+fn Flight.window(f: Flight, mut g: b2d.Game, a: Art, b: Book, x: f32, y: f32, w: f32, h: f32) needs { b2d.Host } {
+    let _ = a
+    let _ = f
+    g.color(hex(SUN[b.sun.to_u64()].sky))
+    g.rect(x, y, w, h)
+}
+
+// ---------------------------------------------------------------------------------------------- the map
+
+struct Chart { at: u32 }
+fn Chart.new(b: Book) -> Chart { Chart { at: b.course } }
+fn Chart.update(mut c: Chart, mut b: Book, mut ears: Ears, h: rk.Hand, dt: f32) -> Go {
+    let _ = dt
+    let _ = ears
+    if h.step_y > 0 { c.at = b.sun * PER_SUN + 1 + (c.at + 1) % PER_SUN }
+    if h.a_hit { b.course = c.at; return .Back }
+    if h.b_hit { return .Back }
+    .Stay
+}
+fn Chart.draw(c: Chart, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book) needs { b2d.Host } {
+    let _ = a
+    let _ = b
+    v.hud(mut g)
+    g.color(hex(0x10142B))
+    g.rect(0.0, 0.0, v.w, v.h)
+    rk.words(mut g, l, "Course ${c.at}", v.w * 0.5, 80.0, 44.0, l.paper, .Middle)
+}

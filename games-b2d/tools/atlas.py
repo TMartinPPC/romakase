@@ -4,6 +4,9 @@ art/*.svg holds parts: each `<g id="name" data-pivot="x,y">` directly in the roo
 that the part turns around, in the units of the SVG. Without it, the pivot is the middle of the part. art/make.py can
 write more SVG files: it gets the name of an empty folder. The result is data/art.png and data/art.txt, with
 one line for each part: name x y w h pivot_x pivot_y, in pixels of the sheet. The first line is the scale.
+
+A large game can have more than one sheet: each art/sheet_NAME.py works like art/make.py, and makes data/NAME.png and
+data/NAME.txt. `atlas.py GAME SCALE NAME` makes only that one.
 """
 import re
 import subprocess
@@ -37,10 +40,20 @@ def render(job):
 def main():
     game = Path(sys.argv[1])
     scale = float(sys.argv[2]) if len(sys.argv) > 2 else 2.0
+    only = sys.argv[3] if len(sys.argv) > 3 else ""
+    sheets = sorted((game / "art").glob("sheet_*.py"))
+    for s in sheets:
+        if only in ("", s.stem[6:]):
+            make(game, scale, s, [], s.stem[6:])
+    if not sheets:
+        make(game, scale, game / "art/make.py", sorted((game / "art").glob("*.svg")), "art")
+
+
+def make(game, scale, script, files, sheet_name):
     with tempfile.TemporaryDirectory() as made:
-        if (game / "art/make.py").exists():
-            subprocess.run([sys.executable, str(game / "art/make.py"), made], check=True)
-        files = sorted((game / "art").glob("*.svg")) + sorted(Path(made).glob("*.svg"))
+        if script.exists():
+            subprocess.run([sys.executable, str(script), made], check=True)
+        files = files + sorted(Path(made).glob("*.svg"))
         jobs, names = [], []
         for f in files:
             root = ET.parse(f).getroot()
@@ -92,9 +105,9 @@ def main():
         lines.append(f"{name} {at[0]} {at[1]} {im.width} {im.height} {px:.1f} {py:.1f} {k:g}")
     out = game / "data"
     out.mkdir(exist_ok=True)
-    sheet.save(out / "art.png", optimize=True)
-    (out / "art.txt").write_text("\n".join(lines) + "\n")
-    print(f"{len(parts)} parts, {wide} by {high}, {(out / 'art.png').stat().st_size // 1024} KB")
+    sheet.save(out / f"{sheet_name}.png", optimize=True)
+    (out / f"{sheet_name}.txt").write_text("\n".join(lines) + "\n")
+    print(f"{sheet_name}: {len(parts)} parts, {wide} by {high}, {(out / f'{sheet_name}.png').stat().st_size // 1024} KB")
 
 
 main()

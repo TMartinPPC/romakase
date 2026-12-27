@@ -1,0 +1,132 @@
+/// The title, the three journeys, the choice of a hauler, the short news at the edge of the screen, and the last page.
+namespace game
+
+/// What one sees of a journey before one starts it.
+@derive(Copy)
+struct Slot { begun: bool, who: u32, coins: u32, lamps: u32, frame: u32, paint: u32, hours: f32, over: bool }
+struct Menus { menu: rk.Menu, at: u32, who: u32, calm: bool, row: u32, age: f32, slots: Vec<Slot>, shown: Vec<(str, u32, u32, f32)> }
+
+fn Menus.new(mut b: Book, g: b2d.Game) -> Menus needs { b2d.Host } fails { b2d.Error } {
+    let slots: Vec<Slot> = []
+    for i in 0..3u32 {
+        let k = Book.new(b.silent)
+        k.read(g, i)?
+        slots.push(Slot { begun: k.begun, who: k.who, coins: k.coins, lamps: k.lit(), frame: k.ship.frame, paint: k.ship.paint, hours: k.seconds / 3600.0, over: k.over })
+    }
+    Menus { menu: rk.Menu.new(), at: 0, who: 0, calm: false, row: 0, age: 0.0, slots, shown: [] }
+}
+/// The flight behind the title.
+fn Menus.show(m: Menus, mut w: World) {
+    let _ = m
+    w.screen = .Title
+    w.b.course = 1
+    w.b.x = 2000.0
+    w.b.y = 2400.0
+    w.flight = Flight.new(w.b, w.seed)
+}
+/// Returns 1 when a journey starts, and 2 to leave the game.
+fn Menus.update(mut m: Menus, mut g: b2d.Game, mut w: World, mut ears: Ears, h: rk.Hand, dt: f32) -> u32 {
+    let _ = g.dt()
+    m.age += dt
+    if h.step_y != 0 || h.step_x != 0 { ears.play("move") }
+    if h.a_hit { ears.play("choose") }
+    match w.screen {
+        .Title => if m.menu.update(g, h, 2) is .Some(i) { if i == 1 { return 2 }; w.screen = .Slots; m.age = 0.0 }
+        .Slots => {
+            if h.step_x != 0 { m.at = (m.at + (if h.step_x > 0 { 1 } else { 2 })) % 3 }
+            if h.b_hit { w.screen = .Title; m.menu = rk.Menu.new() }
+            if h.a_hit && m.age > 0.2 { if m.slots[m.at.to_u64()].begun { return 1 }; w.screen = .New; m.age = 0.0; m.row = 0 }
+        }
+        .New => {
+            if h.step_y != 0 { m.row = 1 - m.row }
+            if h.step_x != 0 { if m.row == 0 { m.who = (m.who + (if h.step_x > 0 { 1 } else { 3 })) % 4 } else { m.calm = !m.calm } }
+            if h.b_hit { w.screen = .Slots; m.age = 0.0 }
+            if h.a_hit && m.age > 0.2 { return 1 }
+        }
+        _ => {}
+    }
+    0
+}
+/// Open the journey that the menu shows: read it, or start a new one.
+fn Menus.begin(m: Menus, mut w: World, g: b2d.Game) needs { b2d.Host } fails { b2d.Error } {
+    let silent = w.b.silent
+    let n = Book.new(silent)
+    n.read(g, m.at)?
+    if !n.begun {
+        n.who = m.who
+        n.calm = m.calm
+        n.ship.paint = m.who * 3 % 8
+        n.begun = true
+        n.spot = .Dock
+        n.at = 0
+    }
+    w.b = move n
+}
+fn Menus.draw(m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, w: World) needs { b2d.Host } {
+    v.hud(mut g)
+    g.color(hex(0x0B0D22).with_alpha(0.35))
+    g.rect(0.0, 0.0, v.w, v.h)
+    let mid = v.w * 0.5
+    if w.screen == .Title {
+        big_words(mut g, a.title, "FAR HAUL", mid, v.h * 0.27, 140.0, hex(0xFFC83B))
+        m.menu.draw(mut g, l, ["Fly", "Leave"], mid, v.h * 0.6)
+        rk.help(mut g, l, v, ["A", "Choose"])
+        return
+    }
+    if w.screen == .Slots {
+        big_words(mut g, a.title, "Whose journey?", mid, 90.0, 64.0, hex(0xFFC83B))
+        for i in 0..3u64 {
+            let s = m.slots[i]
+            let here = i == m.at.to_u64()
+            let x = mid + (i.to_f32() - 1.0) * 310.0
+            rk.panel(mut g, l, x - 142.0, 190.0, 284.0, 370.0, if here { hex(0x5A6BC0) } else { l.box })
+            if s.begun {
+                draw_hero(mut g, a, s.who, Pose { x, y: 380.0, size: 1.1, helmet: false, glad: here })
+                rk.words(mut g, l, HERO_NAMES[s.who.to_u64()], x, 416.0, 34.0, l.paper, .Middle)
+                rk.words(mut g, l, FRAME_NAME[s.frame.to_u64()], x, 456.0, 26.0, hex(0xBFD0FF), .Middle)
+                rk.words(mut g, l, "${s.lamps} lamps", x, 490.0, 26.0, hex(0xFFF2A8), .Middle)
+                rk.words(mut g, l, "${s.coins} coins", x, 524.0, 26.0, l.main, .Middle)
+            } else { rk.words(mut g, l, "New", x, 370.0, 44.0, l.paper, .Middle) }
+        }
+        rk.help(mut g, l, v, ["A", "Choose", "B", "Back"])
+        return
+    }
+    big_words(mut g, a.title, "Who flies?", mid, 90.0, 64.0, hex(0xFFC83B))
+    for i in 0..4u32 {
+        let here = i == m.who
+        let x = mid + (i.to_f32() - 1.5) * 225.0
+        rk.panel(mut g, l, x - 100.0, 180.0, 200.0, 280.0, if here { hex(HERO_COLORS[i.to_u64()]) } else { l.box })
+        draw_hero(mut g, a, i, Pose { x, y: 390.0, size: if here { 1.35 } else { 1.15 }, helmet: false, glad: here })
+        rk.words(mut g, l, HERO_NAMES[i.to_u64()], x, 430.0, 34.0, l.paper, .Middle)
+    }
+    rk.panel(mut g, l, mid - 330.0, 500.0, 660.0, 96.0, if m.row == 1 { hex(0x5A6BC0) } else { l.box })
+    rk.words(mut g, l, if m.calm { "Calm" } else { "Brave" }, mid, 530.0, 36.0, l.main, .Middle)
+    rk.words(mut g, l, if m.calm { "More hearts, more air, and softer monsters" } else { "The normal journey" }, mid, 568.0, 24.0, l.paper, .Middle)
+    rk.help(mut g, l, v, ["A", "Start", "B", "Back"])
+}
+/// Short lines at the left edge: what one found, and what is done.
+fn Menus.draw_news(mut m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, mut b: Book, screen: Screen, dt: f32) needs { b2d.Host } {
+    for n in b.news { if m.shown.len() < 6 { m.shown.push((n.text.clone(), n.item, n.color, 0.0)) } }
+    b.news.clear()
+    v.hud(mut g)
+    let _ = screen
+    let i: u64 = 0
+    while i < m.shown.len() {
+        let (text, item, color, age) = m.shown[i].clone()
+        let k = rk.pop(age * 5.0) * rk.clamp((3.6 - age) * 4.0, 0.0, 1.0)
+        let y = v.h * 0.34 + i.to_f32() * 46.0
+        let x = 24.0 - 300.0 * (1.0 - rk.min(1.0, k))
+        if item < 99 { draw_item(mut g, a, item, x + 18.0, y, 0.8) } else if item == 101 { draw_coin(mut g, a, x + 18.0, y, 0.9) } else if item == 100 { g.color(hex(0xFFF2A8)); g.circle(x + 18.0, y, 8.0) }
+        rk.words(mut g, l, text, x + 44.0, y, 26.0, hex(color), .Left)
+        m.shown[i] = (text, item, color, age + dt)
+        if age + dt > 3.6 { let _ = try m.shown.remove(i) } else { i += 1 }
+    }
+}
+fn Menus.draw_end(m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, w: World) needs { b2d.Host } {
+    let _ = m
+    v.hud(mut g)
+    g.color(hex(0x0B0D22))
+    g.rect(0.0, 0.0, v.w, v.h)
+    big_words(mut g, a.title, "All lamps burn", v.w * 0.5, 160.0, 90.0, hex(0xFFF2A8))
+    rk.words(mut g, l, "${w.b.lit()} lamps, ${w.b.dug} minerals, ${w.b.earned} coins", v.w * 0.5, 300.0, 32.0, l.paper, .Middle)
+}

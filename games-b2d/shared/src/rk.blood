@@ -85,9 +85,11 @@ pub struct Part {
 pub struct Sheet { parts: Map<str, Part>, image: b2d.Image }
 
 /// Load art.png and art.txt, which tools/atlas.py makes.
-pub fn Sheet.load(mut g: b2d.Game) -> Sheet needs { b2d.Host } fails { b2d.Error } {
-    let image = g.load_image("art.png")?
-    let bytes = b2d.read_file("art.txt")?
+pub fn Sheet.load(mut g: b2d.Game) -> Sheet needs { b2d.Host } fails { b2d.Error } { Sheet.open(mut g, "art")? }
+/// Load one sheet of a game that has more than one: NAME.png and NAME.txt.
+pub fn Sheet.open(mut g: b2d.Game, name: str) -> Sheet needs { b2d.Host } fails { b2d.Error } {
+    let image = g.load_image("${name}.png")?
+    let bytes = b2d.read_file("${name}.txt")?
     let text = std.text.from_utf8(bytes) ?? ""
     let parts: Map<str, Part> = Map.new()
     for line in text.lines() {
