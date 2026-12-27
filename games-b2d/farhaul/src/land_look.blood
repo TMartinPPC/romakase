@@ -1,0 +1,146 @@
+/// How each of the 30 planets looks on foot: its colours, the patterns of its ground, and its weather.
+namespace game
+
+// The patterns in la_pat.png. art/la_land_tiles.py makes them, and prints these numbers.
+const LA_NOISE: u32 = 0
+const LA_GRASS: u32 = 1
+const LA_LEAVES: u32 = 2
+const LA_PLATES: u32 = 3
+const LA_ROPES: u32 = 4
+const LA_SNOW: u32 = 5
+const LA_ICE: u32 = 6
+const LA_RIPPLES: u32 = 7
+const LA_DRY: u32 = 8
+const LA_GLOW: u32 = 9
+const LA_FLESH: u32 = 10
+const LA_FACETS: u32 = 11
+const LA_METAL: u32 = 12
+const LA_PAVING: u32 = 13
+const LA_COBBLE: u32 = 14
+const LA_PLANKS: u32 = 15
+const LA_SEABED: u32 = 16
+const LA_PUFFS: u32 = 17
+const LA_LAYERS: u32 = 18
+const LA_JUNK: u32 = 19
+const LA_MUD: u32 = 20
+const LA_ROCK: u32 = 21
+const LA_CLIFF: u32 = 22
+const LA_COLUMNS: u32 = 23
+const LA_ICICLES: u32 = 24
+const LA_COMB: u32 = 25
+const LA_PIPES: u32 = 26
+const LA_BRICKS: u32 = 27
+const LA_SOFT: u32 = 28
+const LA_WAVES: u32 = 29
+const LA_LAVA: u32 = 30
+const LA_SPOTS: u32 = 31
+const LA_BONES: u32 = 32
+const LA_CIRCUIT: u32 = 33
+
+// What lies in the deep parts, which decides how they move.
+const LA_WATER: u32 = 0
+const LA_MELT: u32 = 1
+const LA_AIR: u32 = 2
+const LA_GAP: u32 = 3
+const LA_GOO: u32 = 4
+
+/// The patterns of a land.
+@derive(Copy)
+struct LaKind {
+    ground: u32
+    other: u32
+    road: u32
+    slow: u32
+    deep: u32
+    top: u32
+    face: u32
+    /// What is in the deep, how many units of its bank one sees, and how wavy the borders are.
+    fluid: u32
+    bank: f32
+    wobble: f32
+}
+const LA_KIND: [LaKind; 12] = [
+    LaKind { ground: LA_GRASS, other: LA_LEAVES, road: LA_COBBLE, slow: LA_WAVES, deep: LA_WAVES, top: LA_LEAVES, face: LA_CLIFF, fluid: LA_WATER, bank: 48.0, wobble: 0.34 }
+    LaKind { ground: LA_PLATES, other: LA_ROPES, road: LA_DRY, slow: LA_DRY, deep: LA_LAVA, top: LA_ROCK, face: LA_COLUMNS, fluid: LA_MELT, bank: 48.0, wobble: 0.3 }
+    LaKind { ground: LA_SNOW, other: LA_ICE, road: LA_PAVING, slow: LA_SNOW, deep: LA_WAVES, top: LA_SNOW, face: LA_ICICLES, fluid: LA_WATER, bank: 64.0, wobble: 0.26 }
+    LaKind { ground: LA_RIPPLES, other: LA_DRY, road: LA_PAVING, slow: LA_RIPPLES, deep: LA_WAVES, top: LA_LAYERS, face: LA_CLIFF, fluid: LA_GOO, bank: 48.0, wobble: 0.34 }
+    LaKind { ground: LA_GLOW, other: LA_LEAVES, road: LA_COBBLE, slow: LA_WAVES, deep: LA_WAVES, top: LA_GLOW, face: LA_CLIFF, fluid: LA_WATER, bank: 48.0, wobble: 0.36 }
+    LaKind { ground: LA_FLESH, other: LA_SPOTS, road: LA_COMB, slow: LA_MUD, deep: LA_MUD, top: LA_COMB, face: LA_FLESH, fluid: LA_GOO, bank: 48.0, wobble: 0.38 }
+    LaKind { ground: LA_FACETS, other: LA_ICE, road: LA_PAVING, slow: LA_FACETS, deep: LA_FACETS, top: LA_FACETS, face: LA_COLUMNS, fluid: LA_GAP, bank: 128.0, wobble: 0.16 }
+    LaKind { ground: LA_METAL, other: LA_CIRCUIT, road: LA_PAVING, slow: LA_METAL, deep: LA_CIRCUIT, top: LA_METAL, face: LA_PIPES, fluid: LA_GAP, bank: 128.0, wobble: 0.04 }
+    LaKind { ground: LA_SEABED, other: LA_RIPPLES, road: LA_PLANKS, slow: LA_WAVES, deep: LA_WAVES, top: LA_ROCK, face: LA_FLESH, fluid: LA_WATER, bank: 48.0, wobble: 0.34 }
+    LaKind { ground: LA_GRASS, other: LA_SPOTS, road: LA_PLANKS, slow: LA_PUFFS, deep: LA_PUFFS, top: LA_LAYERS, face: LA_CLIFF, fluid: LA_AIR, bank: 192.0, wobble: 0.34 }
+    LaKind { ground: LA_JUNK, other: LA_METAL, road: LA_DRY, slow: LA_MUD, deep: LA_MUD, top: LA_JUNK, face: LA_PIPES, fluid: LA_GOO, bank: 64.0, wobble: 0.2 }
+    LaKind { ground: LA_MUD, other: LA_LEAVES, road: LA_PLANKS, slow: LA_MUD, deep: LA_WAVES, top: LA_LEAVES, face: LA_CLIFF, fluid: LA_GOO, bank: 48.0, wobble: 0.4 }
+]
+/// A planet can have other patterns than its land: planet, which one of the seven, pattern.
+const LA_SWAP: [(u32, u32, u32); 22] = [
+    (6, 0, LA_ROPES), (6, 1, LA_PLATES), (7, 0, LA_DRY), (7, 1, LA_RIPPLES), (9, 5, LA_PAVING), (13, 0, LA_SPOTS), (14, 0, LA_RIPPLES), (14, 1, LA_SEABED), (16, 5, LA_FLESH), (18, 0, LA_LAYERS), (18, 5, LA_LAYERS)
+    (19, 0, LA_COMB), (20, 0, LA_PLATES), (21, 0, LA_ICE), (21, 1, LA_SNOW), (22, 0, LA_LAYERS), (24, 0, LA_BONES), (25, 0, LA_ROPES), (26, 0, LA_ROCK), (27, 0, LA_SPOTS), (28, 0, LA_DRY), (29, 6, LA_BRICKS)
+]
+fn la_kind(planet: u32) -> LaKind {
+    let k = LA_KIND[PLANET[planet.to_u64()].land.to_u64()]
+    for (p, what, tile) in LA_SWAP {
+        if p != planet { continue }
+        match what { 0 => { k.ground = tile }, 1 => { k.other = tile }, 5 => { k.top = tile }, _ => { k.face = tile } }
+    }
+    k
+}
+
+/// The colours of a planet. The second one of each pair is its shade.
+@derive(Copy)
+struct LaLook {
+    ground: (u32, u32)
+    /// Small things on the ground, such as blades of grass.
+    dots: u32
+    other: (u32, u32)
+    road: u32
+    slow: u32
+    deep: u32
+    foam: u32
+    rock: (u32, u32)
+    /// What lies on the rocks and hangs over their edge.
+    cap: u32
+    /// Three colours for the plants and the ruins.
+    a: u32
+    b: u32
+    c: u32
+    /// How dark it is without the lamp, and the colour of the darkness.
+    dark: f32
+    night: u32
+}
+const LA_LOOK: [LaLook; 30] = [
+    LaLook { ground: (0x62A862, 0x3C7F60), dots: 0xA4DA70, other: (0x3F8A70, 0x2D6E62), road: 0xC4A27A, slow: 0x62C4BE, deep: 0x2C86A6, foam: 0xD8FFF0, rock: (0x8C84A4, 0x5A5478), cap: 0x7CC96A, a: 0xFF6B5C, b: 0x62C06C, c: 0xFFD66B, dark: 0.0, night: 0x1D2A4A }
+    LaLook { ground: (0x74505A, 0x4E3248), dots: 0xFF9A4A, other: (0x92625A, 0x6A4450), road: 0xA88A80, slow: 0xE0703A, deep: 0xFF7422, foam: 0xFFE890, rock: (0x5A4866, 0x32263F), cap: 0xB05A44, a: 0xE0663C, b: 0x9A7488, c: 0xFFB84A, dark: 0.16, night: 0x2E1230 }
+    LaLook { ground: (0xD2E8F6, 0xA0C4E6), dots: 0xFFFFFF, other: (0x94C4EA, 0x74A8DA), road: 0xA8B4D4, slow: 0xECF8FF, deep: 0x2C6CB0, foam: 0xE8FBFF, rock: (0x88A2D0, 0x5870A6), cap: 0xF4FBFF, a: 0x7FD0F0, b: 0x6E9CD8, c: 0xFFC9E0, dark: 0.0, night: 0x1D2A5A }
+    LaLook { ground: (0xE6BA74, 0xCC9458), dots: 0xFFE6A8, other: (0xD48A5A, 0xB46C48), road: 0xC8AC90, slow: 0xF2D69A, deep: 0xB4683C, foam: 0xFFE0A8, rock: (0xC27250, 0x864242), cap: 0xEEC27C, a: 0xE85C40, b: 0x74B068, c: 0xFFD24A, dark: 0.0, night: 0x4A1F3A }
+    LaLook { ground: (0xEED8A4, 0xD2B47E), dots: 0xFFFFFF, other: (0x86CEBC, 0x5EB0A8), road: 0xE4BE90, slow: 0x6CD8D0, deep: 0x2488BE, foam: 0xFFFFFF, rock: (0xDC8A88, 0xA05874), cap: 0xFFC8A8, a: 0xFF7A8C, b: 0x58C08A, c: 0xFFC84A, dark: 0.0, night: 0x1D3A5A }
+    LaLook { ground: (0x9C7C64, 0x785850), dots: 0xDCAC6C, other: (0x74707C, 0x565062), road: 0x90867E, slow: 0x62704E, deep: 0x2C283C, foam: 0xA890D0, rock: (0xB46C4A, 0x74424A), cap: 0xD89A58, a: 0xEE9440, b: 0x74A0B8, c: 0xFFD24A, dark: 0.06, night: 0x2E1D33 }
+    LaLook { ground: (0x54404E, 0x38293E), dots: 0xE86038, other: (0x6E4C4E, 0x4A3240), road: 0x80707A, slow: 0xA03E38, deep: 0xFF5420, foam: 0xFFC46A, rock: (0x443852, 0x261C34), cap: 0x7E3A44, a: 0xC8503E, b: 0x6E6478, c: 0xFF9A3D, dark: 0.34, night: 0x1C0C22 }
+    LaLook { ground: (0xF0DEDE, 0xD8BAC8), dots: 0xFFFFFF, other: (0xECC4CA, 0xD49CB0), road: 0xCCACB8, slow: 0xFFC4D4, deep: 0xEE78A4, foam: 0xFFF4F6, rock: (0xC894B0, 0x865E84), cap: 0xFFF6F4, a: 0xF490B0, b: 0xA2C090, c: 0xFFE08A, dark: 0.0, night: 0x4A2A5A }
+    LaLook { ground: (0x8E5248, 0x68363E), dots: 0xD0925C, other: (0x7A663E, 0x5A4834), road: 0xAA8868, slow: 0xB8643C, deep: 0x742A32, foam: 0xF4A474, rock: (0x74505C, 0x482E42), cap: 0x9A8446, a: 0xD8583E, b: 0x9C9C50, c: 0xFFB060, dark: 0.14, night: 0x2E1420 }
+    LaLook { ground: (0xB89A70, 0x927258), dots: 0xE8D098, other: (0x8C7C7C, 0x6A5C68), road: 0xAA9C92, slow: 0x8CB0B0, deep: 0x2E3E54, foam: 0x7FE0E0, rock: (0xAE8860, 0x6A4A4C), cap: 0xD0A860, a: 0xE8AE40, b: 0x62969A, c: 0xFFE08A, dark: 0.1, night: 0x2A1D3A }
+    LaLook { ground: (0x8CC888, 0x5C9E88), dots: 0xE4F4A4, other: (0xC4D69C, 0x98BA8C), road: 0xE8DCC8, slow: 0xE4F0FF, deep: 0x90BCF6, foam: 0xFFFFFF, rock: (0xC8B6D6, 0x867EB0), cap: 0x96D08A, a: 0xFF9AA8, b: 0x7CC89C, c: 0xFFE08A, dark: 0.0, night: 0x2A3A7A }
+    LaLook { ground: (0x5C90CC, 0x3E6AB0), dots: 0xC8F0FF, other: (0x4A74C0, 0x3254A0), road: 0x90A8D0, slow: 0x78C8F0, deep: 0x1A3486, foam: 0xA0F0FF, rock: (0x74ACEC, 0x3A5EB6), cap: 0xC0ECFF, a: 0x5CE1FF, b: 0x9C8CFF, c: 0xF4FCFF, dark: 0.08, night: 0x14205A }
+    LaLook { ground: (0xAEC6EA, 0x809ED4), dots: 0xFFFFFF, other: (0x7EA2DA, 0x5E82C4), road: 0x94A0C6, slow: 0xCCE2FA, deep: 0x244A8A, foam: 0xD0ECFF, rock: (0x6C84BC, 0x42568E), cap: 0xDCEAFC, a: 0x74B8F4, b: 0x5684CC, c: 0xFFD9A0, dark: 0.14, night: 0x141E50 }
+    LaLook { ground: (0x5C88C4, 0x40649F), dots: 0xBCD4FF, other: (0x4A989C, 0x36788A), road: 0xB6A6C0, slow: 0x7FC0F0, deep: 0x3052AA, foam: 0xE0F0FF, rock: (0x8C84B8, 0x58528E), cap: 0x6C96E0, a: 0x7C94FF, b: 0x52B096, c: 0xFFE8A0, dark: 0.05, night: 0x1A2058 }
+    LaLook { ground: (0xCAC2A2, 0xA09A90), dots: 0xFFFFFF, other: (0x5E9EA8, 0x467C92), road: 0xA88C74, slow: 0x50AAC8, deep: 0x1A548E, foam: 0xD8F4FF, rock: (0x6E7EA2, 0x46547C), cap: 0x68A89C, a: 0xFF8E6E, b: 0x48A89E, c: 0xFFD07A, dark: 0.06, night: 0x10284E }
+    LaLook { ground: (0x443E8C, 0x2E2A6A), dots: 0x6FE0D8, other: (0x305E88, 0x25466A), road: 0x665C9C, slow: 0x3F78A8, deep: 0x161848, foam: 0x7FF0E8, rock: (0x564A96, 0x302860), cap: 0x3E7E9C, a: 0x5CE8D8, b: 0x9C7CF8, c: 0xFFE07A, dark: 0.62, night: 0x120E33 }
+    LaLook { ground: (0xA05482, 0x78386C), dots: 0xFFA0C8, other: (0x7E3E7E, 0x5C2A66), road: 0xC47C9C, slow: 0xE07A9C, deep: 0xB22C5E, foam: 0xFFD0E0, rock: (0xAC548C, 0x682C64), cap: 0xE488B4, a: 0xFF7FB0, b: 0xA868CC, c: 0xFFC84A, dark: 0.1, night: 0x300F38 }
+    LaLook { ground: (0x5E7E4C, 0x426040), dots: 0xB0D070, other: (0x4C6E5A, 0x385448), road: 0x8E8060, slow: 0x72904C, deep: 0x28483F, foam: 0xBCE47E, rock: (0x62705E, 0x3A4844), cap: 0x7CA050, a: 0xB4D452, b: 0x5C9C62, c: 0xFFD870, dark: 0.2, night: 0x0E2220 }
+    LaLook { ground: (0x70509A, 0x503A7C), dots: 0xE8B8F0, other: (0x584494, 0x403072), road: 0x8E729A, slow: 0x8A68B8, deep: 0x2A1848, foam: 0xF0C8FF, rock: (0x7A58A2, 0x46326E), cap: 0xB888C8, a: 0xFF9BE0, b: 0xB080EC, c: 0xFFE8B0, dark: 0.45, night: 0x1C0E38 }
+    LaLook { ground: (0xCE9646, 0xA46C38), dots: 0xFFE08A, other: (0xB4783E, 0x8A5234), road: 0xE0B878, slow: 0xF0B040, deep: 0xE08414, foam: 0xFFF0B0, rock: (0xCC7E36, 0x7E4428), cap: 0xF0B850, a: 0xFFB83C, b: 0xE89058, c: 0xFFF0A0, dark: 0.04, night: 0x3A1A1A }
+    LaLook { ground: (0x8074C4, 0x5C56A4), dots: 0xE8E0FF, other: (0x9A76BE, 0x72569E), road: 0xA8A0C8, slow: 0xB0A8F0, deep: 0x281C56, foam: 0xD8B8FF, rock: (0xA094EC, 0x5C50A8), cap: 0xE0D8FF, a: 0xC8A8FF, b: 0x8CE0F0, c: 0xFFD0F0, dark: 0.08, night: 0x1C1450 }
+    LaLook { ground: (0xDEECF2, 0xB2C8D8), dots: 0xFFFFFF, other: (0xA4D6D6, 0x7EB2C0), road: 0xBCC4D2, slow: 0xF4FAFF, deep: 0x3E7E9E, foam: 0xFFFFFF, rock: (0xA4B4CE, 0x6E7EA0), cap: 0xFFFFFF, a: 0xA0ECE0, b: 0x92B4E4, c: 0xFFE0A8, dark: 0.04, night: 0x223058 }
+    LaLook { ground: (0x7A92C6, 0x586CA4), dots: 0xD0D8FF, other: (0x969EC0, 0x727AA2), road: 0xC0B8C8, slow: 0xC4D4F4, deep: 0x4A58A2, foam: 0xD8E0FF, rock: (0x8C84B4, 0x565084), cap: 0xA4B4EC, a: 0xFFA87A, b: 0x74A0D4, c: 0xFFE0B0, dark: 0.1, night: 0x1C1E54 }
+    LaLook { ground: (0x708298, 0x50607A), dots: 0xB8D0E0, other: (0x5E6A7A, 0x444E62), road: 0x8E98A8, slow: 0x5C7C84, deep: 0x222A44, foam: 0x8CC8E0, rock: (0x687C92, 0x3E4A68), cap: 0x94ACC0, a: 0x62B4DC, b: 0xA6B4C6, c: 0x8CF0D0, dark: 0.12, night: 0x141C38 }
+    LaLook { ground: (0xD6C8AA, 0xB4A286), dots: 0xFFFDF0, other: (0xC0A686, 0x9A826C), road: 0xA89C8C, slow: 0xE4DCC4, deep: 0x2E2830, foam: 0x9A8A92, rock: (0xBAA88E, 0x7A6A66), cap: 0xEEE4CC, a: 0xF4E8CC, b: 0xA89C78, c: 0xF0B860, dark: 0.04, night: 0x2A2034 }
+    LaLook { ground: (0x4C4C7C, 0x343460), dots: 0x7FBCFF, other: (0x605C8C, 0x46426E), road: 0x7C7C9C, slow: 0x4470C0, deep: 0x4684FF, foam: 0xD8F4FF, rock: (0x424270, 0x24244A), cap: 0x5470B8, a: 0x7898F0, b: 0x686890, c: 0xA0E0FF, dark: 0.3, night: 0x0C0F30 }
+    LaLook { ground: (0x383866, 0x26264A), dots: 0x9C9CF8, other: (0x443262, 0x2E2246), road: 0x545074, slow: 0x3C4478, deep: 0x0C0C24, foam: 0x9C9CFF, rock: (0x46446E, 0x242444), cap: 0x5A5890, a: 0x9C9CF4, b: 0x6A5A9C, c: 0xF0F0FF, dark: 0.7, night: 0x07071C }
+    LaLook { ground: (0xA876A6, 0x7E588E), dots: 0xFFD0E8, other: (0x7AA88A, 0x5C8676), road: 0xD8C0B0, slow: 0xC0A0E0, deep: 0x744EA4, foam: 0xFFE8F8, rock: (0x9A82AA, 0x625280), cap: 0xD894C0, a: 0xFF8CB8, b: 0x8CC082, c: 0xFFE8A0, dark: 0.12, night: 0x24103C }
+    LaLook { ground: (0x3E4A76, 0x2A325A), dots: 0xA0C0FF, other: (0x4C4474, 0x343058), road: 0x626E90, slow: 0x4A64A0, deep: 0x0C102C, foam: 0x90A8FF, rock: (0x5668A8, 0x2C3462), cap: 0x7E96DC, a: 0x86A8FC, b: 0x6678C0, c: 0xE8F0FF, dark: 0.42, night: 0x090C28 }
+    LaLook { ground: (0x5C6688, 0x424A6C), dots: 0xB8C4F0, other: (0x4C5070, 0x383A5A), road: 0x8088A8, slow: 0x4C6890, deep: 0x0E122A, foam: 0x8CA8FF, rock: (0x727896, 0x3C4264), cap: 0x98A0C0, a: 0x98A0C4, b: 0x586488, c: 0xFFE8A8, dark: 0.4, night: 0x0A0C24 }
+]
+fn la_look(m: Map) -> LaLook { LA_LOOK[m.planet.to_u64()] }
+/// Whether the lamp of this map burns.
+fn la_lit(m: Map) -> bool { for p in m.places { if p.kind == 3 { return p.done } }; false }

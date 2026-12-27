@@ -61,6 +61,8 @@ fn start_at(mut w: World, mut menus: Menus, words: Vec<str>) {
         "auto" => { w.b.begun = true; w.resume() }
         _ => { w.bot = false; menus.show(mut w) }
     }
+    // A test starts in the middle, so nobody tells the story from the beginning.
+    if words[0] != "auto" { w.talk.told = w.b.step + 1 }
 }
 
 /// "cast": all poses and all small pictures on one page. "cast 1" shows the haulers only.

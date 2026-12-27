@@ -1,23 +1,23 @@
-boss | https://opengameart.org/content/great-boss | CC0 | by Spring Spring
-buy | https://opengameart.org/content/superpowers-assets-sound-effects | CC0 | by MedicineStorm
-choose | https://opengameart.org/content/50-cc0-sci-fi-sfx | CC0 | by rubberduck
-coin | https://opengameart.org/content/superpowers-assets-sound-effects | CC0 | by MedicineStorm
-dock | https://opengameart.org/content/shop-theme | CC0 | by CleytonKauffman
-end | https://opengameart.org/content/at-the-end-of-hope | CC0 | by Emma_MA
-home | https://opengameart.org/content/chill-lofi-inspired | CC0 | by omfgdude
-hurt | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
-land0 | https://opengameart.org/content/sunless | CC0 | by Centurion_of_war
-land1 | https://opengameart.org/content/outer-space-loop | CC0 | by wipics
-land2 | https://opengameart.org/content/dark-sci-fi-audio-pack | CC0 | by SRG774
-move | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks | CC0 | by Kenney
-no | https://opengameart.org/content/50-cc0-sci-fi-sfx | CC0 | by rubberduck
-page | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks | CC0 | by Kenney
-pick | https://opengameart.org/content/superpowers-assets-sound-effects | CC0 | by MedicineStorm
-pop | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
-rivet | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
-space0 | https://opengameart.org/content/exploration-theme | CC0 | by CleytonKauffman
-space1 | https://opengameart.org/content/cosmic-navigation | CC0 | by Synth-thetic
-space2 | https://opengameart.org/content/space-music-out-there | CC0 | by yd
-talk | https://opengameart.org/content/60-cc0-sci-fi-sfx | CC0 | by rubberduck
-title | https://opengameart.org/content/free-music-pack | CC0 | by tricksntraps
-win | https://opengameart.org/content/superpowers-assets-sound-effects | CC0 | by MedicineStorm
+boss | https://opengameart.org/content/great-boss | CC0 | by Pro Sensory
+buy | https://opengameart.org/content/superpowers-assets-sound-effects | CC0 | by Chasersgaming
+choose | https://opengameart.org/content/50-cc0-sci-fi-sfx | CC0 | by VividLegends
+coin | https://opengameart.org/content/superpowers-assets-sound-effects | CC0 | by Chasersgaming
+dock | https://opengameart.org/content/shop-theme | CC0 | by Snabisch
+end | https://opengameart.org/content/at-the-end-of-hope | CC0 | by Chasersgaming
+home | https://opengameart.org/content/chill-lofi-inspired | CC0 | by isaiah658
+hurt | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by Chasersgaming
+land0 | https://opengameart.org/content/sunless | CC0 | by 
+land1 | https://opengameart.org/content/outer-space-loop | CC0 | by AGamerAaron
+land2 | https://opengameart.org/content/dark-sci-fi-audio-pack | CC0 | by leeor_net
+move | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks | CC0 | by gopherapps
+no | https://opengameart.org/content/50-cc0-sci-fi-sfx | CC0 | by VividLegends
+page | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks | CC0 | by gopherapps
+pick | https://opengameart.org/content/superpowers-assets-sound-effects | CC0 | by Chasersgaming
+pop | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by Chasersgaming
+rivet | https://opengameart.org/content/sci-fi-sounds | CC0 | by FiveBrosStopMosYT
+space0 | https://opengameart.org/content/exploration-theme | CC0 | by megaconde
+space1 | https://opengameart.org/content/cosmic-navigation | CC0 | by 
+space2 | https://opengameart.org/content/space-music-out-there | CC0 | by kripken
+talk | https://opengameart.org/content/60-cc0-sci-fi-sfx | CC0 | by number99
+title | https://opengameart.org/content/free-music-pack | CC0 | by FacadeGaikan
+win | https://opengameart.org/content/superpowers-assets-sound-effects | CC0 | by Chasersgaming
