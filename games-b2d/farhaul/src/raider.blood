@@ -313,7 +313,7 @@ fn Flight.guard_think(mut f: Flight, mut b: Book, mut ears: Ears, mut e: SpRaide
     let v = sp_pace(b) * 0.72
     let to = atan2(f.y - e.y, f.x - e.x)
     let part = e.life / e.full
-    let hard = (3.6 + 1.1 * b.sun.to_f32()) * (if which == 2 { 0.7 } else { 1.0 })
+    let hard = (3.6 + 1.1 * b.sun.to_f32()) * (if which == 2 { 0.7 } else if which == 1 { 0.75 } else { 1.0 })
     let shot = [SP_S_DROP, SP_S_COAL, SP_S_SOAP, SP_S_NOTE, SP_S_CUBE, SP_S_TOAST][which.to_u64()]
     let quick = if part < 0.34 { 0.62 } else if part < 0.67 { 0.8 } else { 1.0 }
     let pan = rk.clamp((e.x - f.x) / 1100.0, -0.8, 0.8)

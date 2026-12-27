@@ -256,7 +256,7 @@ fn Chart.draw_box(c: Chart, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: 
 /// Where a sun stands on page 2.
 fn sp_sun_at(v: rk.View, i: u32) -> (f32, f32) {
     let col = if i < 3 { i } else { 5 - i }
-    (v.w * (0.18 + 0.32 * col.to_f32()), v.h * (if i < 3 { 0.33 } else { 0.655 }) + 14.0 * sin(i.to_f32() * 2.0))
+    (v.w * (0.18 + 0.32 * col.to_f32()), v.h * (if i < 3 { 0.33 } else { 0.64 }) + 14.0 * sin(i.to_f32() * 2.0))
 }
 /// Page 2: the six suns on one way, with the gates between them.
 fn Chart.draw_all(c: Chart, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, show: f32) needs { b2d.Host } {
@@ -283,9 +283,9 @@ fn Chart.draw_all(c: Chart, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: 
         let z = (if on { 1.2 } else { 1.0 }) * rk.pop(rk.clamp(show * 1.6 - i.to_f32() * 0.08, 0.0, 1.0))
         if on { g.color(hex(0xFFC83B)); g.line_width(5.0); for k in 0..4u32 { let q = k.to_f32() * TURN / 4.0 + c.t * 0.5; g.arc(x, y, 74.0, q, q + 1.0) } }
         if known { sp_sun(mut g, a, i, x, y, 33.0 * z, c.t) } else { g.color(hex(INK)); g.circle(x, y, 36.0 * z); g.color(hex(0x3A3C66)); g.circle(x, y, 31.0 * z); rk.words(mut g, l, "?", x, y - 2.0, 42.0, hex(0x9A9CCB), .Middle) }
-        rk.words(mut g, l, SUN_NAME[i.to_u64()], x, if i < 3 { y - 92.0 } else { y + 92.0 }, if on { 34.0 } else { 29.0 }, if known { hex(SUN[i.to_u64()].color).mix(hex(0xFFFFFF), 0.45) } else { hex(0x8F92BC) }, .Middle)
-        for k in 0..PER_SUN { g.color(hex(0xFFFFFF)); draw_sign(mut g, a, if b.lamps[(i * PER_SUN + k).to_u64()] { SIGN_LAMP } else { SIGN_DARK }, x + (k.to_f32() - 2.0) * 29.0, if i < 3 { y + 84.0 } else { y + 126.0 }, 0.0, 0.58) }
+        rk.words(mut g, l, SUN_NAME[i.to_u64()], x, if i < 3 { y - 92.0 } else { y + 90.0 }, if on { 34.0 } else { 29.0 }, if known { hex(SUN[i.to_u64()].color).mix(hex(0xFFFFFF), 0.45) } else { hex(0x8F92BC) }, .Middle)
+        for k in 0..PER_SUN { g.color(hex(0xFFFFFF)); draw_sign(mut g, a, if b.lamps[(i * PER_SUN + k).to_u64()] { SIGN_LAMP } else { SIGN_DARK }, x + (k.to_f32() - 2.0) * 29.0, if i < 3 { y + 84.0 } else { y + 119.0 }, 0.0, 0.58) }
         if i == b.sun { let bob = 6.0 * abs(sin(c.t * 3.0)); g.color(hex(0xFFFFFF)); draw_ship_top(mut g, a, b.ship, x + 74.0, y - 26.0 - bob, -0.4, 62.0 / (SP_FRONT[b.ship.frame.to_u64()] - SP_BACK[b.ship.frame.to_u64()]), 0.5, c.t) }
     }
-    rk.words(mut g, l, SUN_WHAT[c.sun.to_u64()], v.w * 0.5, v.h - 92.0, 28.0, hex(0xD8DCF8), .Middle)
+    rk.words(mut g, l, SUN_WHAT[c.sun.to_u64()], v.w * 0.5, v.h - 80.0, 28.0, hex(0xD8DCF8), .Middle)
 }

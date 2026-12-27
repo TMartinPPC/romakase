@@ -172,19 +172,19 @@ const FO: [FoKind; 61] = [
     FoKind { r: 24.0, high: 122.0, speed: 0.0, life: 1.2, sight: 210.0, sign: 0.5, voice: 2, goo: 0x8FB05A, coins: 2, item: 19 }
     FoKind { r: 34.0, high: 68.0, speed: 90.0, life: 1.5, sight: 440.0, sign: 0.6, voice: 3, goo: 0x5FB07A, heavy: 1.8, coins: 2 }
     FoKind { r: 18.0, high: 64.0, speed: 120.0, life: 0.8, sight: 520.0, sign: 0.6, voice: 6, goo: 0x9BE5B0, heavy: 0.6, fly: true, item: 20 }
-    FoKind { r: 104.0, high: 215.0, speed: 66.0, life: 62.0, sight: 900.0, sign: 0.8, voice: 1, goo: 0x7FD06A, heavy: 60.0, item: 19 }
-    FoKind { r: 96.0, high: 230.0, speed: 54.0, life: 76.0, sight: 900.0, sign: 0.8, voice: 4, goo: 0xFF8A3D, heavy: 60.0, item: 18 }
-    FoKind { r: 96.0, high: 215.0, speed: 84.0, life: 76.0, sight: 900.0, sign: 0.75, voice: 6, goo: 0xE8FBFF, heavy: 40.0, item: 20 }
-    FoKind { r: 92.0, high: 200.0, speed: 215.0, life: 78.0, sight: 900.0, sign: 0.8, voice: 3, goo: 0xE8B45C, heavy: 60.0, item: 19 }
-    FoKind { r: 86.0, high: 200.0, speed: 96.0, life: 84.0, sight: 900.0, sign: 0.75, voice: 3, goo: 0x5A4FB0, heavy: 40.0, fly: true, item: 20 }
-    FoKind { r: 86.0, high: 200.0, speed: 110.0, life: 86.0, sight: 900.0, sign: 0.7, voice: 2, goo: 0xFFC83B, heavy: 40.0, fly: true, item: 17 }
-    FoKind { r: 74.0, high: 200.0, speed: 105.0, life: 86.0, sight: 900.0, sign: 0.75, voice: 5, goo: 0xB0D8FF, heavy: 40.0, fly: true, item: 17 }
-    FoKind { r: 86.0, high: 250.0, speed: 82.0, life: 88.0, sight: 900.0, sign: 0.8, voice: 4, goo: 0x9FB0C9, heavy: 60.0, item: 18 }
-    FoKind { r: 104.0, high: 220.0, speed: 130.0, life: 82.0, sight: 900.0, sign: 0.7, voice: 2, goo: 0xFF7A6A, heavy: 60.0, item: 17 }
-    FoKind { r: 88.0, high: 230.0, speed: 135.0, life: 86.0, sight: 900.0, sign: 0.75, voice: 7, goo: 0xFFF6A8, heavy: 40.0, item: 17 }
-    FoKind { r: 100.0, high: 250.0, speed: 72.0, life: 82.0, sight: 900.0, sign: 0.85, voice: 4, goo: 0xFFC83B, heavy: 60.0, item: 18 }
-    FoKind { r: 108.0, high: 210.0, speed: 80.0, life: 86.0, sight: 900.0, sign: 0.75, voice: 3, goo: 0x7FB05A, heavy: 60.0, item: 20 }
-    FoKind { r: 88.0, high: 260.0, speed: 100.0, life: 125.0, sight: 900.0, sign: 0.7, voice: 6, goo: 0xC8C0E8, heavy: 60.0, fly: true, item: 20 }
+    FoKind { r: 104.0, high: 215.0, speed: 66.0, life: 70.0, sight: 900.0, sign: 0.8, voice: 1, goo: 0x7FD06A, heavy: 60.0, item: 19 }
+    FoKind { r: 96.0, high: 230.0, speed: 54.0, life: 98.8, sight: 900.0, sign: 0.8, voice: 4, goo: 0xFF8A3D, heavy: 60.0, item: 18 }
+    FoKind { r: 96.0, high: 215.0, speed: 84.0, life: 98.8, sight: 900.0, sign: 0.75, voice: 6, goo: 0xE8FBFF, heavy: 40.0, item: 20 }
+    FoKind { r: 92.0, high: 200.0, speed: 215.0, life: 101.4, sight: 900.0, sign: 0.8, voice: 3, goo: 0xE8B45C, heavy: 60.0, item: 19 }
+    FoKind { r: 86.0, high: 200.0, speed: 96.0, life: 109.2, sight: 900.0, sign: 0.75, voice: 3, goo: 0x5A4FB0, heavy: 40.0, fly: true, item: 20 }
+    FoKind { r: 86.0, high: 200.0, speed: 110.0, life: 111.8, sight: 900.0, sign: 0.7, voice: 2, goo: 0xFFC83B, heavy: 40.0, fly: true, item: 17 }
+    FoKind { r: 74.0, high: 200.0, speed: 105.0, life: 111.8, sight: 900.0, sign: 0.75, voice: 5, goo: 0xB0D8FF, heavy: 40.0, fly: true, item: 17 }
+    FoKind { r: 86.0, high: 250.0, speed: 82.0, life: 114.4, sight: 900.0, sign: 0.8, voice: 4, goo: 0x9FB0C9, heavy: 60.0, item: 18 }
+    FoKind { r: 104.0, high: 220.0, speed: 130.0, life: 106.6, sight: 900.0, sign: 0.7, voice: 2, goo: 0xFF7A6A, heavy: 60.0, item: 17 }
+    FoKind { r: 88.0, high: 230.0, speed: 135.0, life: 111.8, sight: 900.0, sign: 0.75, voice: 7, goo: 0xFFF6A8, heavy: 40.0, item: 17 }
+    FoKind { r: 100.0, high: 250.0, speed: 72.0, life: 106.6, sight: 900.0, sign: 0.85, voice: 4, goo: 0xFFC83B, heavy: 60.0, item: 18 }
+    FoKind { r: 108.0, high: 210.0, speed: 80.0, life: 111.8, sight: 900.0, sign: 0.75, voice: 3, goo: 0x7FB05A, heavy: 60.0, item: 20 }
+    FoKind { r: 88.0, high: 260.0, speed: 100.0, life: 162.5, sight: 900.0, sign: 0.7, voice: 6, goo: 0xC8C0E8, heavy: 60.0, fly: true, item: 20 }
 ]
 
 /// What a monster knows in this frame.
@@ -666,13 +666,33 @@ fn fo_before(mut g: b2d.Game, a: Art, w: Ground, f: Foe) needs { b2d.Host } {
         }
         // The false lamp shines on the ground.
         17 => { g.blend(.Add); g.color(hex(0xFFC860).with_alpha(0.32 + 0.05 * sin(w.time * 3.0))); fo_light(mut g, a, f.x + 50.0 * f.face * f.size, f.y * Q, 120.0 * f.size); g.blend(.Alpha) }
+        // The floor of Crusher Bill runs like a belt.
+        58 => if w.boss.b > 0.02 && f.mood != FO_END {
+            let (dx, dy) = (cos(w.boss.a), sin(w.boss.a))
+            g.line_width(9.0)
+            for i in 0..6u32 {
+                for j in 0..6u32 {
+                    let run = (i.to_f32() * 150.0 + w.boss.t * 90.0) % 900.0 - 450.0
+                    let off = j.to_f32() * 150.0 - 375.0
+                    let (x, y) = (w.map.lair_x + dx * run - dy * off, w.map.lair_y + dy * run + dx * off)
+                    let k = rk.clamp((500.0 - hypot(run, off)) / 120.0, 0.0, 1.0) * w.boss.b
+                    if k <= 0.0 { continue }
+                    g.color(hex(0xFFC83B).with_alpha(0.55 * k))
+                    let (tx, ty) = (x + dx * 20.0, (y + dy * 20.0) * Q)
+                    g.line(tx, ty, x - dx * 6.0 - dy * 26.0, (y - dy * 6.0 + dx * 26.0) * Q)
+                    g.line(tx, ty, x - dx * 6.0 + dy * 26.0, (y - dy * 6.0 - dx * 26.0) * Q)
+                }
+            }
+        }
         // The magnet draws rings of its field.
-        41 => if f.p > 0.1 {
+        41 | 58 | 59 | 51 => if if f.kind == 41 { f.p > 0.1 } else { f.q > 0.2 && f.mood == FO_ACT } {
+            let large: f32 = if f.kind == 41 { 1.0 } else { 2.4 }
+            let much = if f.kind == 41 { f.p } else { f.q }
             for i in 0..3u32 {
                 let k = 1.0 - (f.age * 1.4 + i.to_f32() * 0.33) % 1.0
                 g.line_width(4.0)
-                g.color(hex(0x8FD8FF).with_alpha(0.6 * f.p * rk.min(1.0, (1.0 - k) * 3.0)))
-                g.ellipse_line(f.x, f.y * Q, 30.0 + 160.0 * k, (30.0 + 160.0 * k) * Q)
+                g.color(hex(if f.kind > 50 { 0xFFE9B0 } else { 0x8FD8FF }).with_alpha(0.6 * much * rk.min(1.0, (1.0 - k) * 3.0)))
+                g.ellipse_line(f.x, f.y * Q, (30.0 + 160.0 * k) * large, (30.0 + 160.0 * k) * Q * large)
             }
         }
         _ => {}
@@ -702,6 +722,23 @@ fn fo_after(mut g: b2d.Game, a: Art, w: Ground, f: Foe) needs { b2d.Host } {
             g.line(x0, y0, x1, y1)
             g.color(hex(0xFFFFFF))
             rk.put_with(mut g, a.foes.bads[B_THORN.to_u64()], x1, y1, atan2(y1 - y0, x1 - x0), 1.2, 1.2)
+        }
+        // The tongue of the old toad.
+        59 => if f.m > 2.0 && f.how == 0 && f.mood == FO_ACT {
+            let (x0, y0) = (f.x + 60.0 * f.face, f.y * Q - 84.0)
+            let (x1, y1) = (f.x + cos(f.ax) * f.m, (f.y + sin(f.ax) * f.m) * Q - 24.0)
+            g.line_width(38.0)
+            g.color(hex(INK))
+            g.line(x0, y0, x1, y1)
+            g.circle(x1, y1, 32.0)
+            g.circle(x0, y0, 19.0)
+            g.line_width(24.0)
+            g.color(hex(0xFF6F91))
+            g.line(x0, y0, x1, y1)
+            g.circle(x1, y1, 25.0)
+            g.circle(x0, y0, 12.0)
+            g.color(hex(0xFFA8B8))
+            g.ellipse(x1 - 7.0, y1 - 8.0, 10.0, 6.0)
         }
         _ => {}
     }

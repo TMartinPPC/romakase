@@ -66,6 +66,8 @@ const B_SPIKE: u32 = 29
 const B_GLOW: u32 = 30
 /// A mark that only warns: the one who comes down there hurts.
 const B_SIGN: u32 = 31
+/// An egg of the Thunder Hen. It sleeps until somebody touches it.
+const B_EGG: u32 = 32
 
 /// The pictures, by number. The first 13 are the ones of the kinds.
 const FP_NAME: [str; 19] = ["shot", "stone", "snow", "thorn", "quill", "spit", "can", "note", "drop", "bolt", "seed", "tooth", "bubble", "puff", "blot", "ringo", "mark", "shroom", "light"]
@@ -186,7 +188,18 @@ fn Ground.step_bads(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
                     let was = e.wait > 0.0
                     e.wait -= dt
                     if was && e.wait <= 0.0 { w.fo_say(mut ears, "fo_zap", e.x, e.y, 0.8, 0.8); w.shake += 3.0 }
-                    if e.wait <= 0.0 && fo_beside(hx, hy, e.x, e.y, e.a, e.long) < e.r + 12.0 { let _ = w.fo_hit(b, mut ears, e.hurt, e.x, e.y, 160.0) }
+                    if e.wait <= 0.0 && e.left > 0.06 && fo_beside(hx, hy, e.x, e.y, e.a, e.long) < e.r + 12.0 { let _ = w.fo_hit(b, mut ears, e.hurt, e.x, e.y, 160.0) }
+                }
+                32 => {
+                    if e.left < 1.2 && e.m == 0.0 || e.age > 0.8 && far < e.r + 16.0 {
+                        if e.m == 0.0 { e.m = 1.0; e.left = 0.55; w.fo_say(mut ears, "fo_tick", e.x, e.y, 1.0, 1.3) }
+                    }
+                    if e.m > 0.0 && e.left <= 0.0 {
+                        w.burst(e.x, e.y, 20.0, 3, 0xFFF6DC, 8, 230.0)
+                        w.fo_say(mut ears, "fo_pop", e.x, e.y, 0.9, 1.2)
+                        w.bads[i] = e
+                        for q in 0..5u32 { let k = q.to_f32() * TURN / 5.0; let far = if q == 0 { 0.0 } else { 78.0 }; w.fo_mark(B_FLASH, e.x + cos(k) * far, e.y + sin(k) * far, 44.0, 0.45, 99, 0xFFFFFF) }
+                    }
                 }
                 _ => {}
             }
@@ -212,9 +225,15 @@ fn Ground.fo_splat(mut w: Ground, mut ears: Ears, e: Bad) {
 /// `draw_zones` draws the flat ones alone, so that they can lie under all figures. Then `FO_APART` must be true.
 const FO_APART: bool = false
 fn draw_bads(mut g: b2d.Game, a: Art, w: Ground) needs { b2d.Host } {
-    if !FO_APART { draw_zones(mut g, a, w) }
+    if !FO_APART { fo_zones(mut g, a, w, 2) }
     if w.boss.zoo == 3 { fo_page(mut g, a, w); return }
     let white = hex(0xFFFFFF)
+    // The guardian that eats light makes it dark, and the last one takes the colours away. What hurts is still bright.
+    if w.boss.on && w.boss.b > 0.01 && (w.boss.kind == 52 || w.boss.kind == HUSH) {
+        let (r, c, k): (f32, u32, f32) = if w.boss.kind == HUSH { (1900.0, 0x77728C, 0.62) } else { (1500.0, 0x0C0820, 0.93) }
+        g.color(hex(c).with_alpha(k * rk.min(1.0, w.boss.b)))
+        rk.put_with(mut g, a.foes.dark, w.hero.x, w.hero.y * Q - 30.0, 0.0, r / 120.0, r / 120.0)
+    }
     // Where the things in the air come down.
     for e in w.bads {
         if e.kind >= 20 || !e.arc { continue }
@@ -257,16 +276,59 @@ fn draw_bads(mut g: b2d.Game, a: Art, w: Ground) needs { b2d.Host } {
         let (x, y) = (e.x, e.y * Q)
         match e.kind {
             27 => { let k = rk.pop(e.age * 7.0) * rk.min(1.0, e.left * 5.0) * e.r / 52.0; g.color(white); rk.put_with(mut g, a.foes.bads[FP_SHROOM], x, y + 6.0, 0.06 * sin(e.age * 16.0), k, k * (1.0 + 0.1 * sin(e.age * 20.0))) }
+            32 => { if !fo_behind(w, e.y) { fo_egg(mut g, a, w, e) } }
             28 => { g.line_width(9.0); fo_zig(mut g, x + 40.0, y - 520.0, x, y, e.age * 2.0, 0xFFB84A); g.line_width(4.5); fo_zig(mut g, x + 40.0, y - 520.0, x, y, e.age * 2.0, 0xFFFFFF) }
             _ => {}
         }
     }
     g.color(white)
 }
-fn draw_zones(mut g: b2d.Game, a: Art, w: Ground) needs { b2d.Host } {
+fn draw_zones(mut g: b2d.Game, a: Art, w: Ground) needs { b2d.Host } { fo_zones(mut g, a, w, 0) }
+/// Is this place surely on the screen now?
+fn fo_seen(w: Ground, x: f32, y: f32) -> bool { abs(x - w.cam_x) < w.view_w * 0.5 / w.zoom - 20.0 && abs(y * Q - w.cam_y) < w.view_h * 0.5 / w.zoom - 40.0 }
+/// The monster that stands at the back of all that one sees. 9999 is nobody.
+fn fo_first(w: Ground) -> u64 {
+    let at: u64 = 9999
+    let best: f32 = 1.0e9
+    for i in 0..w.foes.len() { let f = w.foes[i]; if !f.gone && f.y < best && fo_seen(w, f.x, f.y) { best = f.y; at = i } }
+    at
+}
+/// Can this zone lie under the figures? It is drawn with the first monster then, so it must not touch a hauler who stands behind that one.
+fn fo_low(w: Ground, e: Bad, first: u64) -> bool {
+    if first == 9999 || e.kind != B_HOT && e.kind != B_GLUE && e.kind != B_ICE { return false }
+    let q = w.hero
+    let off = (q.y - e.y) * Q
+    q.y >= w.foes[first].y || abs(q.x - e.x) > e.r + 34.0 || off < -e.r * Q - 8.0 || off > e.r * Q + 96.0
+}
+/// Does a guardian stand in front of this place?
+fn fo_behind(w: Ground, y: f32) -> bool {
+    for f in w.foes { if f.kind >= BOSS && f.part == 0 && !f.gone && f.y > y && fo_seen(w, f.x, f.y) { return true } }
+    false
+}
+fn fo_egg(mut g: b2d.Game, a: Art, w: Ground, e: Bad) needs { b2d.Host } {
+    let (x, y) = (e.x, e.y * Q)
+    let shake = if e.m > 0.0 { sin(e.age * 60.0) * 0.14 } else { 0.05 * sin(e.age * 2.0 + e.x) }
+    let k = e.r / 46.0 * rk.pop(e.age * 4.0)
+    // One can look through an egg when the hauler stands before it.
+    let clear = w.hero.y > e.y && abs(w.hero.x - e.x) < 40.0 && w.hero.y - e.y < 130.0
+    g.color(hex(INK).with_alpha(0.3))
+    g.ellipse(x, y, e.r * 1.1, e.r * 0.5)
+    g.push()
+    g.move_by(x, y)
+    g.turn(shake)
+    g.scale(k, k)
+    fo_figure(mut g, a, 38, FoPose { t: e.age, mood: if e.m > 0.0 { 0 } else { 1 }, wide: 1.0, p: if e.m > 0.0 { 1.0 } else { 0.0 } }, hex(0xFFF0B0).with_alpha(if clear { 0.4 } else { 1.0 }), 0.0)
+    g.pop()
+    g.color(hex(0xFFFFFF))
+}
+/// `what` is 0 for all, 1 for those that lie under the figures, and 2 for the others.
+fn fo_zones(mut g: b2d.Game, a: Art, w: Ground, what: u32) needs { b2d.Host } {
+    if w.bads.len() == 0 { return }
     let white = hex(0xFFFFFF)
+    let first = if what == 0 { 9999 } else { fo_first(w) }
     for e in w.bads {
         if e.kind < 20 { continue }
+        if what > 0 && fo_low(w, e, first) != (what == 1) { continue }
         let (x, y) = (e.x, e.y * Q)
         let k = rk.pop(e.age * 4.0) * rk.min(1.0, e.left * 3.0 + 0.2)
         let fade = rk.min(1.0, e.left * 2.5)

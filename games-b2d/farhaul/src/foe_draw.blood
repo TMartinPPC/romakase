@@ -52,6 +52,8 @@ struct FoeArt {
     bads: Vec<rk.Part>
     mound: rk.Part
     hole: rk.Part
+    /// Darkness with a hole of light, for the guardians that take the light or the colours.
+    dark: rk.Part
 }
 fn FoeArt.load(mut g: b2d.Game) -> FoeArt needs { b2d.Host } fails { b2d.Error } {
     let s = rk.Sheet.open(mut g, "foes")?
@@ -69,7 +71,7 @@ fn FoeArt.load(mut g: b2d.Game) -> FoeArt needs { b2d.Host } fails { b2d.Error }
     for n in FP_NAME { bads.push(s.part("fo_${n}")?) }
     FoeArt {
         bits: move bits, rigs: move rigs, ball: s.part("fo_ball")?, lid: s.part("fo_lid")?, wince: s.part("fo_wince")?, dizzy: s.part("fo_dizzy")?
-        signs: move signs, more: move more, bads: move bads, mound: s.part("fo_mound")?, hole: s.part("fo_hole")?
+        signs: move signs, more: move more, bads: move bads, mound: s.part("fo_mound")?, hole: s.part("fo_hole")?, dark: big.part("eater_dark")?
     }
 }
 /// Read the joints of a sheet. The eyes of the guardians are in the first sheet too, so `fo_` parts that a sheet does not have come from there.
@@ -210,6 +212,8 @@ fn fo_tint(planet: u32, elder: bool) -> b2d.Color {
     if elder { c = c.mix(hex(0xFFA898), 0.4) }
     c
 }
+/// The seven colours of the Prism.
+const RAIN: [u32; 7] = [0xFF6B6B, 0xFF9F4A, 0xFFD84A, 0x7FE07A, 0x5CD8FF, 0x7F8CFF, 0xD88AFF]
 fn fo_pose(f: Foe) -> FoPose {
     let blink = b2d.noise(f.age * 0.9 + f.seed, 3.0, 5)
     let wink: f32 = if blink > 0.735 && blink < 0.76 { 1.0 } else { 0.0 }
@@ -223,6 +227,7 @@ fn fo_pose(f: Foe) -> FoPose {
 /// The colour of a monster with what the weapons did to it.
 fn fo_look(f: Foe, planet: u32) -> b2d.Color {
     let tint = fo_tint(planet, f.elder)
+    if f.kind >= BOSS { tint = if f.kind == 54 && f.part > 0 { hex(RAIN[((f.part - 1) % 7).to_u64()]).mix(hex(0xFFFFFF), 0.35) } else { hex(0xFFFFFF) } }
     if f.ice > 0.0 { tint = tint.mix(hex(0x8CD8FF), 0.75) } else if f.cold > 0.0 { tint = tint.mix(hex(0x9CD8FF), 0.55) } else if f.burn > 0.0 { tint = tint.mix(hex(0xFF9A60), 0.35 + 0.15 * sin(f.age * 20.0)) }
     if f.rage > 0.0 { tint = tint.mix(hex(0xFFA0A0), 0.3 + 0.2 * sin(f.age * 10.0)) }
     tint.with_alpha(f.fade)
@@ -232,7 +237,12 @@ fn draw_foe(mut g: b2d.Game, a: Art, w: Ground, i: u64) needs { b2d.Host } {
     let f = w.foes[i]
     let kind = FO[f.kind.to_u64()]
     let (x, y) = (f.x, f.y * Q)
-    if f.under {
+    // Zones lie under the figures, and eggs stand behind the guardian.
+    if w.bads.len() > 0 {
+        if !FO_APART && fo_first(w) == i { fo_zones(mut g, a, w, 1) }
+        if f.kind >= BOSS && f.part == 0 { for e in w.bads { if e.kind == B_EGG && e.y < f.y { fo_egg(mut g, a, w, e) } } }
+    }
+    if f.under && f.kind < BOSS {
         // Only a hill of earth that moves.
         let hill = 0.9 + 0.12 * sin(f.age * 13.0)
         g.color(tone(PLANET[w.planet.to_u64()].color, 0.92))
@@ -242,7 +252,7 @@ fn draw_foe(mut g: b2d.Game, a: Art, w: Ground, i: u64) needs { b2d.Host } {
     }
     let rig = a.foes.rigs[f.kind.to_u64()]
     let size = rig.size * f.size * f.grow
-    let low = rk.clamp(1.0 - f.z / 420.0, 0.35, 1.0)
+    let low = rk.clamp(1.0 - f.z / 420.0, 0.35, 1.0) * rk.min(1.0, f.grow)
     g.color(hex(INK).with_alpha(0.34 * f.fade * low))
     g.ellipse(x, y + 1.0, kind.r * f.size * 1.12 * low, kind.r * f.size * 0.46 * low)
     fo_before(mut g, a, w, f)
@@ -255,7 +265,8 @@ fn draw_foe(mut g: b2d.Game, a: Art, w: Ground, i: u64) needs { b2d.Host } {
     if f.spin != 0.0 && kind.rolls { let mid = kind.high / rig.size * 0.5; g.move_by(0.0, -mid); g.turn(f.spin); g.move_by(0.0, mid) }
     g.turn(f.lean)
     fo_figure(mut g, a, f.kind, o, tint, 0.0)
-    if f.hit > 0.3 { fo_figure(mut g, a, f.kind, o, tint, 0.9); if f.hit > 0.6 { fo_figure(mut g, a, f.kind, o, tint, 0.9) } }
+    // Small shots hit a guardian all the time, so it gets only a soft light.
+    if f.kind >= BOSS { if f.hit > 0.3 { fo_figure(mut g, a, f.kind, o, tint, 0.38 * f.hit) } } else if f.hit > 0.3 { fo_figure(mut g, a, f.kind, o, tint, 0.9); if f.hit > 0.6 { fo_figure(mut g, a, f.kind, o, tint, 0.9) } }
     // A crown does not roll with the one that has it.
     if f.elder && f.hide < 0.5 && !(kind.rolls && f.p > 0.5 || f.kind == 34) {
         g.color(hex(0xFFFFFF).with_alpha(f.fade))

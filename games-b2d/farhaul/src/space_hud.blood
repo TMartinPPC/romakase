@@ -148,9 +148,12 @@ fn Flight.course_mark(f: Flight, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art
     if course_place(b) is .Some((x, y, name)) {
         let c = if b.course > 200 { hex(0x74F2D6) } else if b.course > 100 { hex(STATION[(b.course - 101).to_u64()].color) } else { hex(PLANET[b.course.to_u64() - 1].air) }
         let secs = f.seconds_left(b).to_u32() + 1
-        if f.edge(v, x, y, 108.0) is .Some((edge_x, py, q)) {
+        if f.edge(v, x, y, 108.0) is .Some((edge_x, edge_y, q)) {
             // Not on the dial.
-            let px = if py > v.h - 200.0 { rk.min(edge_x, v.w - 236.0) } else { edge_x }
+            let px = if edge_y > v.h - 200.0 { rk.min(edge_x, v.w - 236.0) } else { edge_x }
+            // Not below the words of the radio.
+            let up = if f.ev.text == "" { 0.0 } else { rk.clamp(f.ev.shown * 5.0, 0.0, 1.0) * rk.clamp(f.ev.left * 4.0, 0.0, 1.0) }
+            let py = rk.min(edge_y, rk.mix(edge_y, v.h - 250.0, up))
             let bob = 5.0 * sin(f.time * 4.0)
             g.push()
             g.move_by(px + cos(q) * bob, py + sin(q) * bob)

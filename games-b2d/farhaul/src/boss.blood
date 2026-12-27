@@ -33,9 +33,7 @@ fn Ground.spawn_boss(mut w: Ground, kind: u32, x: f32, y: f32, seed: f32) {
     w.boss.kind = kind
     w.boss.phase = 0
     let up = if k.fly { 46.0 } else { 0.0 }
-    // For a test: `late` starts near the last part of the fight, and `weak` near its end.
-    let now = life * (if w.words.contains("weak") { 0.02 } else if w.words.contains("late") { 0.4 } else { 1.0 })
-    w.foes.push(Foe { x, y, kind, life: now, full: life, seed, r: k.r, awake: true, mood: FO_WAKE, hx: x, hy: y, grow: 0.0, hover: up, z: up, dir: TURN / 4.0, many: 7.0 })
+    w.foes.push(Foe { x, y, kind, life, full: life, seed, r: k.r, awake: true, mood: FO_WAKE, hx: x, hy: y, grow: 0.0, hover: up, z: up, dir: TURN / 4.0, many: 7.0 })
 }
 
 // ---------------------------------------------------------------------------------------------- when a weapon meets one
@@ -52,6 +50,8 @@ fn Ground.bo_shield(mut w: Ground, mut ears: Ears, mut f: Foe, push_x: f32, push
         54 => if front && f.p > 0.5 { 0.15 } else { 1.0 }
         // Tyres hold the hits from the front.
         58 => if front && f.mood != FO_ACT { 0.5 } else { 1.0 }
+        // Her children fly between.
+        53 => if f.guard > 0.0 { 0.45 } else { 1.0 }
         _ => 1.0
     }
     if k < 0.4 { w.fo_say(mut ears, "fo_clang", f.x, f.y, 0.7, 0.8); w.burst(f.x - push_x * 0.2, f.y - push_y * 0.2, 60.0, 0, 0xFFF2C0, 4, 220.0) }
@@ -61,6 +61,16 @@ fn Ground.hurt_boss(mut w: Ground, mut b: Book, mut ears: Ears, i: u64, damage: 
     let f = w.foes[i]
     if f.mood == FO_END { return }
     let k = FO[f.kind.to_u64()]
+    if f.part > 0 {
+        // Each part of the Prism has the same life as the whole one.
+        f.hit = 1.0
+        f.kick(-0.1)
+        f.px += push_x
+        f.py += push_y
+        w.foes[i] = f
+        for j in 0..w.foes.len() { let o = w.foes[j]; if o.kind == f.kind && o.part == 0 && o.mood != FO_END { o.life -= damage; w.foes[j] = o; if o.life <= 0.0 { w.bo_fall(mut ears, j) }; return } }
+        return
+    }
     let through = w.bo_shield(mut ears, mut f, push_x, push_y)
     f.life -= damage * through
     f.seen = 2.0
@@ -88,6 +98,8 @@ fn Ground.bo_fall(mut w: Ground, mut ears: Ears, i: u64) {
     f.life = 1.0
     f.under = false
     f.to(FO_END)
+    // `bo_end` marks here that the loot has fallen, and the attacks use this number too.
+    f.m = 0.0
     f.how = 0
     f.wx = 0.0
     f.wy = 0.0
@@ -101,6 +113,8 @@ fn Ground.bo_fall(mut w: Ground, mut ears: Ears, i: u64) {
     f.p_to = 0.0
     f.q_to = 0.0
     f.fade = 1.0
+    f.under = false
+    f.part = 0
     w.foes[i] = f
     w.bads.clear()
     w.stop = rk.max(w.stop, 0.18)
@@ -115,8 +129,12 @@ fn Ground.bo_fall(mut w: Ground, mut ears: Ears, i: u64) {
 fn Ground.step_boss(mut w: Ground, mut b: Book, mut ears: Ears, i: u64, mut f: Foe, dt: f32) {
     let kind = FO[f.kind.to_u64()]
     let s = w.fo_sense(f, dt, kind.fly)
+    // One of the seven parts of the Prism.
+    if f.part > 0 { f.clocks(dt); w.bo_shard(mut b, mut ears, mut f, s, kind); w.fo_move(mut b, mut ears, i, mut f, s, kind, false); return }
     w.boss.t += dt
     f.clocks(dt)
+    // For a test: `late` starts near the last part of the fight, and `weak` near its end.
+    if w.words.len() > 3 && f.mood == FO_WAKE && f.life == f.full { if w.words.contains("weak") { f.life *= 0.02 } else if w.words.contains("late") { f.life *= 0.4 } }
     if f.mood == FO_END { w.bo_end(mut b, mut ears, mut f, s, kind); w.fo_move(mut b, mut ears, i, mut f, s, kind, false); return }
     if f.burn > 0.0 {
         f.burn -= dt
@@ -136,13 +154,16 @@ fn Ground.step_boss(mut w: Ground, mut b: Book, mut ears: Ears, i: u64, mut f: F
         w.fo_move(mut b, mut ears, i, mut f, s, kind, false)
         return
     }
-    if !s.see { f.want(0.0, 0.0, 0.0); f.under = false; f.open_to = 0.5 + 0.5 * sin(f.age * 9.0); if f.mood != FO_HUNT { f.to(FO_HUNT); f.wait = 1.0 } } else if f.dizzy > 0.0 {
+    if !s.see { f.want(0.0, 0.0, 0.0); f.under = false; f.fade = 1.0; f.hide = 0.0; f.open_to = 0.5 + 0.5 * sin(f.age * 9.0); if f.mood != FO_HUNT { f.to(FO_HUNT); f.wait = 1.0 } } else if f.dizzy > 0.0 {
         // Tired: now one can hit it well.
         f.want(0.0, 0.0, 0.0)
         f.p_to = 0.0
         f.q_to = 0.0
         f.open_to = 0.5 + 0.3 * sin(f.age * 8.0)
         f.lean_to = 0.05 * sin(f.age * 4.0)
+        f.under = false
+        f.hide = 0.0
+        f.fade = rk.min(1.0, f.fade + dt * 3.0)
         if kind.fly { f.hover = 14.0 + 5.0 * sin(f.age * 4.0) }
         if w.random.chance(dt * 5.0) { w.burst(f.x, f.y, f.z + kind.high * 0.85, 4, 0xBFF4FF, 1, 130.0) }
         if f.dizzy < 0.1 { f.dizzy = 0.0; f.to(FO_HUNT); f.wait = 0.7; f.kick(0.12); if kind.fly { f.hover = 46.0 } }
@@ -150,7 +171,18 @@ fn Ground.step_boss(mut w: Ground, mut b: Book, mut ears: Ears, i: u64, mut f: F
         if f.mood == FO_HUNT || f.mood == FO_SIGN { f.turn(atan2(s.dy, s.dx), 5.0, dt) }
         match f.kind - BOSS {
             0 => { w.bo_stomper(mut b, mut ears, mut f, s, kind) }
-            _ => { w.bo_plain(mut b, mut ears, mut f, s, kind) }
+            1 => { w.bo_king(mut b, mut ears, mut f, s, kind) }
+            2 => { w.bo_madam(mut b, mut ears, mut f, s, kind) }
+            3 => { w.bo_gulper(mut b, mut ears, mut f, s, kind) }
+            4 => { w.bo_eater(mut b, mut ears, mut f, s, kind) }
+            5 => { w.bo_hum(mut b, mut ears, mut f, s, kind) }
+            6 => { w.bo_prism(mut b, mut ears, mut f, s, kind) }
+            7 => { w.bo_night(mut b, mut ears, mut f, s, kind) }
+            8 => { w.bo_captain(mut b, mut ears, mut f, s, kind) }
+            9 => { w.bo_hen(mut b, mut ears, mut f, s, kind) }
+            10 => { w.bo_crusher(mut b, mut ears, mut f, s, kind) }
+            11 => { w.bo_toad(mut b, mut ears, mut f, s, kind) }
+            _ => { w.bo_hush(mut b, mut ears, mut f, s, kind) }
         }
     }
     w.fo_move(mut b, mut ears, i, mut f, s, kind, f.shock > 0.0)
@@ -221,15 +253,42 @@ fn Ground.bo_call(mut w: Ground, f: Foe, kind: u32, many: u32, size: f32) {
         if w.map.free(x, y, 20.0) { w.fo_child(kind, x, y, size, 0.6); w.burst(x, y, 10.0, 1, FO[kind.to_u64()].goo, 6, 140.0) }
     }
 }
-/// A guardian without its own mind walks near and jumps.
-fn Ground.bo_plain(mut w: Ground, mut b: Book, mut ears: Ears, mut f: Foe, s: Sense, kind: FoKind) {
-    match f.mood {
-        2 => { f.want(s.wx, s.wy, kind.speed); if f.wait <= 0.0 { w.bo_pick(mut ears, mut f, 1, 3) } }
-        3 => { f.want(0.0, 0.0, 0.0); if f.t > kind.sign { f.to(FO_ACT); w.fo_ring(f.x, f.y, 300.0, 400.0, 0xFFFFFF) } }
-        4 => { let _ = w.fo_bite(b, mut ears, f, f.r + 30.0, 300.0, 1); if f.t > 0.5 { f.to(FO_REST) } }
-        _ => { w.bo_rest(mut f, 0.6) }
+// ---------------------------------------------------------------------------------------------- tricks that more than one can do
+
+/// Lines through the whole arena. They warn, and then they stay for `hold` seconds.
+fn Ground.bo_doors(mut w: Ground, s: Sense, many: u32, wait: f32, hold: f32, color: u32) {
+    let from = w.random.range(0.0, TURN)
+    for q in 0..many {
+        let a = from + q.to_f32() * TURN * 0.5 / many.to_f32() + w.random.range(-0.15, 0.15)
+        // Beside the hauler, so that one never stands in it without a chance.
+        let off: f32 = if q % 2 == 0 { 70.0 } else { -85.0 }
+        let (x, y) = (s.x - sin(a) * off, s.y + cos(a) * off)
+        w.fo_add(Bad { x: x - cos(a) * 560.0, y: y - sin(a) * 560.0, z: 0.0, kind: B_LINE, r: 13.0, a, long: 1120.0, wait, left: wait + hold, color })
     }
 }
+/// A row of marks through the arena with a gap in it. The row goes through a point that is `ahead` of the middle.
+fn Ground.bo_row(mut w: Ground, kind: u32, a: f32, ahead: f32, gap: i32, r: f32, wait: f32, after: u32, color: u32) {
+    for i in -5..6i32 {
+        if i == gap || i == gap + 1 { continue }
+        let off = i.to_f32() * 88.0
+        let (x, y) = (w.map.lair_x + cos(a) * ahead - sin(a) * off, w.map.lair_y + sin(a) * ahead + cos(a) * off)
+        if hypot(x - w.map.lair_x, y - w.map.lair_y) < 530.0 && w.fo_open(x, y) { w.fo_mark(kind, x, y, r, wait, after, color) }
+    }
+}
+/// Every second plate of the floor.
+fn Ground.bo_plates(mut w: Ground, wait: f32, r: f32, after: u32, color: u32) {
+    let odd = w.random.below(2).to_i32()
+    let step = r * 2.35
+    for i in -4..5i32 { for j in -4..5i32 {
+        if (i + j + 40) % 2 != odd { continue }
+        let (x, y) = (w.map.lair_x + i.to_f32() * step, w.map.lair_y + j.to_f32() * step)
+        if hypot(x - w.map.lair_x, y - w.map.lair_y) < 500.0 && w.fo_open(x, y) { w.fo_mark(B_MARK, x, y, r, wait, after, color) }
+    } }
+}
+/// Pull the hauler to a point, or push away with a number below 0.
+fn Ground.bo_pull(mut w: Ground, s: Sense, speed: f32) { w.hero.px -= s.dx * 7.0 * speed * s.dt; w.hero.py -= s.dy * 7.0 * speed * s.dt }
+/// How far a point is from the middle of the arena.
+fn Ground.bo_out(w: Ground, x: f32, y: f32) -> f32 { hypot(x - w.map.lair_x, y - w.map.lair_y) }
 
 // ---------------------------------------------------------------------------------------------- the end
 
@@ -240,6 +299,9 @@ fn Ground.bo_end(mut w: Ground, mut b: Book, mut ears: Ears, mut f: Foe, s: Sens
     let way = BO_END[(f.kind - BOSS).to_u64()]
     f.want(0.0, 0.0, 0.0)
     f.hit = 0.0
+    f.under = false
+    // The light and the colours come back.
+    if f.kind == 52 || f.kind == HUSH { w.boss.b = rk.max(0.0, w.boss.b - dt * 0.8) }
     if f.t < 1.6 {
         f.dizzy = 0.3
         f.lean_to = 0.1 * sin(f.t * 13.0)
