@@ -5,9 +5,12 @@ that the part turns around, in the units of the SVG. Without it, the pivot is th
 write more SVG files: it gets the name of an empty folder. The result is data/art.png and data/art.txt, with
 one line for each part: name x y w h pivot_x pivot_y, in pixels of the sheet. The first line is the scale.
 
+With art/grit.py, each finished part goes through its function `grit(name, picture, scale)` first.
+
 A large game can have more than one sheet: each art/sheet_NAME.py works like art/make.py, and makes data/NAME.png and
 data/NAME.txt. `atlas.py GAME SCALE NAME` makes only that one.
 """
+import importlib.util
 import re
 import subprocess
 import sys
@@ -66,6 +69,13 @@ def make(game, scale, script, files, sheet_name):
                     names.append((part.get("id"), part.get("data-pivot"), head["viewBox"], k))
     with ThreadPoolExecutor(8) as pool:
         pictures = list(pool.map(render, jobs))
+    look = game / "art/grit.py"
+    if look.exists():
+        spec = importlib.util.spec_from_file_location("grit", look)
+        grit = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(grit)
+        with ThreadPoolExecutor(8) as pool:
+            pictures = list(pool.map(lambda j: grit.grit(j[0][0], j[1], j[0][3]), zip(names, pictures)))
     seen, parts = set(), []
     for (name, pivot, box, k), im in zip(names, pictures):
         if name in seen:

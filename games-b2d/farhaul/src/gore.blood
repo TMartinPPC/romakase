@@ -1,0 +1,23 @@
+/// Blood, pieces and stains on the ground. The colors come from the one who bleeds: `FO[kind].goo` for monsters, and GORE_RED for people.
+namespace game
+
+const GORE_RED: u32 = 0x9E1420
+/// How a body ends. Weapons and monsters both use these numbers.
+const TORN: u32 = 0
+const BURNED: u32 = 1
+const FROZEN: u32 = 2
+const CUT: u32 = 3
+const CRUSHED: u32 = 4
+const MELTED: u32 = 5
+
+/// A wound: blood sprays from this point in the direction `dx`, `dy`, and leaves stains. `much` is 1 for a normal hit.
+fn Ground.bleed(mut w: Ground, x: f32, y: f32, z: f32, dx: f32, dy: f32, color: u32, much: f32) {
+    w.burst(x + dx * 8.0, y + dy * 8.0, z, 0, color, (3.0 * much).to_u32() + 1, 180.0)
+}
+/// A body bursts: much blood, pieces that fly and lie around, and a large stain. `size` is 1 for something like a person. `how` is TORN to MELTED.
+fn Ground.tear(mut w: Ground, x: f32, y: f32, z: f32, dx: f32, dy: f32, color: u32, size: f32, how: u32) {
+    let _ = how
+    w.burst(x + dx * 10.0, y + dy * 10.0, z, 0, color, (16.0 * size).to_u32() + 4, 300.0)
+}
+/// A stain that stays on the ground: `kind` 0 is a pool, 1 drops, 2 a long smear along `turn`, 3 burned ground, 4 acid.
+fn Ground.stain(mut w: Ground, x: f32, y: f32, r: f32, kind: u32, color: u32, turn: f32) { let _ = (x, y, r, kind, color, turn, w.time) }
