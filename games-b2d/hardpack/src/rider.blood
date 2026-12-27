@@ -138,11 +138,21 @@ fn Rider.ride(mut r: Rider, c: Course, h: Steer, dt: f32) {
     let x = if done { 0.0 } else { h.x }
     r.lean += (x - r.lean) * rk.ease(9.0, dt)
     let quick = 2.3 * r.quick / (1.0 + speed * 0.045)
-    r.yaw += r.lean * quick * (if h.slow { 1.55 } else { 1.0 }) * dt
+    let road = c.line[std.num.min(r.node + 6, c.line.len().to_u32() - 1).to_u64()]
+    // A turn ends across the slope. Without this, a rider who holds one side goes round in circles.
+    let off = rk.turn_to(road.yaw, r.yaw)
+    let room = if off * r.lean > 0.0 { rk.clamp((1.6 - std.f32.abs(off)) / 0.4, 0.0, 1.0) } else { 1.0 }
+    r.yaw += r.lean * quick * room * (if h.slow { 1.55 } else { 1.0 }) * dt
     if speed > 1.0 {
         // Without a hand, the board looks for the way that it goes.
         let go = std.f32.atan2(r.v.x, r.v.z)
         r.yaw += rk.turn_to(r.yaw, go) * (1.0 - std.f32.abs(x)) * rk.ease(3.0, dt)
+        // And it slowly finds the way down, and back to the track from the side of the valley.
+        let d = r.at.sub(road.at)
+        let l = left_of(road.yaw)
+        let side = (d.x * l.x + d.z * l.z) / rk.max(road.wide, 4.0)
+        let home = road.yaw - (if side > 0.0 { 1.0 } else { -1.0 }) * rk.clamp(std.f32.abs(side) - 0.6, 0.0, 0.8)
+        if !done { r.yaw += rk.turn_to(r.yaw, home) * (1.0 - std.f32.abs(x)) * rk.ease(1.1, dt) }
     }
     // The slope pulls.
     let pull = b2d.v3(0.0, -G, 0.0)

@@ -2,15 +2,30 @@
 namespace game
 
 /// The camera behind a rider.
-struct Eye { at: b2d.V3, yaw: f32, look: b2d.V3, fov: f32 }
+struct Eye { at: b2d.V3, yaw: f32, look: b2d.V3, fov: f32, near: f32 = 99.0 }
 
 fn Eye.follow(mut e: Eye, r: Rider, c: Course, dt: f32) {
     let speed = r.speed()
     let go = if speed > 2.0 { std.f32.atan2(r.v.x, r.v.z) } else { r.yaw }
+    // A slow rider wants to see the way down, and not the side of the valley.
+    let road = c.line[std.num.min(r.node + 6, c.line.len().to_u32() - 1).to_u64()].yaw
+    go += rk.turn_to(go, road) * (0.15 + 0.6 * rk.clamp(1.0 - speed / 14.0, 0.0, 1.0))
     e.yaw += rk.turn_to(e.yaw, go) * rk.ease(if r.air { 2.0 } else { 4.2 }, dt)
     let back = 4.3 + speed * 0.045 + (if r.air { 1.2 } else { 0.0 })
-    let want = r.at.plus(way(e.yaw), -back)
-    want.y += 1.9 + (if r.air { 0.5 } else { 0.0 })
+    // A tree between the camera and the rider: go nearer, in front of the tree.
+    let free: f32 = 99.0
+    let f = way(e.yaw)
+    let a = if r.node > 5 { r.node - 5 } else { 0 }
+    for i in c.first[a.to_u64()]..c.first[std.num.min(r.node + 2, c.line.len().to_u32()).to_u64()] {
+        let t = c.things[i.to_u64()]
+        let (dx, dz) = (r.at.x - t.at.x, r.at.z - t.at.z)
+        let along = dx * f.x + dz * f.z
+        if t.r > 0.0 && t.high > 2.0 && along > 0.3 && along < back + 1.6 && std.f32.abs(dx * f.z - dz * f.x) < t.r + 1.6 { free = rk.min(free, along - 1.5) }
+    }
+    e.near += (rk.min(rk.max(free, 1.9), back) - rk.min(e.near, back)) * rk.ease(if free < back { 14.0 } else { 3.0 }, dt)
+    e.near = rk.min(e.near, back)
+    let want = r.at.plus(f, -e.near)
+    want.y += 1.9 - 0.9 * (1.0 - e.near / back) + (if r.air { 0.5 } else { 0.0 })
     let (y, _, _) = c.under(want.x, want.z)
     want.y = rk.max(want.y, y + 1.1)
     let roof = c.line[r.node.to_u64()].roof
@@ -31,14 +46,15 @@ fn measure(n: u32) -> str {
     let map = map_of(n)
     let c = Course.new(map)
     let out = "${CARDS[n.to_u64()].name}, ${c.long().to_i32()} m, ${c.ramps.len()} ramps, ${c.things.len()} things\n"
-    for q in 0..4u32 {
-        let run = Run.new(c, .Race, n, q, [])
-        let r = run.riders[q.to_u64()]
+    // The last one has nobody at the buttons.
+    for q in 0..5u32 {
+        let run = Run.new(c, .Race, n, q % 4, [])
+        let r = run.riders[(q % 4).to_u64()]
         r.skill = 0.5 + 0.12 * q.to_f32()
         r.state = .Ride
         let (best, sum, air, n): (f32, f32, f32, u32) = (0.0, 0.0, 0.0, 0)
         while r.state != .Done && r.clock < 400.0 {
-            r.step(c, r.mind(c), 1.0 / 60.0)
+            r.step(c, if q == 4 { Steer {} } else { r.mind(c) }, 1.0 / 60.0)
             best = rk.max(best, r.speed())
             sum += r.speed()
             n += 1
@@ -159,6 +175,30 @@ fn Cost.text(c: Cost, map: u32, card: str) -> str {
     "map ${map} frames ${c.frames} work ${(c.work / n * 1000.0).to_u32()} us worst ${(c.worst * 1000.0).to_u32()} us picture ${(c.took / n * 1000.0).to_u32()} us slowest ${(c.slowest * 1000.0).to_u32()} us over18ms ${c.late} over34ms ${c.bad} triangles ${c.triangles} draws ${c.draws} card ${card}\n"
 }
 
+/// The buttons of a test: "hands 60:a:5 200:right:30" presses A in frame 60 for 5 frames, and then the right side of the D-pad.
+fn pressed(words: Vec<str>, frame: u32) -> rk.Hand {
+    let h = rk.Hand {}
+    for i in 1..words.len() {
+        let part = words[i].split(":")
+        if part.len() < 3 { continue }
+        let from = number(part[0]).to_u32()
+        if frame < from || frame >= from + number(part[2]).to_u32() { continue }
+        match part[1] {
+            "a" => { h.a = true }
+            "b" => { h.b = true }
+            "c" => { h.c = true }
+            "l" => { h.l = true }
+            "r" => { h.r = true }
+            "left" => { h.x = -1.0 }
+            "right" => { h.x = 1.0 }
+            "up" => { h.y = -1.0 }
+            "down" => { h.y = 1.0 }
+            _ => {}
+        }
+    }
+    h
+}
+
 pub fn main() needs { std.sys.Env } fails { b2d.Error } {
     // A test starts in the middle of the game: "bot 3" lets the computer ride mountain 3.
     let scene = rk.scene()
@@ -189,15 +229,16 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         let wipe = rk.Wipe.new()
         let (paused, told, fresh) = (false, false, false)
         let (time, age): (f32, f32) = (0.0, 0.0)
+        let tick: u32 = 0
         while g.next() {
-            hands.read(g)
+            if start == "hands" { hands.all.next(pressed(words, tick)); tick += 1 } else { hands.read(g) }
             let dt = rk.min(g.dt(), 0.05)
             let v = rk.View.of(g)
             let h = hands.all
             time += dt
             age += dt
             let calm = age > 0.25 && !wipe.busy()
-            if screen == .Play && !w.run.over && (g.pressed(.Escape) || g.pad_pressed(0, .Start)) { paused = !paused; menu = rk.Menu.new() }
+            if screen == .Play && !w.run.over && (g.pressed(.Escape) || g.pad_pressed(0, .Start) || start == "hands" && scene.contains(" ${tick}:start:")) { paused = !paused; menu = rk.Menu.new() }
             match screen {
                 .Title => {
                     if menu.update(g, h, 5) is .Some(n) { if calm {

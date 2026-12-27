@@ -34,12 +34,15 @@ fn slab_shade(mut g: b2d.Game, x: f32, y: f32, w: f32, h: f32, color: b2d.Color)
 
 /// The lines of a menu. The one that you are at is hot and moves to the right.
 fn Ui.lines(u: Ui, mut g: b2d.Game, m: rk.Menu, lines: [str], x: f32, y: f32) needs { b2d.Host } {
+    g.font(u.big.sized(34.0))
+    let wide: f32 = 330.0
+    for s in lines { wide = rk.max(wide, g.text_width(s) + 58.0) }
     for i in 0..lines.len() {
         let here = i == m.at
         let k = rk.smooth(rk.clamp((m.age - i.to_f32() * 0.05) * 4.0, 0.0, 1.0))
         let dx = -260.0 * (1.0 - k) + (if here { 26.0 + 3.0 * std.f32.sin(g.time().to_f32() * 6.0) } else { 0.0 })
         let yy = y + i.to_f32() * 66.0
-        slab_shade(mut g, x + dx, yy, 330.0, 54.0, (if here { HOT } else { INKY.with_alpha(0.78) }).with_alpha(if here { k } else { 0.78 * k }))
+        slab_shade(mut g, x + dx, yy, wide, 54.0, (if here { HOT } else { INKY.with_alpha(0.78) }).with_alpha(if here { k } else { 0.78 * k }))
         u.say(mut g, true, lines[i], x + dx + 26.0, yy + 25.0, 34.0, PAPER.with_alpha(k), .Left)
     }
 }
@@ -149,7 +152,9 @@ fn Ui.maps(u: Ui, mut g: b2d.Game, v: rk.View, rec: Records, mode: Mode) needs {
         g.polygon([x + 20.0, y + 76.0, x + w * 0.32, y + 24.0, x + w * 0.5, y + 76.0])
         g.color(m.snow)
         g.polygon([x + w * 0.36, y + 76.0, x + w * 0.66, y + 14.0, x + w * 0.96, y + 76.0])
-        u.say(mut g, true, m.name, x + 14.0, y + 98.0, 25.0, PAPER, .Left)
+        g.font(u.big.sized(25.0))
+        let size = 25.0 * rk.min(1.0, (w - 14.0) / g.text_width(m.name))
+        u.say(mut g, true, m.name, x + 14.0, y + 98.0, size, PAPER, .Left)
         let t = rec.time[i.to_u64()]
         u.say(mut g, false, if mode == .Tricks { "${rec.points[i.to_u64()]} POINTS" } else if t > 0.0 { clock_text(t) } else { "NOT RIDDEN" }, x + 10.0, y + 122.0, 23.0, if here { PAPER } else { COLD }, .Left)
         let medal = rec.medal[i.to_u64()]

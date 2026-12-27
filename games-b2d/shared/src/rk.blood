@@ -222,7 +222,7 @@ pub struct Hand {
     step_x: i32 = 0
     step_y: i32 = 0
 }
-fn Hand.next(mut h: Hand, now: Hand) {
+pub fn Hand.next(mut h: Hand, now: Hand) {
     let was = h
     h = now
     let l = std.f32.hypot(h.x, h.y)
