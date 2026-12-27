@@ -60,7 +60,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host }
     for r in c.rails { solid.add(pipe(r), b2d.Place3 {}) }
     if solid.order.len() == 0 { solid.triangle(b2d.V3 {}, b2d.V3 {}, b2d.V3 {}, 0) }
     let cave = vault(c, m)
-    let roofs: Option<b2d.Mesh> = if cave.order.len() > 0 { .Some(g.make_mesh(cave, b2d.Look { image: .Some(snow), shadow: false })) } else { .None }
+    let roofs: Option<b2d.Mesh> = if cave.order.len() > 0 { .Some(g.make_mesh(cave, b2d.Look { image: .Some(snow), shadow: false, both_sides: true })) } else { .None }
     meshes.push(blob)
     meshes.push(under)
     Scenery { kinds: move kinds, hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?.anchored(0.5, 0.5), lights: move lights }
@@ -110,18 +110,24 @@ fn vault(c: Course, m: Map) -> b2d.Shape3 {
         let end = k + 2 >= c.line.len() || c.line[k + 2].roof <= 0.0
         if mouth || end {
             let e = if mouth { a } else { b }
-            let l = left_of(e.yaw)
+            // A rough arch of rock around the mouth: thick at the feet, thin at the top, and higher where the slopes beside it are high.
             for i in 0..n {
                 let (p, q) = (e.vault(i, n, m), e.vault(i + 1, n, m))
-                let up = e.at.y + 34.0
-                let side = 1.0 - 2.0 * (i.to_f32() / n.to_f32())
-                let (hp, hq) = (b2d.v3(p.x + l.x * side * 9.0, up, p.z + l.z * side * 9.0), b2d.v3(q.x + l.x * (side - 0.2) * 9.0, up, q.z + l.z * (side - 0.2) * 9.0))
-                let tone = m.rock.mix(m.snow, 0.35).bits()
+                let (hp, hq) = (e.rim(i, n, m, p), e.rim(i + 1, n, m, q))
+                let tone = m.rock.mix(m.snow, 0.2 + 0.3 * b2d.noise(i.to_f32() * 2.3, 1.0, m.seed + 2)).bits()
                 if mouth { s.quad(p, q, hq, hp, tone) } else { s.quad(q, p, hp, hq, tone) }
             }
         }
     }
     s
+}
+/// The outer edge of the rock around a mouth, for the point `v` of its roof.
+fn Node.rim(e: Node, i: u32, n: u32, m: Map, v: b2d.V3) -> b2d.V3 {
+    let side = 1.0 - 2.0 * (i.to_f32() / n.to_f32())
+    let arch = std.f32.sqrt(rk.max(0.0, 1.0 - side * side))
+    let thick = 3.0 + 4.5 * b2d.noise(i.to_f32() * 1.7, e.at.x * 0.1, m.seed + 9)
+    let out = left_of(e.yaw).mul(side * (7.0 + thick))
+    b2d.v3(v.x + out.x, rk.max(v.y, e.at.y - 2.0) + thick * (0.5 + arch), v.z + out.z)
 }
 /// A point of the roof at a node: `i` goes from the left foot to the right foot in `n` parts.
 fn Node.vault(a: Node, i: u32, n: u32, m: Map) -> b2d.V3 {

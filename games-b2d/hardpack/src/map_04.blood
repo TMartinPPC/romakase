@@ -33,7 +33,8 @@ fn map_4() -> Map {
         let far = 215.0 + k * 19.0
         if far > 1330.0 { break }
         spots.push(Spot { model: i % 3, far, side: if i % 2 == 0 { 2.4 } else { -2.4 }, edge: true, turn: k * 1.7, size: 0.8 + 0.5 * std.f32.fract(k * 0.37) })
-        for j in 0..3u32 { spots.push(Spot { model: 4, far: far + j.to_f32() * 6.0, side: 9.0 * std.f32.sin(k * 2.1 + j.to_f32() * 2.4), lift: 10.6, size: 0.6 + 0.8 * std.f32.fract(k * 0.61 + j.to_f32() * 0.4) }) }
+        // The cave ends at 1250 m, and the crystals go on for a short way.
+        for j in 0..3u32 { if far + j.to_f32() * 6.0 > 1235.0 { break }; spots.push(Spot { model: 4, far: far + j.to_f32() * 6.0, side: 9.0 * std.f32.sin(k * 2.1 + j.to_f32() * 2.4), lift: 10.6, size: 0.6 + 0.8 * std.f32.fract(k * 0.61 + j.to_f32() * 0.4) }) }
     }
     Map {
         seed: 47
