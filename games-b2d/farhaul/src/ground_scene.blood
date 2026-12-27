@@ -295,6 +295,7 @@ fn Ground.test_words(mut w: Ground, mut b: Book) {
             "map" => { w.scene = GR_S_PLAY; w.plan = true }
             "all" => { for i in 0..w.map.known.len() { w.map.known[i] = true } }
             "crowd" => { for i in 0..60u32 { let a = i.to_f32() * 0.61; let r = 200.0 + 9.0 * i.to_f32(); if w.map.open(w.hero.x + cos(a) * r, w.hero.y + sin(a) * r, 20.0) { w.spawn(w.map.land * 4 + i % 4, w.hero.x + cos(a) * r, w.hero.y + sin(a) * r, i % 15 == 0) } }; for i in 0..w.foes.len() { w.foes[i].awake = true } }
+            "band" => { for i in 0..9u32 { let a = i.to_f32() * 0.7; let r = 300.0 + 18.0 * i.to_f32(); if w.map.open(w.hero.x + cos(a) * r, w.hero.y + sin(a) * r, 20.0) { w.spawn(w.map.land * 4 + i % 4, w.hero.x + cos(a) * r, w.hero.y + sin(a) * r, i % 15 == 0) } }; for i in 0..w.foes.len() { w.foes[i].awake = true } }
             "lost" => { b.jobs.push(Job { kind: J_RESCUE, what: 0, many: 1, to: w.planet, from: 0, pay: 200 }); w.map = Map.new(b, w.planet); for p in w.map.places { if p.kind == 4 { w.put_hero(p.x + 130.0, p.y + 20.0) } } }
             "fall" => { w.scene = GR_S_PLAY; w.hero.life = 0 }
             "cave" => { for i in 0..w.map.places.len() { if w.map.places[i].kind == 2 && w.outer.len() == 0 { w.gate = i; w.through_gate(b); break } }; w.scene = GR_S_PLAY; w.cards.clear() }
