@@ -290,7 +290,7 @@ fn sp_guard_here(b: Book) -> bool {
     b.lit_at(5) >= 3
 }
 fn Flight.guardian(mut f: Flight, mut b: Book, mut ears: Ears, dt: f32) {
-    if f.fight.guard_done || f.fight.guard_on || !b.begun { return }
+    if f.fight.guard_done || f.fight.guard_on || !b.begun || f.fight.guard_wait >= 0.0 && (b.wardens >> b.sun) & 1 == 1 { return }
     let (x, y) = if f.fight.guard_wait < 0.0 { (f.x + 900.0, f.y - 500.0) } else { sp_guard_place(b) }
     if f.fight.guard_wait >= 0.0 && (!sp_guard_here(b) || hypot(x - f.x, y - f.y) > 2300.0) { return }
     f.fight.guard_on = true
@@ -417,6 +417,7 @@ fn Flight.hurt_foe(mut f: Flight, mut b: Book, mut ears: Ears, i: u64, hard: f32
         for o in f.fight.foes { if o.kind == e.kind { last = false } }
         if last {
             f.fight.guard_done = true
+            b.wardens |= 1 << b.sun
             f.fight.guard_on = false
             b.say("${SP_GUARD_NAME[b.sun.to_u64()]} flies home", 100, 0xFFD24A)
             ears.play("sp_win")

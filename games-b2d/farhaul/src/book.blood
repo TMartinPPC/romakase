@@ -51,6 +51,8 @@ struct Book {
     /// How many of each monster one has beaten, and how many raiders.
     foes: Vec<u32>
     raiders: u32 = 0
+    /// The guardians in space that are beaten, one bit for each sun.
+    wardens: u32 = 0
     /// Pets and songs that one has found, one bit for each.
     pets: u32 = 0
     songs: u32 = 1
@@ -233,7 +235,7 @@ fn Book.text(b: Book) -> str {
     s.push(line_on("gates", b.gates))
     s.push(line_on("secrets", b.secrets))
     s.push(line_of("foes", b.foes))
-    s.push("raiders ${b.raiders}\npets ${b.pets}\nsongs ${b.songs}\nmeal ${b.meal}\npet ${b.pet}\nsong ${b.song}\nplant ${b.plant} ${b.grows}\n")
+    s.push("raiders ${b.raiders}\nwardens ${b.wardens}\npets ${b.pets}\nsongs ${b.songs}\nmeal ${b.meal}\npet ${b.pet}\nsong ${b.song}\nplant ${b.plant} ${b.grows}\n")
     for j in b.jobs { s.push("job ${j.kind} ${j.what} ${j.many} ${j.got} ${j.to} ${j.from} ${j.pay}\n") }
     s.push("step ${b.step}\ngot ${b.got}\nover ${one(b.over)}\ndug ${b.dug}\nsold ${b.sold}\nearned ${b.earned}\nfalls ${b.falls}\n")
     s
@@ -291,6 +293,7 @@ fn Book.parse(mut b: Book, text: str) {
             "secrets" => { read_flags(mut b.secrets, f) }
             "foes" => { read_list(mut b.foes, f, 999999) }
             "raiders" => { b.raiders = whole(x, 999999) }
+            "wardens" => { b.wardens = whole(x, 63) }
             "pets" => { b.pets = whole(x, 1048575) }
             "songs" => { b.songs = whole(x, 1048575) }
             "meal" => { b.meal = whole(x, 3) }
