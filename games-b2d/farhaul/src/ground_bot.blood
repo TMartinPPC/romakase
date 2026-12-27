@@ -74,7 +74,7 @@ fn Ground.bot(w: Ground, b: Book) -> rk.Hand {
         let c = w.map.cell(q.x, q.y)
         let (i, j) = ((c % w.map.wide).to_i32(), (c / w.map.wide).to_i32())
         let here = w.plan_far[c]
-        if far < 110.0 || here == GR_NO_WAY { h.x = gx / rk.max(1.0, far); h.y = gy / rk.max(1.0, far) } else {
+        if far < 110.0 && here < 3 || here == GR_NO_WAY { h.x = gx / rk.max(1.0, far); h.y = gy / rk.max(1.0, far) } else {
             let (bx, by, best) = (0i32, 0i32, here)
             for k in 0..4u32 {
                 let (di, dj) = match k { 0 => (1i32, 0i32), 1 => (-1i32, 0i32), 2 => (0i32, 1i32), _ => (0i32, -1i32) }

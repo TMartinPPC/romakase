@@ -58,7 +58,12 @@ fn start_at(mut w: World, mut menus: Menus, words: Vec<str>) {
         "slots" => { menus.slots[0] = Slot { begun: true, who: 0, coins: 4210, lamps: 11, frame: 4, paint: 0, hours: 6.2, over: false }; w.screen = .Slots }
         "new" => { menus.who = n; w.screen = .New }
         "end" => { w.b = rich_book(silent, 6); w.screen = .End }
-        "auto" => { w.b.begun = true; w.resume() }
+        "auto" => {
+            // "auto SUN" goes on from the gate of this sun, and "auto" from the beginning.
+            if n > 0 { w.b = rich_book(silent, std.num.min(5, n)); w.b.spot = .Dock; w.b.at = w.b.sun * 2; w.b.seconds = 1.0 }
+            w.b.begun = true
+            w.resume()
+        }
         _ => { w.bot = false; menus.show(mut w) }
     }
     // A test starts in the middle, so nobody tells the story from the beginning.
