@@ -74,8 +74,9 @@ fn Body.cover(b: Body) -> (str, f32, f32, f32) {
         .Cloud => ("cloud", 0.758, 0.021, 30.0)
     }
 }
+fn n_wide(n: Node) -> bool { n.rim > 20.0 }
 /// Whether the track is in the air here.
-fn Node.flies(n: Node) -> bool { n.rim < 60.0 && !n.hole }
+fn Node.flies(n: Node) -> bool { n.rim < 200.0 && !n.hole }
 
 /// A piece of a body, and what it is.
 struct Part { form: b2d.Shape3, body: Body }
@@ -90,6 +91,8 @@ fn bodies(c: Course, m: Map) -> Vec<Part> {
         let a = k
         while k < last && c.line[k].flies() { k += 1 }
         let b = k - 1
+        // Only a hole, the start and the finish cut a body. Wide ground covers the other ends.
+        let (cut_a, cut_b) = (a == 0 || c.line[a - 1].hole, b + 1 == last || c.line[b + 1].hole)
         let i = a
         while i < b {
             // A part has one skin, so it ends where the kind changes.
@@ -105,7 +108,7 @@ fn bodies(c: Course, m: Map) -> Vec<Part> {
                 let left = std.num.min(q - a, b - q).to_f32()
                 let out = std.f32.sqrt(rk.clamp((left + 5.0) / 9.0, 0.0, 1.0))
                 // They go on under the first metres of a hole, so that they hide the cut of the ground.
-                let more: f32 = if q == a { -2.6 } else if q == b { 2.6 } else { 0.0 }
+                let more: f32 = if q == a && cut_a { -2.6 } else if q == b && cut_b { 2.6 } else { 0.0 }
                 let f = way(c.line[q].yaw).mul(more)
                 for w in 0..row {
                     let j = if w > SIDES - 2 { w - 2 } else if w > 3 { w - 1 } else { w }
@@ -125,7 +128,9 @@ fn bodies(c: Course, m: Map) -> Vec<Part> {
             } }
             // The two ends are closed.
             for (at, turned) in [(0u32, true), ((end - i).to_u32() * row, false)] {
-                if turned && i != a || !turned && end != b { continue }
+                // An island is so wide that its cut would stand over the valley in its middle.
+                if n_wide(c.line[if turned { a } else { b }]) { continue }
+                if turned && (i != a || !cut_a) || !turned && (end != b || !cut_b) { continue }
                 // The cut has its own points, with the skin from the side.
                 let first = s.points.len().to_u32()
                 for j in 0..row {

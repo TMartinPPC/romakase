@@ -17,9 +17,13 @@ def trunk():
     def bump(p, a, t):
         low = step(.4, 1, t); ribs = ridges(np.stack([np.cos(a) * 60, p[:, 1] * .16, np.sin(a) * 60], -1), 22, 4, 3); return (ribs - .55) * 15 + 22 * low * np.cos(a * 6 + .8 * np.sin(p[:, 1] * .004)) + 3 * noise(p, 26, 9, 2)
     m = tube(pts, r, 56, 96, 30, bump, close=False); m.paint(bark); lee = m.n @ unit((-.35, .55, -.75)); m.s = step(.42, .72, lee + .5 * noise(m.p, (20, 46, 20), 6, 3)) * .95; m.v = step(-1.1, .9, ridges(np.stack([m.p[:, 0], m.p[:, 1] * .16, m.p[:, 2]], -1), 22, 4, 3) * 2 - .9) * .7 + .3
-    m.cut(lambda p: hollow(p, .34)); lips = []
+    m.cut(lambda p: hollow(p, .15)); lips = []
+    # Corners that still stand in the hollow go to its edge.
+    h = np.hypot(m.p[:, 0] / 23, (m.p[:, 1] - way(m.p[:, 2])) / 20); k = (h < 1.15) & (np.abs(m.p[:, 2] - 372) < 120); g = 1.15 / np.maximum(h[k], .2); y0 = way(m.p[k, 2]); m.p[k, 0] *= g; m.p[k, 1] = y0 + (m.p[k, 1] - y0) * g
+    # A triangle that still goes through the hollow at any of its points goes away.
+    s = [(a / 6, b / 6, 1 - a / 6 - b / 6) for a in range(7) for b in range(7 - a)]; m.f = m.f[np.min([hollow(sum(m.p[m.f[:, k]] * w[k] for k in range(3)), .135) for w in s], 0) >= 0]
     for side in (-1, 1):
-        z = 372 + side * 66; m2 = tube([(np.sin(a) * 27, way(z) + np.cos(a) * 24, z + side * (3 + 4 * np.cos(a))) for a in np.linspace(0, 2 * PI, 25)], [9 + 2.5 * np.sin(k * 1.9) for k in range(25)], 10, 44, 16, lambda p, a, t: 1.5 * noise(p, 7, 3, 2), close=False); m2.paint(bark); m2.c = m2.c * 1.15; m2.snow(.35, rough=.3, size=8); m2.v = .55 + .45 * step(-.6, .6, m2.n[:, 1] + side * m2.n[:, 2]); lips.append(m2)
+        z = 372 + side * 66; m2 = tube([(np.sin(a) * 27, way(z) + np.cos(a) * 24, z + side * (3 + 4 * np.cos(a))) for a in np.linspace(PI, 3 * PI, 25)], [9 + 2.5 * np.sin(k * 1.9) for k in range(25)], 10, 44, 16, lambda p, a, t: 1.5 * noise(p, 7, 3, 2), close=False); m2.paint(bark); m2.c = m2.c * 1.15; m2.snow(.35, rough=.3, size=8); m2.v = .55 + .45 * step(-.6, .6, m2.n[:, 1] + side * m2.n[:, 2]); lips.append(m2)
     return m.add(*lips)
 
 def tunnel():
@@ -64,12 +68,29 @@ def crown():
         if len(high) and np.abs(high - y).min() < 85: print("left out: a branch at", a, y); continue
         limbs.append(limb_to(e, y - 46, 11, 3.5, 10, 14, 12, 10)); leaves.append(clump(80 + i, e + V(0, 4, 0), 34 + 2 * i, 300))
     return limbs, leaves
+def bird():
+    """A white bird as large as a house, without its wings. Its front is +z, and 1 unit is 1 metre. And one wing, which starts at x = 0 and goes to +x."""
+    def body(p): return smin(.5, ball(p, (0, 0, 0), (2.1, 1.9, 5.2)), path(p, [(0, .4, 4), (0, 2.4, 7.2), (0, 3.1, 9.6)], [1.5, .8, .75], .3), ball(p, (0, 3.3, 10.1), (.95, .9, 1.3)), limb(p, (0, 3.1, 11), (0, 2.6, 13.6), .42, .06), limb(p, (0, 0, -4), (0, .4, -9), 1.1, .25))
+    m = solid(body, (-3, -3, -10), (3, 5, 14.5), .22, 900); m.paint(lambda p, n: mix(mix(0xD8DCF0, 0xFFFFFF, .5 + .5 * n[:, 1]), mix(0xF0A030, 0xF0A030, p[:, 2]), step(11.2, 11.7, p[:, 2])))
+    for x in (-.78, .78): e = solid(lambda p: ball(p, (0, 0, 0), .34), (-.5, -.5, -.5), (.5, .5, .5), .12, 60); e.paint(0x1A1E30); m.add(e.move((x, 3.62, 10.75)))
+    tail = []
+    for k in range(-3, 4):
+        a = k * .17; d = V(np.sin(a), .06 * abs(k), -np.cos(a)); s = V(np.cos(a), 0, np.sin(a)); tail.append([V(0, .3, -8) + d * q * (15 - abs(k)) + s * w * (.7 + 1.1 * q) * (1 - q ** 6) + V(0, 1.6 * q * q, 0) for q in np.linspace(0, 1, 6) for w in (-1, 1)])
+    for t in tail: q = sheet(t, 2); q.paint(lambda p, n: mix(0xF0C8A0, 0xF08A3C, step(-10, -22, p[:, 2]))); m.add(q)
+    m.s[:] = 0; rows = []
+    for i in range(13):
+        t = i / 12; x = 20 * t; lead = 2.6 - 3.8 * max(0, t - .42) ** 1.4 * 2 + 1.6 * np.sin(t * PI); long = (6.6 * (1 - t) ** .55 + 1.2) * (1 + .12 * (i % 2)); rows.append([(x, 1.0 + 1.6 * np.sin(t * 2.6) + .25 * np.sin(c * PI) * (1 - t), lead - long * c) for c in np.linspace(0, 1, 6)])
+    w = sheet(rows, 6); f = np.repeat(np.linspace(0, 1, 6)[None], 13, 0).reshape(-1); o = np.repeat(np.linspace(0, 1, 13), 6); w.c = mix(mix(0xFFFFFF, 0xC8D0F0, step(.3, .9, f)), 0xF0944A, step(.55, 1, f) * step(.35, .8, o)); w.v = .8 + .2 * step(1, .4, f)
+    if w.n[:, 1].mean() < 0: w.n = -w.n; w.f = w.f[:, ::-1]
+    return m.light(dark=.6), w
+
 def tuft(seed, r=11.0):
     """Leaves on a short branch, for places beside the track."""
     m = clump(seed, (0, 0, 0), r, 420); return m
 if __name__ == "__main__":
-    t = trunk(); limbs, leaves = crown(); hold = [under(f, k) for f, k in ((150, 12), (240, 12), (520, 12), (700, 13), (880, 13), (1050, 10), (1230, 13), (1400, 12), (1560, 14), (1960, 15))]
+    t = trunk(); limbs, leaves = crown(); hold = [under(150, 12, 140), under(240, 12, 110)] + [under(f, k) for f, k in ((520, 12), (700, 13), (880, 13), (1050, 10), (1230, 13), (1400, 12), (1560, 14), (1960, 15))]
     roots = [tube([MID + V(np.sin(a) * 50, -1080, np.cos(a) * 50), MID + V(np.sin(a) * 140, -1230, np.cos(a) * 140), MID + V(np.sin(a + .2) * 250, -1340, np.cos(a + .2) * 250), MID + V(np.sin(a + .35) * 370, -1470, np.cos(a + .35) * 370)], [38, 24, 16, 8], 14, 16, 26, lambda p, b, t: 3 * noise(p, 16, 4, 2)).paint(bark).snow(.45, rough=.3, size=14).light(far=40, dark=.5, rays=32) for a in (.3, 1.2, 2.2, 3.0, 5.4)]
     a, b = limbs[0].copy(), leaves[0].copy(); a.add(*limbs[1:]); b.add(*leaves[1:16]); d = leaves[16].copy().add(*leaves[17:]); h = hold[0].copy().add(*hold[1:], *roots)
     for m, n in ((t, "m00_trunk"), (a, "m00_limbs"), (h, "m00_hold"), (b, "m00_crown"), (d, "m00_leaves"), (tunnel(), "m00_tunnel"), (amber(), "m00_amber"), (tuft(5), "m00_tuft1"), (tuft(9, 14), "m00_tuft2")): m.save(n, SNOW, SHADE)
-    if len(sys.argv) > 1: look(sys.argv[1], [t.copy().add(a, h, b, d)], 900, .5, .12)
+    b1, w1 = bird(); b1.save("m00_bird"); w1.save("m00_wing")
+    if len(sys.argv) > 1: look(sys.argv[1], [b1.copy().add(w1), t.copy().add(a, h, b, d)], 900, .5, .12)

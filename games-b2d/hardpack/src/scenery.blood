@@ -29,7 +29,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map, nth: u32) -> Scenery needs { 
     let away = b2d.v3(-m.sun.x, 0.0, -m.sun.z).unit()
     for k in 0..m.models.len() {
         let o = m.models[k]
-        let look = b2d.Look { glow: o.glow, both_sides: o.both_sides }
+        let look = b2d.Look { glow: o.glow, both_sides: o.both_sides, shadow: o.shadow }
         let near = if o.file.len() > 0 { let s = carved(o.file, m, o.image.len() > 0)?; g.make_mesh(s, if o.image.len() > 0 { b2d.Look { image: .Some(g.load_texture("skin_${o.image}.webp", b2d.Coat { slant: 4.0 })?), ..look } } else { look }) } else { g.make_mesh(o.near, look) }
         meshes.push(near)
         kinds.push(near)

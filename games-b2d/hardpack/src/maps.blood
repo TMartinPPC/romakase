@@ -23,6 +23,8 @@ struct Model {
     /// How much it shines by itself, from 0 to 1.
     glow: f32 = 0.0
     both_sides: bool = false
+    /// It throws a shadow, and gets its own. Turn this off for thin things that move.
+    shadow: bool = true
     /// The width and the length of its shadow, for the size 1. 0 is none.
     shade: f32 = 0.0
     shade_long: f32 = 0.0
@@ -43,7 +45,7 @@ struct Spot { model: u32, far: f32, side: f32, edge: bool = false, turn: f32 = 0
 struct RailSpot { far: f32, side: f32, long: f32 = 16.0, high: f32 = 0.7, lean: f32 = 0.0 }
 
 @derive(Copy, Eq)
-enum Weather { Clear, Snow, Storm, Embers }
+enum Weather { Clear, Snow, Storm, Embers, Leaves }
 
 struct Map {
     seed: u32

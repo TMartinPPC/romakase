@@ -7,7 +7,7 @@ const BOX: f32 = 26.0
 
 fn Air.new(mut g: b2d.Game, m: Map) -> Air needs { b2d.Host } {
     let dice = b2d.Random.new(m.seed.to_u64() + 3)
-    let n: u32 = match m.weather { .Clear => 0, .Snow => 260, .Storm => 420, .Embers => 150 }
+    let n: u32 = match m.weather { .Clear => 0, .Snow => 260, .Storm => 420, .Embers => 150, .Leaves => 130 }
     let flakes: Vec<(b2d.V3, f32)> = []
     for _ in 0..n { flakes.push((b2d.v3(dice.range(0.0, BOX), dice.range(0.0, BOX), dice.range(0.0, BOX)), dice.range(0.6, 1.4))) }
     Air { flakes: move flakes, lights: g.make_mesh(curtain(m, 0.0), b2d.Look { cover: .Add, glow: 1.0, both_sides: true }) }
@@ -17,7 +17,7 @@ fn wrap(x: f32) -> f32 { x - std.f32.floor(x / BOX) * BOX }
 fn Air.draw(a: Air, mut g: b2d.Game, m: Map, eye: b2d.V3, puff: b2d.Image, time: f32) needs { b2d.Host } {
     if a.flakes.len() == 0 { return }
     // How the wind moves them.
-    let wind = match m.weather { .Storm => b2d.v3(-13.0, -4.5, -9.0), .Embers => b2d.v3(1.2, 1.9, 0.4), _ => b2d.v3(-1.2, -2.1, 0.5) }
+    let wind = match m.weather { .Storm => b2d.v3(-13.0, -4.5, -9.0), .Embers => b2d.v3(1.2, 1.9, 0.4), .Leaves => b2d.v3(-0.9, -1.5, 0.6), _ => b2d.v3(-1.2, -2.1, 0.5) }
     let spots: Vec<b2d.Spot3> = []
     for i in 0..a.flakes.len() {
         let (p, k) = a.flakes[i]
@@ -25,10 +25,10 @@ fn Air.draw(a: Air, mut g: b2d.Game, m: Map, eye: b2d.V3, puff: b2d.Image, time:
         let sway = 0.5 * std.f32.sin(time * 1.7 + i.to_f32())
         let q = b2d.v3(wrap(p.x + wind.x * t + sway - eye.x), wrap(p.y + wind.y * t - eye.y), wrap(p.z + wind.z * t - eye.z))
         let at = b2d.v3(eye.x + q.x - BOX * 0.5, eye.y + q.y - BOX * 0.5, eye.z + q.z - BOX * 0.5)
-        let shine = if m.weather == .Embers { 0.55 + 0.45 * std.f32.sin(time * 5.0 * k + i.to_f32() * 2.0) } else { 0.85 }
-        spots.push(b2d.Spot3 { at, size: (match m.weather { .Embers => 0.16, .Storm => 0.13, _ => 0.1 }) * k, tint: b2d.hex(0xFFFFFF).with_alpha(shine).bits() })
+        let shine = if m.weather == .Embers || m.weather == .Leaves { 0.55 + 0.45 * std.f32.sin(time * 5.0 * k + i.to_f32() * 2.0) } else { 0.85 }
+        spots.push(b2d.Spot3 { at, size: (match m.weather { .Embers | .Leaves => 0.16, .Storm => 0.13, _ => 0.1 }) * k, tint: b2d.hex(0xFFFFFF).with_alpha(shine).bits() })
     }
-    let look = if m.weather == .Embers { b2d.Look { image: .Some(puff), cover: .Add, color: b2d.hex(0xFF8A30), glow: 1.0 } } else { b2d.Look { image: .Some(puff), cover: .Clear, color: m.snow.mix(m.low, 0.2), glow: 1.0 } }
+    let look = if m.weather == .Embers { b2d.Look { image: .Some(puff), cover: .Add, color: b2d.hex(0xFF8A30), glow: 1.0 } } else if m.weather == .Leaves { b2d.Look { image: .Some(puff), cover: .Clear, color: b2d.hex(0xFFB838), glow: 1.0 } } else { b2d.Look { image: .Some(puff), cover: .Clear, color: m.snow.mix(m.low, 0.2), glow: 1.0 } }
     g.sprites(look, .Camera, spots)
 }
 
