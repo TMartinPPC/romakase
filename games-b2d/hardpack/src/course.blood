@@ -12,6 +12,10 @@ const CLIFF: Side = Side { bank: 9.0, rise: 2.6 }
 const OPEN: Side = Side { bank: 0.5, rise: 0.06 }
 const DROP: Side = Side { bank: 0.9, rise: -1.7 }
 
+/// What lies on the track.
+@derive(Copy, Eq)
+enum Cover { Snow, Ice, Powder }
+
 /// A part of the way down.
 @derive(Copy)
 struct Leg {
@@ -29,27 +33,35 @@ struct Leg {
     trees: f32 = 2.0
     /// The height of a ramp in its middle. 0 is no ramp.
     ramp: f32 = 0.0
+    /// The length of a hole across the track. It starts behind the ramp, or in the middle of the leg.
+    gap: f32 = 0.0
+    /// The height of a roof over the track, for caves and tunnels. The sides should be `CLIFF` there. 0 is the open sky.
+    roof: f32 = 0.0
+    cover: Cover = .Snow
 }
 
 /// A point of the middle line, one for each `STEP` metres.
 @derive(Copy)
-struct Node { at: b2d.V3, yaw: f32, drop: f32, wide: f32, left: Side, right: Side, trees: f32 }
+struct Node { at: b2d.V3, yaw: f32, drop: f32, wide: f32, left: Side, right: Side, trees: f32, cover: Cover, hole: bool, roof: f32 }
 const STEP: f32 = 3.0
 
 /// A ramp of snow. It goes up from its start to its lip.
 @derive(Copy)
 struct Ramp { at: b2d.V3, yaw: f32, wide: f32, long: f32, high: f32, slope: f32 }
 
-@derive(Copy, Eq)
-enum Kind { Pine, Rock }
-/// A thing that stands beside the track. `r` is the radius that a rider hits.
+/// A thing that stands beside the track. `model` is its number in the models of the map, and `r` is the radius that a rider hits.
 @derive(Copy)
-struct Thing { kind: Kind, at: b2d.V3, size: f32, turn: f32, r: f32 }
+struct Thing { model: u32, at: b2d.V3, size: f32, turn: f32, r: f32, high: f32 }
+
+/// A rail or a trunk to slide on.
+@derive(Copy)
+struct Rail { a: b2d.V3, b: b2d.V3 }
 
 struct Course {
     line: Vec<Node>
     ground: b2d.Heights
     ramps: Vec<Ramp>
+    rails: Vec<Rail>
     things: Vec<Thing>
     /// The things near each node: `things[first[i]..first[i + 1]]`.
     first: Vec<u32>
@@ -76,6 +88,8 @@ fn Course.new(m: Map) -> Course {
     let ramps: Vec<Ramp> = []
     // The numbers of a leg grow into the ones of the next leg.
     let now = m.legs[0]
+    let hole: f32 = 0.0
+    let before: f32 = 0.0
     for l in m.legs {
         let n = std.num.max((l.long / STEP).to_u32(), 1)
         for i in 0..n {
@@ -88,15 +102,21 @@ fn Course.new(m: Map) -> Course {
             // The turn starts and ends softly.
             let q = (i.to_f32() + 0.5) / n.to_f32()
             yaw += l.turn * PI / 180.0 / n.to_f32() * 6.0 * q * (1.0 - q)
-            line.push(Node { at, yaw, drop: now.drop, wide: now.wide, left: now.left, right: now.right, trees: now.trees })
+            if i == n / 2 {
+                hole = l.gap
+                before = if l.ramp > 0.0 { 7.0 + l.ramp * 3.0 } else { 0.0 }
+            }
+            if before > -1.0 { before -= STEP } else if hole > 0.0 { hole -= STEP }
+            line.push(Node { at, yaw, drop: now.drop, wide: now.wide, left: now.left, right: now.right, trees: now.trees, cover: l.cover, hole: before <= -1.0 && hole > 0.0, roof: l.roof })
             if l.ramp > 0.0 && i == n / 2 { ramps.push(Ramp { at, yaw, wide: rk.min(now.wide * 0.55, 6.5), long: 7.0 + l.ramp * 3.0, high: l.ramp, slope: now.drop }) }
             at = at.plus(way(yaw), STEP)
             at.y -= now.drop * STEP
         }
     }
     let ground = lay(line, m)
-    let c = Course { line: move line, ground: move ground, ramps: move ramps, things: [], first: [] }
+    let c = Course { line: move line, ground: move ground, ramps: move ramps, rails: [], things: [], first: [] }
     c.plant(m)
+    c.set(m)
     c
 }
 
@@ -140,7 +160,6 @@ fn lay(line: Vec<Node>, m: Map) -> b2d.Heights {
         }
     }
     for j in 0..d {
-        let last: f32 = 0.0
         // The node beside this row, for points that no node reaches.
         let z = h.z + j.to_f32() * cell
         let beside: u64 = 0
@@ -159,8 +178,9 @@ fn lay(line: Vec<Node>, m: Map) -> b2d.Heights {
             let wild = rk.smooth(rk.clamp(e / 30.0, 0.0, 1.0))
             let hills = (b2d.noise(x * 0.018, z * 0.018, m.seed) - 0.35) * 26.0 + (b2d.noise(x * 0.06, z * 0.06, m.seed + 1) - 0.5) * 8.0
             let small = (b2d.noise(x * 0.085, z * 0.085, m.seed + 2) - 0.5) * m.bumps
-            last = base + s.height(e) + small + hills * wild * m.rough
-            h.at[p] = last
+            // A hole goes across the track and a little into its sides.
+            let deep: f32 = if n.hole && e < 14.0 && gone < 900.0 { 32.0 } else { 0.0 }
+            h.at[p] = base + s.height(e) + small + hills * wild * m.rough - deep
             h.colors[p] = e.to_i32().to_u32()
         }
     }
@@ -172,19 +192,23 @@ fn lay(line: Vec<Node>, m: Map) -> b2d.Heights {
         let at = h.point(i, j)
         let grain = b2d.noise(at.x * 0.13, at.z * 0.13, m.seed + 5)
         let snow = m.snow.mix(m.shade, rk.clamp((grain - 0.35) * 0.8 + e * 0.004, 0.0, 0.55))
+        let under = line[which[p].to_u64()]
+        if under.cover == .Ice { snow = snow.mix(m.ice.mix(m.snow, grain * 0.4), rk.clamp(1.0 - (e + 1.0) / 4.0, 0.0, 0.92)) }
+        if under.cover == .Powder && e < 0.0 { snow = m.snow.mix(m.shade, grain * 0.2) }
+        if under.hole && e < 16.0 { snow = m.ice.mix(m.rock, 0.35) }
         let bare = rk.smooth(rk.clamp((0.80 - lean.y + (grain - 0.5) * 0.25) / 0.16, 0.0, 1.0)) * rk.clamp((e - 1.0) / 6.0, 0.0, 1.0)
         h.colors[p] = snow.mix(m.rock.mix(m.shade, grain * 0.35), bare).bits()
     } }
     move h
 }
 
-/// Put trees and rocks beside the track.
+/// Put the things that grow everywhere beside the track.
 fn Course.plant(mut c: Course, m: Map) {
     let dice = b2d.Random.new(m.seed.to_u64() + 77)
     for k in 0..c.line.len() {
         c.first.push(c.things.len().to_u32())
         let n = c.line[k]
-        if k < 6 { continue }
+        if k < 6 || n.hole || m.grows.len() == 0 { continue }
         for way in [1.0f32, -1.0] {
             let s = if way > 0.0 { n.left } else { n.right }
             let many = n.trees * STEP / 10.0
@@ -195,16 +219,51 @@ fn Course.plant(mut c: Course, m: Map) {
                 let q = dice.range(0.0, 1.0)
                 let e = 2.5 + 58.0 * q * q
                 if s.rise < 0.0 && e > 5.0 { continue }
-                if s.rise > 1.5 && e > 6.0 && e < 14.0 { continue }
+                if s.rise > 1.5 && e < 14.0 { continue }
                 let p = n.at.plus(left_of(n.yaw), way * (n.wide + e)).plus(way_of(n), dice.range(0.0, STEP))
-                let stone = dice.chance(m.stones)
-                let size = if stone { dice.range(0.7, 2.4) } else { dice.range(0.75, 1.5) }
-                p.y = c.ground.height(p.x, p.z) - (if stone { 0.25 * size } else { 0.2 })
-                c.things.push(Thing { kind: if stone { .Rock } else { .Pine }, at: p, size, turn: dice.range(0.0, 6.28), r: if stone { size * 0.9 } else { 0.38 * size } })
+                // Which one grows here.
+                let pick = dice.range(0.0, 1.0)
+                for w in m.grows {
+                    pick -= w.share
+                    if pick > 0.0 { continue }
+                    let size = dice.range(w.small, w.large)
+                    p.y = c.ground.height(p.x, p.z) - 0.2 * size
+                    let o = m.models[w.model.to_u64()]
+                    c.things.push(Thing { model: w.model, at: p, size, turn: dice.range(0.0, 6.28), r: o.r * size, high: o.high * size })
+                    break
+                }
             }
         }
     }
     c.first.push(c.things.len().to_u32())
+}
+/// The place that is `far` metres down the way and `side` metres to the left of its middle, on the ground, and the angle there.
+fn Course.spot(c: Course, far: f32, side: f32) -> (b2d.V3, f32) {
+    let k = rk.clamp(far / STEP, 0.0, (c.line.len() - 2).to_f32())
+    let n = c.line[k.to_u64()]
+    let p = n.at.plus(way(n.yaw), (k - std.f32.floor(k)) * STEP).plus(left_of(n.yaw), side)
+    p.y = c.ground.height(p.x, p.z)
+    (p, n.yaw)
+}
+/// Put the things and the rails that have their own place in the map.
+fn Course.set(mut c: Course, m: Map) {
+    for s in m.spots {
+        let n = c.line[rk.clamp(s.far / STEP, 0.0, (c.line.len() - 2).to_f32()).to_u64()]
+        let side = if s.edge { s.side + (if s.side > 0.0 { n.wide } else { -n.wide }) } else { s.side }
+        let (at, yaw) = c.spot(s.far, side)
+        at.y += s.lift
+        let o = m.models[s.model.to_u64()]
+        // It goes into the list at its own node, so that riders near it find it.
+        let node = (s.far / STEP).to_u64()
+        let place = c.first[std.num.min(node + 1, c.first.len() - 1)].to_u64()
+        try c.things.insert(place, Thing { model: s.model, at, size: s.size, turn: yaw + s.turn, r: o.r * s.size, high: o.high * s.size })
+        for i in node + 1..c.first.len() { c.first[i] += 1 }
+    }
+    for r in m.rails {
+        let (a, _) = c.spot(r.far, r.side)
+        let (b, _) = c.spot(r.far + r.long, r.side + r.lean)
+        c.rails.push(Rail { a: a.add(b2d.v3(0.0, r.high, 0.0)), b: b.add(b2d.v3(0.0, r.high, 0.0)) })
+    }
 }
 fn way_of(n: Node) -> b2d.V3 { way(n.yaw) }
 

@@ -13,6 +13,8 @@ fn Eye.follow(mut e: Eye, r: Rider, c: Course, dt: f32) {
     want.y += 1.9 + (if r.air { 0.5 } else { 0.0 })
     let (y, _, _) = c.under(want.x, want.z)
     want.y = rk.max(want.y, y + 1.1)
+    let roof = c.line[r.node.to_u64()].roof
+    if roof > 0.0 { want.y = rk.min(want.y, c.line[r.node.to_u64()].at.y + roof - 1.6) }
     e.at = b2d.v3(want.x, e.at.y + r.v.y * dt, want.z)
     e.at.y += (want.y - e.at.y) * rk.ease(9.0, dt)
     e.at.y = rk.max(e.at.y, y + 0.7)
@@ -28,7 +30,7 @@ fn tenth(x: f32) -> str { "${x.to_i32()}.${((x * 10.0).to_i32() % 10)}" }
 fn measure(n: u32) -> str {
     let map = map_of(n)
     let c = Course.new(map)
-    let out = "${map.name}, ${c.long().to_i32()} m, ${c.ramps.len()} ramps, ${c.things.len()} things\n"
+    let out = "${CARDS[n.to_u64()].name}, ${c.long().to_i32()} m, ${c.ramps.len()} ramps, ${c.things.len()} things\n"
     for q in 0..4u32 {
         let run = Run.new(c, .Race, n, q, [])
         let r = run.riders[q.to_u64()]
@@ -65,7 +67,8 @@ fn World.new(mut g: b2d.Game, n: u32, mode: Mode, who: u32, move best: Vec<f32>)
 }
 fn World.free(mut g: b2d.Game, move w: World) needs { b2d.Host } {
     for t in w.tracks { g.free_mesh(t.mesh) }
-    w.view.free(mut g)
+    let s = move w.view
+    (move s).free(mut g)
 }
 fn World.step(mut w: World, h: Steer, dt: f32) {
     w.run.evs.clear()
@@ -81,6 +84,25 @@ fn World.step(mut w: World, h: Steer, dt: f32) {
     w.spray.update(dt)
     w.eye.follow(w.run.riders[0], w.c, dt)
 }
+/// The four lamps that light the most of what you see.
+fn World.lamps(w: World, mut g: b2d.Game) {
+    let at = w.eye.at.plus(way(w.eye.yaw), 9.0)
+    let used: [u64; 4] = [0; 4]
+    for n in 0..4u64 {
+        let (best, far): (u64, f32) = (w.view.lights.len(), 70.0)
+        for i in 0..w.view.lights.len() {
+            let taken = false
+            for k in 0..n { if used[k] == i { taken = true } }
+            let d = w.view.lights[i].at.far(at)
+            if !taken && d < far { far = d; best = i }
+        }
+        if best == w.view.lights.len() { return }
+        used[n] = best
+        let l = w.view.lights[best]
+        // A far lamp gets dark softly, so that nobody sees when another one takes its place.
+        g.lamp(b2d.Lamp { at: l.at, color: b2d.hex(0x000000).mix(l.color, rk.clamp((70.0 - far) / 25.0, 0.0, 1.0)), reach: l.reach })
+    }
+}
 fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { b2d.Host } {
     let lens = b2d.Camera3 { eye: w.eye.at, target: w.eye.look, fov: w.eye.fov, near: 0.3, far: 1600.0 }
     // The sky comes first, without fog.
@@ -89,9 +111,11 @@ fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { 
     g.end_3d()
     g.begin_3d(lens)
     g.sun(b2d.Sun { way: w.map.sun.unit(), color: w.map.light, sky: w.map.air, ground: w.map.air.mix(w.map.shade, 0.3), soft: 0.25 })
-    g.fog(b2d.Fog { color: w.map.low, start: 60.0, end: w.map.fog_end, most: 0.96 })
+    g.fog(b2d.Fog { color: w.map.low, start: w.map.fog_start, end: w.map.fog_end, most: 0.96 })
     g.ground(w.view.hill)
-    g.mesh(w.view.ramps, b2d.Place3 {})
+    g.mesh(w.view.solid, b2d.Place3 {})
+    if w.view.roofs is .Some(m) { g.mesh(m, b2d.Place3 {}) }
+    w.lamps(mut g)
     for f in w.view.flocks { g.copies(f) }
     for i in 0..w.run.riders.len() {
         let r = w.run.riders[i]

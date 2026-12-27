@@ -67,7 +67,8 @@ const HOLDS: [str; 4] = ["", "INDY", "TAIL", "NOSE"]
 fn Rider.trick_name(r: Rider) -> str {
     let s = match r.flips { 0 => "", 1 => "FLIP ", 2 => "DOUBLE FLIP ", _ => "TRIPLE FLIP " }
     if r.turns > 0 { s = "${s}${r.turns * 180} " }
-    "${s}${HOLDS[r.held_kind.to_u64() % 4]}"
+    s = "${s}${HOLDS[r.held_kind.to_u64() % 4]}"
+    if r.rail_t > 0.1 { "RAIL ${s}" } else { s }
 }
 const PLACES: [str; 4] = ["1ST", "2ND", "3RD", "4TH"]
 
@@ -136,7 +137,7 @@ fn Ui.maps(u: Ui, mut g: b2d.Game, v: rk.View, rec: Records, mode: Mode) needs {
     u.say(mut g, true, "CHOOSE A MOUNTAIN", 48.0, 52.0, 58.0, PAPER, .Left)
     let wide = (v.w - 96.0) / 4.0
     for i in 0..MAPS {
-        let m = map_of(i)
+        let m = CARDS[i.to_u64()].clone()
         let here = i == rec.map
         let (x, y) = (48.0 + (i % 4).to_f32() * wide, 108.0 + (i / 4).to_f32() * 158.0)
         let w = wide - 26.0
@@ -157,7 +158,7 @@ fn Ui.maps(u: Ui, mut g: b2d.Game, v: rk.View, rec: Records, mode: Mode) needs {
             g.circle(x + w - 18.0, y + 118.0, 11.0)
         }
     }
-    let m = map_of(rec.map)
+    let m = CARDS[rec.map.to_u64()].clone()
     u.say(mut g, false, m.place, 50.0, v.h - 118.0, 36.0, PAPER, .Left)
     u.help(mut g, v, ["A", "Choose", "B", "Back"])
 }

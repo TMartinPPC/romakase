@@ -1,0 +1,63 @@
+/// Bluevein: down through the ice cave under the glacier.
+namespace game
+
+const CARD_4: Card = Card { name: "BLUEVEIN", place: "The ice cave under the glacier", top: b2d.hex(0x0F2A5C), low: b2d.hex(0x5FA8D8), snow: b2d.hex(0xD8F0FF), shade: b2d.hex(0x5E9CD0) }
+
+/// A group of ice crystals that glow. `c` is their colour.
+fn crystal_model(c: b2d.Color, reach: f32) -> Model {
+    let s = b2d.Shape3 {}
+    let dice = b2d.Random.new(c.bits().to_u64())
+    for i in 0..7u32 {
+        let long = dice.range(1.0, 3.4) * (if i == 0 { 1.4 } else { 1.0 })
+        let body = b2d.Shape3.cylinder(0.32, 0.24, long, 6).painted(c)
+        body.add(b2d.Shape3.cylinder(0.24, 0.0, 0.5, 6).painted(PAPER.mix(c, 0.3)), b2d.Place3 { at: b2d.v3(0.0, long * 0.5 + 0.25, 0.0) })
+        for k in 0..body.points.len() { body.points[k].y += long * 0.5 - 0.3 }
+        let q = i.to_f32() * 0.9
+        s.add(body, b2d.Place3 { at: way(q).mul(if i == 0 { 0.0 } else { 0.55 }), turn: b2d.Turn.around(b2d.v3(std.f32.cos(q), 0.0, -std.f32.sin(q)), if i == 0 { 0.0 } else { dice.range(0.2, 0.75) }) })
+    }
+    Model { near: flat(s), r: if reach > 0.0 { 1.0 } else { 0.8 }, high: 2.6, glow: 0.65, lamp: c, lamp_high: 1.6, lamp_reach: reach, end: 320.0 }
+}
+/// An icicle that hangs from the roof. It is far above the riders.
+fn icicle_model(c: b2d.Color) -> Model {
+    let s = b2d.Shape3.cylinder(0.0, 0.42, 3.4, 6).painted(c)
+    for i in 0..s.points.len() { s.points[i].y -= 1.7; if s.points[i].y < -2.0 { s.points[i].color = PAPER.bits() } }
+    Model { near: flat(s), end: 200.0, glow: 0.25 }
+}
+
+fn map_4() -> Map {
+    let (blue, violet, green) = (b2d.hex(0x4CC8FF), b2d.hex(0xA07CFF), b2d.hex(0x5CFFC8))
+    let spots: Vec<Spot> = [Spot { model: 5, far: 30.0, side: 0.0 }, Spot { model: 5, far: 1520.0, side: 0.0 }]
+    // Crystals stand on both sides in the cave, and icicles hang from the roof.
+    for i in 0..62u32 {
+        let k = i.to_f32()
+        let far = 215.0 + k * 19.0
+        if far > 1330.0 { break }
+        spots.push(Spot { model: i % 3, far, side: if i % 2 == 0 { 2.4 } else { -2.4 }, edge: true, turn: k * 1.7, size: 0.8 + 0.5 * std.f32.fract(k * 0.37) })
+        for j in 0..3u32 { spots.push(Spot { model: 4, far: far + j.to_f32() * 6.0, side: 9.0 * std.f32.sin(k * 2.1 + j.to_f32() * 2.4), lift: 10.6, size: 0.6 + 0.8 * std.f32.fract(k * 0.61 + j.to_f32() * 0.4) }) }
+    }
+    Map {
+        seed: 47
+        legs: [
+            Leg { long: 70.0, drop: 0.22, wide: 16.0, trees: 0.6 }
+            Leg { long: 120.0, turn: 20.0, drop: 0.32, left: CLIFF, right: CLIFF, wide: 13.0, trees: 0.4 }
+            Leg { long: 150.0, turn: -44.0, drop: 0.26, left: CLIFF, right: CLIFF, wide: 11.0, roof: 12.0, trees: 0.0, cover: .Ice }
+            Leg { long: 80.0, drop: 0.32, left: CLIFF, right: CLIFF, wide: 12.0, roof: 15.0, trees: 0.0, ramp: 2.2, gap: 11.0 }
+            Leg { long: 170.0, turn: 72.0, drop: 0.25, left: CLIFF, right: CLIFF, wide: 12.0, roof: 13.0, trees: 0.0 }
+            Leg { long: 120.0, turn: -20.0, drop: 0.34, left: CLIFF, right: CLIFF, wide: 9.5, roof: 11.0, trees: 0.0, cover: .Ice }
+            Leg { long: 160.0, turn: -66.0, drop: 0.24, left: CLIFF, right: CLIFF, wide: 14.0, roof: 17.0, trees: 0.0 }
+            Leg { long: 90.0, drop: 0.34, left: CLIFF, right: CLIFF, wide: 13.0, roof: 18.0, trees: 0.0, ramp: 3.0, gap: 14.0 }
+            Leg { long: 160.0, turn: 50.0, drop: 0.28, left: CLIFF, right: CLIFF, wide: 11.0, roof: 12.0, trees: 0.0, cover: .Ice }
+            Leg { long: 130.0, turn: -30.0, drop: 0.3, left: CLIFF, right: CLIFF, wide: 12.0, roof: 13.0, trees: 0.0 }
+            Leg { long: 170.0, turn: 14.0, drop: 0.26, wide: 17.0, left: WALL, right: OPEN, trees: 0.8 }
+            Leg { long: 130.0, drop: 0.1, wide: 20.0, trees: 0.5 }
+        ]
+        models: [crystal_model(blue, 19.0), crystal_model(violet, 19.0), crystal_model(green, 17.0), rock_model(b2d.hex(0xD8F0FF), b2d.hex(0x40587C)), icicle_model(b2d.hex(0x9ADCFF)), arch_model(COLD)]
+        grows: [Grow { model: 3, share: 1.0, small: 0.7, large: 2.2 }]
+        spots: move spots
+        rails: [RailSpot { far: 640.0, side: 4.0, long: 22.0 }, RailSpot { far: 1180.0, side: -3.5, long: 20.0 }]
+        snow: b2d.hex(0xD8F0FF), shade: b2d.hex(0x8CC0E8), rock: b2d.hex(0x40587C), ice: b2d.hex(0x58B8F0), cave: b2d.hex(0x4C86BC)
+        top: b2d.hex(0x0F2A5C), low: b2d.hex(0x4C8CC0), stars: true
+        sun: b2d.V3 { x: -0.3, y: 0.7, z: 0.5 }, light: b2d.hex(0x3E5C80), air: b2d.hex(0x4A6EA0)
+        fog_start: 30.0, fog_end: 300.0, song: 2
+    }
+}

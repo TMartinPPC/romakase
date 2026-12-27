@@ -1,0 +1,30 @@
+/// Resin Run: the pine forest in the morning.
+namespace game
+
+const CARD_0: Card = Card { name: "RESIN RUN", place: "The pine forest in the morning", top: b2d.hex(0x3D7CC9), low: b2d.hex(0xCFE3F5), snow: b2d.hex(0xF2F6FF), shade: b2d.hex(0xC2D2EE) }
+
+fn map_0() -> Map {
+    let snow = b2d.hex(0xF2F6FF)
+    Map {
+        seed: 11
+        legs: [
+            Leg { long: 60.0, drop: 0.2, wide: 16.0 }
+            Leg { long: 150.0, turn: 28.0, drop: 0.3 }
+            Leg { long: 60.0, drop: 0.3, ramp: 2.0 }
+            Leg { long: 170.0, turn: -62.0, drop: 0.25, left: WALL, trees: 2.6 }
+            Leg { long: 110.0, turn: 12.0, drop: 0.34, wide: 11.0, trees: 3.4 }
+            Leg { long: 150.0, turn: 66.0, drop: 0.24, right: WALL }
+            Leg { long: 70.0, drop: 0.32, ramp: 2.6 }
+            Leg { long: 170.0, turn: -30.0, drop: 0.28, wide: 18.0, left: OPEN, right: DROP }
+            Leg { long: 120.0, turn: -36.0, drop: 0.26, left: CLIFF }
+            Leg { long: 130.0, turn: 58.0, drop: 0.3, wide: 12.0, trees: 3.0 }
+            Leg { long: 80.0, drop: 0.34, ramp: 3.2, wide: 16.0 }
+            Leg { long: 160.0, turn: -20.0, drop: 0.22, wide: 17.0 }
+            Leg { long: 90.0, drop: 0.08, wide: 20.0, trees: 0.8 }
+        ]
+        models: [pine_model(snow), rock_model(snow, b2d.hex(0x5D6074)), arch_model(HOT), flag_model(HOT)]
+        grows: [Grow { model: 0, share: 0.94 }, Grow { model: 1, share: 1.0, small: 0.7, large: 2.4 }]
+        spots: [Spot { model: 2, far: 30.0, side: 0.0 }, Spot { model: 2, far: 1480.0, side: 0.0 }]
+        rails: [RailSpot { far: 560.0, side: -5.0, long: 20.0 }, RailSpot { far: 1130.0, side: 6.0, long: 18.0, high: 0.8 }]
+    }
+}

@@ -62,6 +62,9 @@ struct Rider {
     turns: u32 = 0
     flips: u32 = 0
     held_kind: u32 = 0
+    /// The number of the rail under the board and 1, or 0. And the seconds on rails in this jump.
+    rail: u32 = 0
+    rail_t: f32 = 0.0
 }
 const SAID_JUMP: u32 = 1
 const SAID_LAND: u32 = 2
@@ -71,6 +74,7 @@ const SAID_GRAB: u32 = 16
 const SAID_TRICK: u32 = 32
 const SAID_RUSH: u32 = 64
 const SAID_DONE: u32 = 128
+const SAID_RAIL: u32 = 256
 
 /// What the hands do: from a person or from the computer.
 @derive(Copy)
@@ -93,11 +97,12 @@ fn Rider.step(mut r: Rider, c: Course, h: Steer, dt: f32) {
         }
         _ => {}
     }
-    if r.air { r.fly(c, h, dt) } else { r.ride(c, h, dt) }
+    if r.rail > 0 { r.slide(c, h, dt) } else if r.air { r.fly(c, h, dt) } else { r.ride(c, h, dt) }
     r.hit(c)
     if r.state == .Ride && r.node + 8 >= c.line.len().to_u32() { r.state = .Done; r.t = 0.0; r.said |= SAID_DONE }
     // Far off the mountain: back on the track.
-    if r.at.y < c.line[r.node.to_u64()].at.y - 26.0 { r.back(c) }
+    let n = c.line[r.node.to_u64()]
+    if r.at.y < n.at.y - (if n.hole { 9.0 } else { 26.0 }) { r.falls += 1; r.said |= SAID_FALL; r.back(c) }
 }
 
 /// Stand still on the snow.
@@ -110,6 +115,8 @@ fn Rider.settle(mut r: Rider, c: Course) {
 /// Put it on the middle of the track again.
 fn Rider.back(mut r: Rider, c: Course) {
     let k = if r.node > 3 { r.node - 2 } else { r.node }
+    // Behind a hole, and not in front of it.
+    while c.line[r.node.to_u64()].hole && r.node + 10 < c.line.len().to_u32() { r.node += 1; k = r.node + 2 }
     let n = c.line[k.to_u64()]
     r.at = n.at
     r.yaw = n.yaw
@@ -145,7 +152,8 @@ fn Rider.ride(mut r: Rider, c: Course, h: Steer, dt: f32) {
     let f = f.plus(n, -f.dot(n)).unit()
     let s = n.cross(f)
     let (ahead, across) = (r.v.dot(f), r.v.dot(s))
-    let hold = if h.slow || done { 2.4 } else { 4.5 + 5.0 * std.f32.abs(r.lean) }
+    let cover = c.line[r.node.to_u64()].cover
+    let hold = (if h.slow || done { 2.4 } else { 4.5 + 5.0 * std.f32.abs(r.lean) }) * (match cover { .Snow => 1.0, .Ice => 0.42, .Powder => 1.15 })
     let kept = across * std.f32.exp(-hold * dt)
     let more = std.f32.sqrt(rk.max(ahead * ahead + (across * across - kept * kept) * 0.82, 0.0))
     let ahead = if ahead < 0.0 { ahead } else if h.slow || done { ahead } else { more }
@@ -158,7 +166,7 @@ fn Rider.ride(mut r: Rider, c: Course, h: Steer, dt: f32) {
     r.rush = h.rush && r.flow > (if was { 0.0 } else { 0.15 }) && !done
     if r.rush && !was { r.said |= SAID_RUSH }
     if r.rush { r.flow = rk.max(0.0, r.flow - dt * 0.28); r.v = r.v.plus(f, 3.2 * dt) }
-    let drag = (if tuck { 0.0036 } else { 0.0052 }) * (if r.rush { 0.72 } else { 1.0 }) / (fast * fast)
+    let drag = (if tuck { 0.0036 } else { 0.0052 }) * (if r.rush { 0.72 } else { 1.0 }) * (match cover { .Snow => 1.0, .Ice => 0.8, .Powder => 1.35 }) / (fast * fast)
     let brake = if done { 1.6 } else if h.slow { 0.95 } else { 0.03 }
     r.v = r.v.mul(rk.max(0.0, 1.0 - (drag * speed + brake) * dt))
     r.bend += ((if r.held { 1.0 } else if tuck { 0.75 } else { 0.25 + 0.3 * std.f32.abs(r.lean) }) - r.bend) * rk.ease(10.0, dt)
@@ -206,6 +214,7 @@ fn Rider.leave(mut r: Rider, push: b2d.V3) {
     r.flip_v = 0.0
     r.grab = 0.0
     r.grab_t = 0.0
+    r.rail_t = 0.0
 }
 
 fn Rider.fly(mut r: Rider, c: Course, h: Steer, dt: f32) {
@@ -241,7 +250,53 @@ fn Rider.fly(mut r: Rider, c: Course, h: Steer, dt: f32) {
     r.bend += ((if want > 0.0 { 1.0 } else { 0.5 }) - r.bend) * rk.ease(8.0, dt)
     r.up = r.up.mix(if left < 0.6 { n } else { b2d.v3(0.0, 1.0, 0.0) }, rk.ease(4.0, dt)).unit()
     r.scrape = 0.0
+    // A rail catches the board from above.
+    if r.v.y < 0.5 && r.rail_t < 90.0 {
+        for i in 0..c.rails.len() {
+            let q = c.rails[i]
+            if r.at.far(q.a) > 40.0 { continue }
+            let k = q.along(r.at)
+            let p = q.a.mix(q.b, k)
+            if k <= 0.0 || k >= 1.0 || std.f32.hypot(r.at.x - p.x, r.at.z - p.z) > 0.75 || std.f32.abs(r.at.y - p.y) > 0.45 { continue }
+            let l = q.b.sub(q.a).unit()
+            r.v = l.mul(rk.max(r.v.dot(l), 6.0))
+            r.at = p
+            r.rail = i.to_u32() + 1
+            r.said |= SAID_RAIL
+            return
+        }
+    }
     if high <= 0.0 { r.land(c, y, n) }
+}
+fn Rail.along(q: Rail, p: b2d.V3) -> f32 {
+    let (l, d) = (q.b.sub(q.a), p.sub(q.a))
+    (d.x * l.x + d.z * l.z) / (l.x * l.x + l.z * l.z)
+}
+/// On a rail: it holds the board, and the button jumps off.
+fn Rider.slide(mut r: Rider, c: Course, h: Steer, dt: f32) {
+    let q = c.rails[(r.rail - 1).to_u64()]
+    let l = q.b.sub(q.a).unit()
+    r.v = l.mul(r.v.dot(l) - l.y * G * dt)
+    r.at = r.at.plus(r.v, dt)
+    let k = q.along(r.at)
+    r.at = q.a.mix(q.b, k)
+    r.rail_t += dt
+    r.spin += h.x * 4.0 * dt
+    r.flip += rk.turn_to(r.flip, 0.0) * rk.ease(10.0, dt)
+    r.scrape = 0.4
+    r.grab += (0.0 - r.grab) * rk.ease(10.0, dt)
+    r.lean += (h.x * 0.4 - r.lean) * rk.ease(6.0, dt)
+    if h.jump { r.held = true; r.ready = rk.min(r.ready + dt * 1.8, 1.0) }
+    r.bend += ((if r.held { 1.0 } else { 0.55 }) - r.bend) * rk.ease(10.0, dt)
+    if k >= 1.0 || r.held && !h.jump {
+        r.v.y += if k >= 1.0 { 1.0 } else { (3.0 + 3.2 * r.ready) * r.spring }
+        r.rail = 0
+        r.held = false
+        r.ready = 0.0
+        r.at.y += 0.1
+        r.air = true
+        r.said |= SAID_JUMP
+    }
 }
 
 /// Back on the snow: a clean landing, or a fall.
@@ -258,12 +313,12 @@ fn Rider.land(mut r: Rider, c: Course, y: f32, n: b2d.V3) {
     if r.speed() > 5.0 && (off > 0.95 || over > 0.85 || hard > 17.0 || r.grab > 0.75) { r.fall(); return }
     let turns = std.f32.round(std.f32.abs(r.spin) / PI)
     let flips = std.f32.round(std.f32.abs(r.flip) / (2.0 * PI))
-    if turns + flips + r.grab_t > 0.35 && r.air_t > 0.45 {
+    if turns + flips + r.grab_t + r.rail_t > 0.35 && r.air_t > 0.45 {
         r.turns = turns.to_u32()
         r.flips = flips.to_u32()
         r.held_kind = if r.grab_t > 0.25 { r.grab_kind } else { 0 }
         // More of one kind in one jump counts more than the same in two jumps.
-        r.trick = turns * 200.0 + turns * turns * 60.0 + flips * 800.0 + flips * flips * 300.0 + rk.min(r.grab_t, 2.0) * 450.0 + r.air_t * 80.0
+        r.trick = turns * 200.0 + turns * turns * 60.0 + flips * 800.0 + flips * flips * 300.0 + rk.min(r.grab_t, 2.0) * 450.0 + r.rail_t * 900.0 + r.air_t * 80.0
         r.points += r.trick
         r.flow = rk.min(1.0, r.flow + r.trick / 4200.0)
         r.trick_t = 0.0
@@ -330,7 +385,7 @@ fn Rider.hit(mut r: Rider, c: Course) {
         let (dx, dz) = (r.at.x - t.at.x, r.at.z - t.at.z)
         let far = std.f32.sqrt(dx * dx + dz * dz)
         let near = t.r + 0.35
-        if far > near || far < 0.001 || r.at.y > t.at.y + t.size * 5.0 { continue }
+        if t.r <= 0.0 || far > near || far < 0.001 || r.at.y > t.at.y + t.high { continue }
         let (nx, nz) = (dx / far, dz / far)
         r.at.x = t.at.x + nx * near
         r.at.z = t.at.z + nz * near

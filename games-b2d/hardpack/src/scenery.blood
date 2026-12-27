@@ -1,74 +1,17 @@
-/// What stands on a mountain, as meshes: the ground, the ramps, and groups of trees and rocks.
+/// What stands on a mountain, as meshes: the ground, the ramps, the rails, the caves and all things.
 namespace game
 
-struct Scenery { hill: b2d.Ground, ramps: b2d.Mesh, flocks: Vec<b2d.Copies>, sky: b2d.Mesh, blob: b2d.Mesh, puff: b2d.Image }
-
-/// One floor of branches: snow lies on it, green looks out at its edge, and it is dark below.
-fn branches(mut s: b2d.Shape3, y: f32, wide: f32, high: f32, parts: u32, turn: f32, snow: b2d.Color, green: b2d.Color) {
-    let rows = [(0.0f32, high, snow), (0.80f32, high * 0.22, snow.mix(green, 0.06)), (0.95f32, high * 0.05, green), (1.0f32, -0.08f32, green.mix(b2d.hex(0x0C1C20), 0.35)), (0.25f32, high * 0.18, b2d.hex(0x10242A))]
-    for i in 0..parts {
-        let (a, b) = (turn + i.to_f32() / parts.to_f32() * 2.0 * PI, turn + (i + 1).to_f32() / parts.to_f32() * 2.0 * PI)
-        // Every second branch is longer.
-        let (ka, kb): (f32, f32) = if i % 2 == 0 { (1.0, 0.84) } else { (0.84, 1.0) }
-        for q in 0..4u64 {
-            let (r0, y0, c0) = rows[q]
-            let (r1, y1, c1) = rows[q + 1]
-            let spot = [way(a).mul(r0 * wide * ka), way(a).mul(r1 * wide * ka), way(b).mul(r1 * wide * kb), way(b).mul(r0 * wide * kb)]
-            let up = [y + y0, y + y1, y + y1, y + y0]
-            let first = s.points.len().to_u32()
-            let color = [c0, c1, c1, c0]
-            let below = q == 3
-            let out = way((a + b) * 0.5)
-            let n = b2d.v3(out.x * 0.75, if below { -0.8 } else { 0.7 }, out.z * 0.75).unit()
-            for k in 0..4u64 { let _ = s.point(b2d.Vertex { x: spot[k].x, y: up[k], z: spot[k].z, nx: n.x, ny: n.y, nz: n.z, color: color[k].bits() }) }
-            if r0 > 0.0 { s.face(first, first + 1, first + 2); s.face(first, first + 2, first + 3) } else { s.face(first, first + 1, first + 2) }
-        }
-    }
-}
-fn pine(snow: b2d.Color, floors: u32, parts: u32) -> b2d.Shape3 {
-    let s = b2d.Shape3.cylinder(0.17, 0.12, 1.3, 5).painted(b2d.hex(0x4E3A30))
-    for i in 0..s.points.len() { s.points[i].y += 0.5 }
-    for i in 0..floors {
-        let k = i.to_f32() / floors.to_f32()
-        branches(mut s, 0.85 + 3.6 * k, 1.5 - 1.05 * k, (1.9 - 0.5 * k) * (if floors < 4 { 1.35 } else { 1.0 }), parts, k * 5.0, snow, b2d.hex(0x24564A).mix(b2d.hex(0x3D7A62), k))
-    }
-    s
-}
-fn rock(m: Map) -> b2d.Shape3 {
-    let s = b2d.Shape3.ball(1.0, 7)
-    for i in 0..s.points.len() {
-        let p = s.points[i]
-        let k = 0.72 + 0.5 * b2d.noise(p.x * 1.7 + 9.0, p.z * 1.7 + p.y * 1.3 + 9.0, 3)
-        s.points[i].x *= k
-        s.points[i].y *= k * 0.8
-        s.points[i].z *= k
-        s.points[i].color = (if p.ny > 0.6 { m.snow } else { m.rock }).bits()
-    }
-    s
-}
-
-/// Turn a shape into one with flat sides: each triangle gets its own light.
-fn flat(s: b2d.Shape3) -> b2d.Shape3 {
-    let to = b2d.Shape3 {}
-    let i: u64 = 0
-    while i + 2 < s.order.len() {
-        let (a, b, c) = (s.points[s.order[i].to_u64()], s.points[s.order[i + 1].to_u64()], s.points[s.order[i + 2].to_u64()])
-        let n = b.at().sub(a.at()).cross(c.at().sub(a.at())).unit()
-        for p in [a, b, c] { let _ = to.point(b2d.Vertex { x: p.x, y: p.y, z: p.z, nx: n.x, ny: n.y, nz: n.z, u: p.u, v: p.v, color: p.color }) }
-        let k = to.points.len().to_u32()
-        to.face(k - 3, k - 2, k - 1)
-        i += 3
-    }
-    to
-}
+/// A light that belongs to a thing, such as a street lamp.
+@derive(Copy)
+struct Light { at: b2d.V3, color: b2d.Color, reach: f32 }
+struct Scenery { hill: b2d.Ground, solid: b2d.Mesh, roofs: Option<b2d.Mesh>, flocks: Vec<b2d.Copies>, meshes: Vec<b2d.Mesh>, sky: b2d.Mesh, blob: b2d.Mesh, puff: b2d.Image, lights: Vec<Light> }
 
 fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host } fails { b2d.Error } {
     let snow = g.load_texture("snow.png", b2d.Coat { slant: 4.0 })?
     let hill = g.make_ground(c.ground, b2d.Look { image: .Some(snow) }, b2d.Tiles { fine: 90.0, piece: 32, tile: 7.0 })
-    let near = g.make_mesh(pine(m.snow, 4, 8), b2d.Look {})
-    g.far(near, b2d.Far { mesh: .Some(g.make_mesh(pine(m.snow, 2, 5), b2d.Look {})), from: 70.0 })
-    let stone = g.make_mesh(flat(rock(m)), b2d.Look {})
-    g.far(stone, b2d.Far { end: 260.0 })
+    let meshes: Vec<b2d.Mesh> = []
+    let flocks: Vec<b2d.Copies> = []
+    let lights: Vec<Light> = []
     // A soft dark spot for shadows.
     let dot = g.load_texture("blob.png", b2d.Coat { repeat: false })?
     let spot = b2d.Shape3 {}
@@ -78,25 +21,112 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host }
     let blob = g.make_mesh(spot, b2d.Look { image: .Some(dot), cover: .Clear, on_ground: true, color: dark, glow: 1.0 })
     let under = g.make_mesh(spot, b2d.Look { image: .Some(dot), cover: .Clear, on_ground: true, color: dark.with_alpha(0.8), glow: 1.0 })
     g.far(under, b2d.Far { end: 130.0 })
-    let (trees, stones, shades): (Vec<b2d.Place3>, Vec<b2d.Place3>, Vec<b2d.Place3>) = ([], [], [])
+    let shades: Vec<b2d.Place3> = []
     let away = b2d.v3(-m.sun.x, 0.0, -m.sun.z).unit()
-    for t in c.things {
-        let p = b2d.Place3 { at: t.at, turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), t.turn), size: t.size }
-        if t.kind == .Pine { trees.push(p) } else { stones.push(p) }
-        // The shadow lies on the other side of the sun.
-        let long = if t.kind == .Pine { 3.2 * t.size } else { 1.2 * t.size }
-        let at = t.at.plus(away, long * 0.55)
-        at.y = c.ground.height(at.x, at.z) + 0.05
-        let n = c.ground.normal(at.x, at.z)
-        shades.push(b2d.Place3 { at, turn: b2d.Turn.facing(away.plus(n, -away.dot(n)).unit(), n), stretch: b2d.v3(2.9 * t.size, 1.0, long * 2.1) })
+    for k in 0..m.models.len() {
+        let o = m.models[k]
+        let look = b2d.Look { glow: o.glow, both_sides: o.both_sides }
+        let near = g.make_mesh(o.near, look)
+        meshes.push(near)
+        if o.far is .Some(s) {
+            let low = g.make_mesh(s, look)
+            meshes.push(low)
+            g.far(low, b2d.Far { end: o.end })
+            g.far(near, b2d.Far { mesh: .Some(low), from: o.from })
+        } else { g.far(near, b2d.Far { end: o.end }) }
+        let places: Vec<b2d.Place3> = []
+        for t in c.things {
+            if t.model.to_u64() != k { continue }
+            places.push(b2d.Place3 { at: t.at, turn: b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), t.turn), size: t.size })
+            if o.lamp_reach > 0.0 { lights.push(Light { at: t.at.add(b2d.v3(0.0, o.lamp_high * t.size, 0.0)), color: o.lamp, reach: o.lamp_reach }) }
+            if o.shade <= 0.0 { continue }
+            // The shadow lies on the other side of the sun.
+            let long = o.shade_long * t.size
+            let at = t.at.plus(away, long * 0.55)
+            at.y = c.ground.height(at.x, at.z) + 0.05
+            let n = c.ground.normal(at.x, at.z)
+            shades.push(b2d.Place3 { at, turn: b2d.Turn.facing(away.plus(n, -away.dot(n)).unit(), n), stretch: b2d.v3(o.shade * t.size, 1.0, long * 2.1) })
+        }
+        if places.len() > 0 { flocks.push(g.make_copies(near, places)) }
     }
-    let ramps = b2d.Shape3 {}
-    for r in c.ramps { ramps.add(block(r, m), b2d.Place3 {}) }
-    let flocks: Vec<b2d.Copies> = [g.make_copies(under, shades), g.make_copies(stone, stones), g.make_copies(near, trees)]
-    Scenery { hill: move hill, ramps: g.make_mesh(ramps, b2d.Look {}), flocks: move flocks, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })? }
+    if shades.len() > 0 { flocks.push(g.make_copies(under, shades)) }
+    // The ramps and the rails never change, so they are one mesh.
+    let solid = b2d.Shape3 {}
+    for r in c.ramps { solid.add(block(r, m), b2d.Place3 {}) }
+    for r in c.rails { solid.add(pipe(r), b2d.Place3 {}) }
+    if solid.order.len() == 0 { solid.triangle(b2d.V3 {}, b2d.V3 {}, b2d.V3 {}, 0) }
+    let cave = vault(c, m)
+    let roofs: Option<b2d.Mesh> = if cave.order.len() > 0 { .Some(g.make_mesh(cave, b2d.Look { image: .Some(snow) })) } else { .None }
+    meshes.push(blob)
+    meshes.push(under)
+    Scenery { hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?, lights: move lights }
+}
+/// Give the memory of a mountain back.
+fn Scenery.free(move s: Scenery, mut g: b2d.Game) needs { b2d.Host } {
+    for m in s.meshes { g.free_mesh(m) }
+    g.free_mesh(s.solid)
+    if s.roofs is .Some(m) { g.free_mesh(m) }
+    g.free_mesh(s.sky)
+    g.free_ground(move s.hill)
 }
 
-fn Scenery.free(s: Scenery, mut g: b2d.Game) needs { b2d.Host } {}
+/// A rail on posts.
+fn pipe(r: Rail) -> b2d.Shape3 {
+    let steel = b2d.hex(0xD8DEE8)
+    let line = r.b.sub(r.a)
+    let s = bone(0.06, 0.06, line.len(), steel)
+    for i in 0..s.points.len() { s.points[i].color = steel.bits() }
+    let to = b2d.Shape3 {}
+    to.add(s, b2d.Place3 { at: r.a, turn: b2d.Turn.between(b2d.v3(0.0, 1.0, 0.0), line.unit()) })
+    let n: u32 = 4
+    for i in 0..n {
+        let p = r.a.mix(r.b, (i.to_f32() + 0.3) / (n.to_f32() - 0.4))
+        to.add(b2d.Shape3.cylinder(0.05, 0.05, 1.6, 6).painted(HOT), b2d.Place3 { at: b2d.v3(p.x, p.y - 0.85, p.z) })
+    }
+    to
+}
+
+/// The roofs over the parts of the way that are caves or tunnels, seen from below, with a wall over each mouth.
+fn vault(c: Course, m: Map) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let n: u32 = 10
+    for k in 0..c.line.len() - 1 {
+        let (a, b) = (c.line[k], c.line[k + 1])
+        if a.roof <= 0.0 || b.roof <= 0.0 { continue }
+        for i in 0..n {
+            let (p, q) = (a.vault(i, n, m), a.vault(i + 1, n, m))
+            let (u, v) = (b.vault(i, n, m), b.vault(i + 1, n, m))
+            let tone = m.cave.mix(m.ice, 0.55 * b2d.noise(k.to_f32() * 0.4, i.to_f32() * 0.9, m.seed + 3)).mix(b2d.hex(0x080C18), 0.35 * b2d.noise(k.to_f32() * 0.9, i.to_f32() * 1.7 + 30.0, m.seed + 4))
+            let first = s.points.len().to_u32()
+            s.quad(q, p, u, v, tone.bits())
+            // The snow texture gives it grain.
+            for z in 0..4u64 { let w = s.points[first.to_u64() + z]; s.points[first.to_u64() + z].u = (w.x + w.y) * 0.12; s.points[first.to_u64() + z].v = (w.z + w.y) * 0.12 }
+        }
+        let mouth = k == 0 || c.line[k - 1].roof <= 0.0
+        let end = k + 2 >= c.line.len() || c.line[k + 2].roof <= 0.0
+        if mouth || end {
+            let e = if mouth { a } else { b }
+            let l = left_of(e.yaw)
+            for i in 0..n {
+                let (p, q) = (e.vault(i, n, m), e.vault(i + 1, n, m))
+                let up = e.at.y + 34.0
+                let side = 1.0 - 2.0 * (i.to_f32() / n.to_f32())
+                let (hp, hq) = (b2d.v3(p.x + l.x * side * 9.0, up, p.z + l.z * side * 9.0), b2d.v3(q.x + l.x * (side - 0.2) * 9.0, up, q.z + l.z * (side - 0.2) * 9.0))
+                let tone = m.rock.mix(m.snow, 0.35).bits()
+                if mouth { s.quad(p, q, hq, hp, tone) } else { s.quad(q, p, hp, hq, tone) }
+            }
+        }
+    }
+    s
+}
+/// A point of the roof at a node: `i` goes from the left foot to the right foot in `n` parts.
+fn Node.vault(a: Node, i: u32, n: u32, m: Map) -> b2d.V3 {
+    let k = i.to_f32() / n.to_f32() * PI
+    let (sin, cos) = std.f32.sin_cos(k)
+    let rough = 1.0 + 0.16 * (b2d.noise(a.at.x * 0.16 + a.at.z * 0.16, i.to_f32() * 0.8, m.seed + 6) - 0.5) * 2.0
+    let p = a.at.plus(left_of(a.yaw), cos * (a.wide + 5.0) * rough)
+    b2d.v3(p.x, p.y - 1.0 + sin * a.roof * rough + 1.0 * sin, p.z)
+}
 
 /// A point of a ramp: `k` goes from its start to its lip, and `q` from its right side to its left side.
 fn Ramp.spot(r: Ramp, k: f32, q: f32, up: bool) -> b2d.V3 {
@@ -135,6 +165,17 @@ fn dome(m: Map) -> b2d.Shape3 {
         let _ = s.point(b2d.Vertex { x: sin * wide, y, z: cos * wide, color: row.1.bits() })
     } }
     for j in 0..4u32 { for i in 0..n { let a = j * (n + 1) + i; s.face(a, a + n + 1, a + n + 2); s.face(a, a + n + 2, a + 1) } }
+    if m.stars {
+        let dice = b2d.Random.new(m.seed.to_u64() + 5)
+        for _ in 0..260u32 {
+            let (a, y) = (dice.range(0.0, 6.28), dice.range(0.12, 1.2))
+            let (sin, wide) = std.f32.sin_cos(y)
+            let p = way(a).mul(wide * 0.99).add(b2d.v3(0.0, sin * 0.99, 0.0))
+            let r = dice.range(0.0008, 0.0024)
+            let (x, u) = (left_of(a).mul(r), b2d.v3(0.0, r, 0.0))
+            s.quad(p.add(x).sub(u), p.sub(x).sub(u), p.sub(x).add(u), p.add(x).add(u), b2d.hex(0xFFFFFF).mix(m.top, dice.range(0.0, 0.6)).bits())
+        }
+    }
     // Two rows of mountains. The far one is paler.
     for row in 0..2u32 {
         let k = row.to_f32()

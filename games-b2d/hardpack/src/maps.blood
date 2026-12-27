@@ -1,51 +1,83 @@
-/// The mountains: their ways down, and their colours.
+/// The mountains: what a map is, and the list of all of them. Each mountain has its own file.
 namespace game
 
 /// How many mountains there are.
 const MAPS: u32 = 12
 
+/// A kind of thing in a map: how it looks, and how it acts.
+struct Model {
+    near: b2d.Shape3
+    /// Its simple form for far away, and where that starts. Without it, the thing goes away at `end`.
+    far: Option<b2d.Shape3> = .None
+    from: f32 = 70.0
+    end: f32 = 700.0
+    /// A rider hits it at this radius, up to this height, for the size 1. A radius of 0 stops nobody.
+    r: f32 = 0.0
+    high: f32 = 3.0
+    /// How much it shines by itself, from 0 to 1.
+    glow: f32 = 0.0
+    both_sides: bool = false
+    /// The width and the length of its shadow, for the size 1. 0 is none.
+    shade: f32 = 0.0
+    shade_long: f32 = 0.0
+    /// A lamp at this height, when its reach is above 0.
+    lamp: b2d.Color = b2d.hex(0xFFC880)
+    lamp_high: f32 = 0.0
+    lamp_reach: f32 = 0.0
+}
+/// A model that grows everywhere: its share of all things beside the track, and its sizes.
+@derive(Copy)
+struct Grow { model: u32, share: f32, small: f32 = 0.75, large: f32 = 1.5 }
+/// A thing at one place: metres down the way, and metres to the left of its middle, or behind the edge with `edge`.
+@derive(Copy)
+struct Spot { model: u32, far: f32, side: f32, edge: bool = false, turn: f32 = 0.0, size: f32 = 1.0, lift: f32 = 0.0 }
+/// A rail: where it starts, how long and how high it is, and how far it goes to the left on its way.
+@derive(Copy)
+struct RailSpot { far: f32, side: f32, long: f32 = 16.0, high: f32 = 0.7, lean: f32 = 0.0 }
+
+@derive(Copy, Eq)
+enum Weather { Clear, Snow, Storm, Embers }
+
 struct Map {
-    name: str
-    place: str
     seed: u32
     legs: Vec<Leg>
+    models: Vec<Model> = []
+    grows: Vec<Grow> = []
+    spots: Vec<Spot> = []
+    rails: Vec<RailSpot> = []
     /// The size of a cell of the ground.
     cell: f32 = 3.0
     /// The height of small bumps on the track, and how wild the hills beside it are.
     bumps: f32 = 0.7
     rough: f32 = 1.0
-    /// How many of the things beside the track are rocks.
-    stones: f32 = 0.06
     snow: b2d.Color = b2d.hex(0xF2F6FF)
     shade: b2d.Color = b2d.hex(0xC2D2EE)
     rock: b2d.Color = b2d.hex(0x5D6074)
+    ice: b2d.Color = b2d.hex(0x7FC4E8)
+    /// The walls of caves and tunnels.
+    cave: b2d.Color = b2d.hex(0x6A84A8)
+    /// The sky, from its top to the horizon. The fog has the colour of the horizon.
     top: b2d.Color = b2d.hex(0x3D7CC9)
     low: b2d.Color = b2d.hex(0xCFE3F5)
+    stars: bool = false
+    /// The way to the sun, its light, and the light from the sky.
     sun: b2d.V3 = b2d.V3 { x: 0.55, y: 0.5, z: 0.35 }
     light: b2d.Color = b2d.hex(0xB89A78)
     air: b2d.Color = b2d.hex(0x62789E)
+    fog_start: f32 = 60.0
     fog_end: f32 = 620.0
+    weather: Weather = .Clear
+    /// The song: ride0 to ride5.
+    song: u32 = 0
 }
 
+/// What the page of the mountains shows. It is a list on its own, so that the page does not make whole maps.
+struct Card { name: str, place: str, top: b2d.Color, low: b2d.Color, snow: b2d.Color, shade: b2d.Color }
+const CARDS: [Card; 12] = [CARD_0, CARD_0, CARD_0, CARD_0, CARD_4, CARD_0, CARD_0, CARD_0, CARD_0, CARD_0, CARD_0, CARD_0]
+
 fn map_of(n: u32) -> Map {
-    let m = Map {
-        name: "Resin Run", place: "The pine forest in the morning", seed: 11
-        legs: [
-            Leg { long: 60.0, drop: 0.2, wide: 16.0 }
-            Leg { long: 150.0, turn: 28.0, drop: 0.3 }
-            Leg { long: 60.0, drop: 0.3, ramp: 2.0 }
-            Leg { long: 170.0, turn: -62.0, drop: 0.25, left: WALL, trees: 2.6 }
-            Leg { long: 110.0, turn: 12.0, drop: 0.34, wide: 11.0, trees: 3.4 }
-            Leg { long: 150.0, turn: 66.0, drop: 0.24, right: WALL }
-            Leg { long: 70.0, drop: 0.32, ramp: 2.6 }
-            Leg { long: 170.0, turn: -30.0, drop: 0.28, wide: 18.0, left: OPEN, right: DROP }
-            Leg { long: 120.0, turn: -36.0, drop: 0.26, left: CLIFF }
-            Leg { long: 130.0, turn: 58.0, drop: 0.3, wide: 12.0, trees: 3.0 }
-            Leg { long: 80.0, drop: 0.34, ramp: 3.2, wide: 16.0 }
-            Leg { long: 160.0, turn: -20.0, drop: 0.22, wide: 17.0 }
-            Leg { long: 90.0, drop: 0.08, wide: 20.0, trees: 0.8 }
-        ]
+    match n {
+        4 => map_4()
+        _ => map_0()
     }
-    if n > 0 { m.name = "MOUNTAIN ${n + 1}"; m.seed += n }
-    m
 }
