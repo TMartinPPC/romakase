@@ -188,7 +188,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                     _ => Go.Stay
                 }
                 if playing && !wipe.busy() { w.tell_story(dt) }
-                if w.screen != .End { menus.end = 0.0 } else if menus.end > 9.5 && h.a_hit && !wipe.busy() { later = .Inside; choice = 0; wipe.close() }
+                if w.screen != .End { menus.end = 0.0 } else if menus.end > (if w.bot { 32.0 } else { 9.5 }) && h.a_hit && !wipe.busy() { later = .Inside; choice = 0; wipe.close() }
                 // The ship flies on while the hauler walks around in it.
                 if w.screen == .Inside && w.b.spot == .Space { w.inside.alarm = w.flight.drift(mut w.b, mut ears, dt); if w.b.hull <= 0.0 { go = .Wrecked } }
                 if go != .Stay && !wipe.busy() {

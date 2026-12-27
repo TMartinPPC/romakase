@@ -158,7 +158,7 @@ fn Ground.draw(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
                 0 => {
                     let p = w.map.props[i]
                     // Who stands behind a high thing can be seen through it: a prop near the front of the hauler gets a look through.
-                    draw_prop(mut g, a, w.map, p, t)
+                    draw_prop_over(mut g, a, w.map, p, t, q.x, q.y)
                 }
                 1 => { let e = w.map.veins[i]; if e.left > 0 { let shake = if e.shake > 0.05 { sin(t * 70.0) * 2.4 * e.shake } else { 0.0 }; e.x += shake; draw_vein(mut g, a, w.map, e, t) }; let k = w.map.veins[i].shake; w.map.veins[i].shake = rk.max(0.0, k - dt * 5.0) }
                 2 => w.draw_one_place(mut g, a, i)
@@ -218,6 +218,7 @@ fn Ground.draw_flat(mut w: Ground, mut g: b2d.Game, a: Art, b: Book, x0: f32, x1
     }
     for e in w.fx { if e.kind == 9 { g.color(hex(e.color).with_alpha(rk.min(0.75, e.left))); rk.put_with(mut g, f.splat, e.x, e.y * Q, e.size, e.size / 42.0, e.size / 42.0 * Q) } }
     w.go_pools(mut g, a)
+    w.long_shadows(mut g, a, x0, x1, y0, y1)
     // Shadows.
     g.color(ink.with_alpha(0.27))
     for i in 0..w.foes.len() { let e = w.foes[i]; if e.life > 0.0 && e.x > x0 - 90.0 && e.x < x1 + 90.0 { let k = 1.0 / (1.0 + e.z * 0.006); g.ellipse(e.x + e.z * 0.12, e.y * Q + 2.0, e.r * 1.12 * k, e.r * 0.5 * k) } }
@@ -241,10 +242,10 @@ fn Ground.draw_flat(mut w: Ground, mut g: b2d.Game, a: Art, b: Book, x0: f32, x1
     }
     if w.fence > 0.0 {
         // The floor of the arena glows along its edge.
-        g.color(hex(0x9C8CFF).with_alpha(0.4 * w.fence))
+        g.color(hex(0xFF5A2A).with_alpha(0.4 * w.fence))
         g.line_width(7.0)
         g.ellipse_line(w.map.lair_x, w.map.lair_y * Q, GR_ARENA + 3.0, (GR_ARENA + 3.0) * Q)
-        g.color(hex(0xE8E0FF).with_alpha(0.8 * w.fence))
+        g.color(hex(0xFFC890).with_alpha(0.8 * w.fence))
         g.line_width(2.4)
         g.ellipse_line(w.map.lair_x, w.map.lair_y * Q, GR_ARENA, GR_ARENA * Q)
     }
@@ -542,7 +543,7 @@ fn Ground.draw_marks(w: Ground, mut g: b2d.Game, l: rk.Look, a: Art, b: Book) ne
         g.color(hex(INK))
         g.round_rect(-wide * 0.5 - 4.0, -23.0, wide + 8.0, 46.0, 18.0)
         g.triangle(x - at - 12.0, 18.0, x - at + 12.0, 18.0, x - at, 40.0)
-        g.color(hex(0xE8FBFF))
+        g.color(hex(0xD8CDBA))
         g.round_rect(-wide * 0.5, -19.0, wide, 38.0, 15.0)
         g.triangle(x - at - 7.0, 17.0, x - at + 7.0, 17.0, x - at, 32.0)
         rk.plain(mut g, l, w.say, 0.0, -1.0, 22.0, hex(INK), .Middle)

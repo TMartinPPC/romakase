@@ -235,7 +235,7 @@ space2 | https://opengameart.org/content/dark-sci-fi-audio-pack | CC0 | by SRG77
 sp_alarm | https://opengameart.org/content/60-cc0-sci-fi-sfx | CC0 | by rubberduck
 sp_beam | https://opengameart.org/content/60-cc0-sci-fi-sfx | CC0 | by rubberduck
 sp_beep | https://opengameart.org/content/50-cc0-sci-fi-sfx | CC0 | by rubberduck
-sp_bell | https://opengameart.org/content/100-cc0-sfx | CC0 | by rubberduck
+sp_bell | https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds | CC0 | by qubodup
 sp_big | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_boom2 | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_boom3 | https://opengameart.org/content/50-cc0-sci-fi-sfx | CC0 | by rubberduck
@@ -257,11 +257,11 @@ sp_engine | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_fan | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_flail | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_gate | https://opengameart.org/content/50-cc0-sci-fi-sfx | CC0 | by rubberduck
-sp_giant | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
-sp_grump2 | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
-sp_grump3 | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
-sp_grump | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
-sp_guard | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
+sp_giant | https://opengameart.org/content/undead-moans | CC0 | by AntumDeluge
+sp_grump2 | https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds | CC0 | by qubodup
+sp_grump3 | https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds | CC0 | by qubodup
+sp_grump | https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds | CC0 | by qubodup
+sp_guard | https://opengameart.org/content/16-monster-growls | CC0 | by StarNinjas
 sp_hit | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_horn | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
 sp_hot | https://opengameart.org/content/60-cc0-sci-fi-sfx | CC0 | by rubberduck
@@ -277,7 +277,7 @@ sp_page | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_pea2 | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_pea | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_pop | https://opengameart.org/content/bubble-sound-effects | CC0 | by BMacZero
-sp_quack | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
+sp_quack | https://opengameart.org/content/undead-moans | CC0 | by AntumDeluge
 sp_radio2 | https://opengameart.org/content/60-cc0-sci-fi-sfx | CC0 | by rubberduck
 sp_radio | https://opengameart.org/content/60-cc0-sci-fi-sfx | CC0 | by rubberduck
 sp_ray | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
@@ -286,7 +286,7 @@ sp_rocket | https://opengameart.org/content/50-cc0-sci-fi-sfx | CC0 | by rubberd
 sp_shield_down | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_shield | https://opengameart.org/content/sci-fi-sounds | CC0 | by Kenney
 sp_siren | https://opengameart.org/content/60-cc0-sci-fi-sfx | CC0 | by rubberduck
-sp_sneeze | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
+sp_sneeze | https://opengameart.org/content/16-monster-growls | CC0 | by StarNinjas
 sp_soap | https://opengameart.org/content/bubble-sound-effects | CC0 | by BMacZero
 sp_spit | https://opengameart.org/content/80-cc0-creature-sfx | CC0 | by rubberduck
 sp_stamp | https://opengameart.org/content/metal-impact-sounds | CC0 | by BMacZero

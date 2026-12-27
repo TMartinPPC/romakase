@@ -8,12 +8,12 @@ fn Ground.draw_hud(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
     if w.scene == GR_S_CAVE {
         // The picture closes around the hauler.
         let k = if w.scene_t < 0.4 { w.scene_t / 0.4 } else { 1.0 - (w.scene_t - 0.4) / 0.4 }
-        g.color(hex(0x0B0D22).with_alpha(rk.clamp(k * 1.15, 0.0, 1.0)))
+        g.color(hex(0x060408).with_alpha(rk.clamp(k * 1.15, 0.0, 1.0)))
         g.rect(0.0, 0.0, v.w, v.h)
     }
     if w.scene == GR_S_FALL {
         let k = rk.clamp(w.scene_t * 0.6, 0.0, 0.5)
-        g.color(hex(0x0B0D22).with_alpha(k))
+        g.color(hex(0x060408).with_alpha(k))
         g.rect(0.0, 0.0, v.w, v.h)
     }
     w.go_glass(mut g, v, a)
@@ -86,13 +86,13 @@ fn Ground.draw_state(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art,
     let turn = rk.pop(1.0 - w.gun.change)
     if b.hands[1] != 99 {
         let other = b.hands[(1 - b.up).to_u64()]
-        g.color(hex(0x141833).with_alpha(0.55))
+        g.color(hex(0x120C10).with_alpha(0.55))
         g.circle(150.0, low_y + 14.0, 28.0)
         g.color(hex(0xFFFFFF))
         draw_gun(mut g, a, other, 144.0, low_y + 14.0, -0.35, 0.42)
         w.key(mut g, l, "X", 170.0, low_y + 36.0, hex(0x7FB8FF))
     }
-    g.color(hex(0x141833).with_alpha(0.8))
+    g.color(hex(0x120C10).with_alpha(0.8))
     g.circle(66.0, low_y, 46.0)
     g.color(hex(GUN[gun.to_u64()].color).with_alpha(0.32))
     g.circle(66.0, low_y, 41.0)
@@ -108,12 +108,12 @@ fn Ground.draw_state(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art,
     w.key(mut g, l, "A", 100.0, low_y + 32.0, hex(0xFF7A6B))
     // Dots for its level.
     let level = std.num.min(5, b.guns[gun.to_u64()])
-    for i in 0..5u32 { g.color(if i < level { hex(0xFFD24A) } else { hex(0x141833).with_alpha(0.8) }); g.circle(34.0 + i.to_f32() * 13.0, low_y - 55.0, 4.6) }
+    for i in 0..5u32 { g.color(if i < level { hex(0xFFD24A) } else { hex(0x120C10).with_alpha(0.8) }); g.circle(34.0 + i.to_f32() * 13.0, low_y - 55.0, 4.6) }
 
     // The gadget.
     let gx = v.w - 62.0
     let many = b.gadgets[b.gadget.to_u64()]
-    g.color(hex(0x141833).with_alpha(0.8))
+    g.color(hex(0x120C10).with_alpha(0.8))
     g.circle(gx, low_y + 6.0, 40.0)
     g.color(hex(0xFFFFFF).with_alpha(if many > 0 { 1.0 } else { 0.4 }))
     draw_gadget(mut g, a, b.gadget, gx, low_y + 4.0, 1.12)
@@ -126,7 +126,7 @@ fn Ground.draw_state(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art,
     let iy = 132.0
     for (on, k, color) in [(w.nose > 0.0, w.nose / 30.0, 7u32), (w.hidden > 0.0, w.hidden / 8.0, 6u32)] {
         if !on { continue }
-        g.color(hex(0x141833).with_alpha(0.7))
+        g.color(hex(0x120C10).with_alpha(0.7))
         g.circle(ix, iy, 24.0)
         g.color(hex(0x9BE564))
         g.line_width(4.0)
@@ -158,7 +158,7 @@ fn Ground.draw_state(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art,
         g.font(l.font.sized(24.0))
         let wide = g.text_width(goal)
         // With wide text, the line stands between the weapon and the gadget.
-        g.color(hex(0x141833).with_alpha(0.5))
+        g.color(hex(0x120C10).with_alpha(0.5))
         let room = v.w - 2.0 * 190.0
         let size = rk.clamp(24.0 * room / rk.max(1.0, wide + 60.0), 22.0, 24.0)
         let half = (wide * size / 24.0 + 58.0) * 0.5
@@ -185,10 +185,10 @@ fn Ground.key(w: Ground, mut g: b2d.Game, l: rk.Look, name: str, x: f32, y: f32,
 fn Ground.draw_row(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book) needs { b2d.Host } {
     let k = rk.pop((w.pick_t - 0.22) * 6.0)
     let (wide, y) = (8.0 * 84.0 + 28.0f32, v.h * 0.5 - 170.0)
-    g.color(hex(0x0B0D22).with_alpha(0.35 * k))
+    g.color(hex(0x060408).with_alpha(0.35 * k))
     g.rect(0.0, 0.0, v.w, v.h)
     let x = v.w * 0.5 - wide * 0.5
-    rk.panel(mut g, l, x, y, wide, 158.0 * k, hex(0x2B2F4F))
+    rk.panel(mut g, l, x, y, wide, 158.0 * k, hex(0x1E161A))
     if k < 0.7 { return }
     for i in 0..GADGETS.to_u32() {
         let px = x + 56.0 + i.to_f32() * 84.0
@@ -207,15 +207,15 @@ fn Ground.draw_row(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
 fn Ground.draw_arrows(w: Ground, mut g: b2d.Game, v: rk.View, a: Art, b: Book, cx: f32, cy: f32) needs { b2d.Host } {
     if w.boss.on && w.fence > 0.3 || w.scene != GR_S_PLAY { return }
     let f = a.fight
-    if w.map.cave { w.arrow(mut g, v, a, f.gate_pin, w.map.places[0].x, w.map.places[0].y, cx, cy, 0x9C8CFF, 1.0); return }
+    if w.map.cave { w.arrow(mut g, v, a, f.gate_pin, w.map.places[0].x, w.map.places[0].y, cx, cy, 0xB8904A, 1.0); return }
     let calls = w.hero.air < b.air() * 0.25 || b.in_bag() >= b.pack()
     let beat = if calls { 1.0 + 0.16 * abs(sin(w.time * 5.0)) } else { 1.0 }
     let (dx, dy) = w.map.door()
-    w.arrow(mut g, v, a, f.ship_pin, dx, dy, cx, cy, if calls { 0xFFC83B } else { 0x7FB8FF }, beat)
-    if !w.map.lit { w.arrow(mut g, v, a, f.boss_pin, w.map.lair_x, w.map.lair_y, cx, cy, 0xFFE9A0, 0.86) }
+    w.arrow(mut g, v, a, f.ship_pin, dx, dy, cx, cy, if calls { 0xFFC83B } else { 0xA8B0BC }, beat)
+    if !w.map.lit { w.arrow(mut g, v, a, f.boss_pin, w.map.lair_x, w.map.lair_y, cx, cy, 0xD8702A, 0.86) }
     for p in w.map.places {
-        if p.kind == 4 && !p.done { w.arrow(mut g, v, a, f.help_pin, p.x, p.y, cx, cy, 0xFFB0D9, 0.92) }
-        if w.nose > 0.0 && !p.done && (p.kind == 0 || p.n == 4) && hypot(p.x - w.hero.x, p.y - w.hero.y) < 2600.0 { w.arrow(mut g, v, a, f.box_pin, p.x, p.y, cx, cy, 0x9BE564, 0.72) }
+        if p.kind == 4 && !p.done { w.arrow(mut g, v, a, f.help_pin, p.x, p.y, cx, cy, 0xE0B040, 0.92) }
+        if w.nose > 0.0 && !p.done && (p.kind == 0 || p.n == 4) && hypot(p.x - w.hero.x, p.y - w.hero.y) < 2600.0 { w.arrow(mut g, v, a, f.box_pin, p.x, p.y, cx, cy, 0xA8B860, 0.72) }
     }
 }
 fn Ground.arrow(w: Ground, mut g: b2d.Game, v: rk.View, a: Art, pin: rk.Part, x: f32, y: f32, cx: f32, cy: f32, color: u32, size: f32) needs { b2d.Host } {
@@ -235,7 +235,7 @@ fn Ground.arrow(w: Ground, mut g: b2d.Game, v: rk.View, a: Art, pin: rk.Part, x:
     g.color(hex(color))
     g.triangle(px + ax * 38.0 * size, py + ay * 38.0 * size, px + ax * 14.0 * size - ay * 20.0 * size, py + ay * 14.0 * size + ax * 20.0 * size, px + ax * 14.0 * size + ay * 20.0 * size, py + ay * 14.0 * size - ax * 20.0 * size)
     g.circle(px, py, 23.0 * size)
-    g.color(hex(0x2B2F4F))
+    g.color(hex(0x1E161A))
     g.circle(px, py, 19.5 * size)
     g.color(hex(0xFFFFFF))
     gr_put(mut g, pin, px, py, 0.0, 0.36 * size)
@@ -250,7 +250,7 @@ fn Ground.draw_card(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art) 
     if c.kind == 0 || c.kind == 5 || c.kind == 6 {
         let y = if c.kind == 6 { v.h * 0.79 } else { v.h * 0.24 }
         let color = match c.kind { 0 => hex(0xFFFFFF), 5 => hex(0xFFB0A0), _ => hex(0xFFF2A8) }
-        g.color(hex(0x0B0D22).with_alpha(0.42 * k))
+        g.color(hex(0x060408).with_alpha(0.42 * k))
         g.round_rect(x - 380.0, y - 62.0 * k, 760.0, 150.0 * k, 34.0)
         let size = rk.min(74.0, 1250.0 / rk.max(10.0, c.title.len().to_f32()))
         big_words(mut g, a.title, c.title, x, y - 4.0, size * (0.6 + 0.4 * k), color.with_alpha(rk.min(1.0, k)))
@@ -287,10 +287,10 @@ fn Ground.draw_plan(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: A
     if w.plan_new { w.plan_new = false; w.paint_plan(mut g, a, s, d) }
     v.hud(mut g)
     let p = PLANET[w.planet.to_u64()]
-    g.color(hex(p.dark).mix(hex(0x0B0D22), 0.72))
+    g.color(hex(p.dark).mix(hex(0x060408), 0.72))
     g.rect(0.0, 0.0, v.w, v.h)
     let (x0, y0) = (v.w * 0.5 - wide * 0.5, 82.0 + (v.h - 82.0 - 66.0 - deep) * 0.5)
-    rk.panel(mut g, l, x0 - 14.0, y0 - 14.0, wide + 28.0, deep + 28.0, hex(p.dark).mix(hex(0x141833), 0.66))
+    rk.panel(mut g, l, x0 - 14.0, y0 - 14.0, wide + 28.0, deep + 28.0, hex(p.dark).mix(hex(0x120C10), 0.66))
     g.color(hex(0xFFFFFF))
     let c = a.fight.plan.image
     g.place(c.part(0.0, 0.0, (wide + 20.0) * f.k, (deep + 20.0) * f.k), b2d.Place { x: x0 - 10.0, y: y0 - 10.0, sx: 1.0 / f.k, sy: 1.0 / f.k })

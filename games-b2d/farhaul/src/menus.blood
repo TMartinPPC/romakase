@@ -253,7 +253,7 @@ fn Menus.draw_end(mut m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art,
     g.ellipse(mid, v.h + 352.0, v.w * 0.85, 330.0 + v.h - hill - 58.0)
     // The names go up on both sides, slowly.
     for i in 0..DEAD.len() {
-        let y = v.h + 40.0 + (i / 2).to_f32() * 46.0 - (t - 3.0) * 34.0
+        let y = v.h + 40.0 + (i / 2).to_f32() * 46.0 - (t - 3.0) * 44.0
         if y < 130.0 || y > v.h + 30.0 { continue }
         let k = rk.clamp((y - 130.0) / 120.0, 0.0, 1.0) * rk.clamp((v.h - y) / 80.0, 0.0, 1.0)
         rk.words(mut g, l, DEAD[i], v.w * (if i % 2 == 0 { 0.17 } else { 0.83 }), y, 25.0, hex(0xE8D8B8).with_alpha(0.85 * k), .Middle)
