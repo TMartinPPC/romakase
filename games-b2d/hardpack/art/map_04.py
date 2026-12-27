@@ -110,7 +110,7 @@ def leaning():
 
 def tower(R, high, seed, bow, far=False):
     """A mushroom as high as a tower. Its foot goes down into the dark."""
-    t = hat(R, R * .62, seed, around=12 if far else 24, rings=4 if far else 6, tile=40); g = gills(R, R * .2, R * .15, seed, 6 if far else 22, 1 if far else 3); w = warts(R, R * .62, int(seed * 9), 13, (.07, .15), small=5 if far else 0); s = stem([V(0, R * .2, 0), V(bow * .5, -90, 0), V(bow, -260, 0), V(bow * .7, -high, 0)], [R * .19, R * .14, R * .17, R * .34], 5 if far else 9, 6 if far else 9, 20, int(seed * 5)); fade(s, -420, 0)
+    t = hat(R, R * .62, seed, around=12 if far else 24, rings=4 if far else 6, tile=40); g = gills(R, R * .2, R * .15, seed, 6 if far else 22, 1 if far else 3); w = warts(R, R * .62, int(seed * 9), 13, (.07, .15), small=5); s = stem([V(0, R * .2, 0), V(bow * .5, -90, 0), V(bow, -260, 0), V(bow * .7, -high, 0)], [R * .19, R * .14, R * .17, R * .34], 5 if far else 9, 6 if far else 9, 20, int(seed * 5)); fade(s, -420, 0)
     m = t.add(g, w, s); return m
 
 # Crystals.
@@ -179,14 +179,14 @@ def jelly():
 
 def light_fall():
     """Falling light: a ribbon with streaks that repeat every 80 m, so that the game can move it. 1 unit wide, 960 m high."""
-    L, n, across = 80.0, 5, 6; dice = np.random.default_rng(2); tone = np.clip(dice.random((n, across)) ** 1.5 * 1.5, 0, 1); tone = (tone + np.roll(tone, 1, 0)) / 2; rows, cols = [], []
+    L, n, across = 80.0, 4, 5; dice = np.random.default_rng(2); tone = np.clip(dice.random((n, across)) ** 1.5 * 1.5, 0, 1); tone = (tone + np.roll(tone, 1, 0)) / 2; rows, cols = [], []
     for j in range(12 * n + 1):
         y = 580 - j * L / n; x = np.linspace(-1, 1, across); edge = np.cos(x * PI / 2) ** .7; w = .5 + .05 * np.sin(j / n * 2 * PI) ; rows.append(np.stack([x * w, 0 * x + y, .22 * np.cos(x * 2.4)], -1)); t = tone[j % n] * edge; cols.append(mix(mix(0x000000, 0x1E8CC0, t * 1.5), 0xC8FFF4, np.clip(t * 1.7 - .75, 0, 1)) * np.where(edge < .02, 0, 1)[:, None])
     m = sheet(rows, across); m.c = np.array(cols).reshape(-1, 3); return m
 
 def glow():
     """A round soft light, 2 units wide. It looks to z."""
-    n = 20; a = np.linspace(0, 2 * PI, n + 1); q = [0, .12, .26, .42, .6, .8, 1]; m = sheet([np.stack([np.cos(a) * k, np.sin(a) * k, 0 * a], -1) for k in q], n + 1); m.c = mix(0x000000, 0xFFFFFF, np.repeat([np.exp(-(k * 2.1) ** 2) - np.exp(-4.41) if k < 1 else 0 for k in q], n + 1)); return m
+    n = 14; a = np.linspace(0, 2 * PI, n + 1); q = [0, .2, .42, .68, 1]; m = sheet([np.stack([np.cos(a) * k, np.sin(a) * k, 0 * a], -1) for k in q], n + 1); m.c = mix(0x000000, 0xFFFFFF, np.repeat([np.exp(-(k * 2.1) ** 2) - np.exp(-4.41) if k < 1 else 0 for k in q], n + 1)); return m
 def foot(high=7.0):
     """The stem of a mushroom that opens when a rider comes. The hat is `little`."""
     m = tube([(0, -4, 0), (.5, 0, 0), (.25, high * .5, 0), (0, high, 0)], [.95, .8, .5, .42], 7, 5, 9, close=False); k = step(-3, high, m.p[:, 1]); m.c = mix(0x6A4AA0, 0xFFE0E8, k); m.v = .7 + .3 * k; return m
@@ -243,9 +243,8 @@ if __name__ == "__main__":
         f, side, lift, size = map(float, (f, side, lift, size)); x, y, z, w, rim, _, yaw = at(f); x, z, y = x + np.cos(yaw) * side, z - np.sin(yaw) * side, y + lift; R = (44 if size > 1.15 else 30) * size; d = np.hypot(track[:, 0] - x, track[:, 2] - z) - track[:, 3] - np.minimum(track[:, 4], 9); low = (track[:, 1] < y - 25) & (d < R * .22 + 3); near = (np.abs(track[:, 1] - y) <= 45) & (d < R + 3); 
         if low.any() or near.any(): print("in the way: a mushroom at", f, side, "its stem at", np.flatnonzero(low)[:1] * 3, "its hat at", np.flatnonzero(near)[:1] * 3, "free", round(float(d[near].min()), 1) if near.any() else "")
     t, w, g, s, kids = mother(); t2, w2, g2, s2 = leaning(); inner, shell, crown = hollow()
-    whole = [(t, "m04_mother"), (g.copy().add(g2), "m04_gills"), (w.copy().add(w2), "m04_warts"), (s, "m04_stem"), (kids, "m04_kids"), (t2, "m04_lean"), (s2, "m04_stem2"), (inner, "m04_hollow"), (weld(shell.copy().add(crown)), "m04_crystal")]
+    whole = [(t, "m04_mother"), (g, "m04_gills"), (w, "m04_warts"), (g2, "m04_gills2"), (w2, "m04_warts2"), (s, "m04_stem"), (kids, "m04_kids"), (t2, "m04_lean"), (s2, "m04_stem2"), (inner, "m04_hollow"), (weld(shell.copy().add(crown)), "m04_crystal")]
     cols = [column(*q) for q in ((-330, 640, 74, 30, 1), (300, 700, 60, 22, 2), (-250, 1180, 80, 34, 3), (560, 780, 84, 36, 4), (250, 1330, 66, 26, 5), (-420, 180, 80, 36, 6), (380, 260, 76, 30, 7), (760, 1250, 80, 34, 8), (240, 420, 48, 18, 9), (560, 1640, 90, 40, 10))]; whole += [(join(cols[:5]), "m04_cols1"), (join(cols[5:]), "m04_cols2")]
-    hold = [pillar(f, r, d, i) for i, (f, r, d) in enumerate(((40, 13, 700), (170, 9, 700), (330, 9, 650), (480, 9, 600), (620, 9, 600), (780, 9, 500), (1110, 10, 500), (1260, 10, 480), (1400, 10, 450), (1640, 10, 450), (1760, 10, 420), (1890, 10, 420), (2060, 11, 400), (2170, 10, 400)))]; whole += [(join(hold[:7]), "m04_hold1"), (join(hold[7:]), "m04_hold2")]
     a, b = tower(44, 900, 1.3, 26), tower(30, 800, 3.1, -22); a2, b2 = tower(44, 900, 1.3, 26, True), tower(30, 800, 3.1, -22, True); small = [(a2, "m04_tower1_far"), (b2, "m04_tower2_far"), (little(4.6, 3, 8, 4), "m04_cap_far"), (a, "m04_tower1"), (b, "m04_tower2"), (little(4.6, 3, 16), "m04_cap"), (foot(), "m04_foot"), (jelly(), "m04_jelly"), (light_fall(), "m04_fall"), (glow(), "m04_glow"), (weld(cluster(3, 6, 6)), "m04_spikes1"), (weld(cluster(7, 5, 5)), "m04_spikes2")]
     for m, n in whole + small: m.save(n, *(() if n in PLAIN_ else (SNOW, SHADE)))
     for m, n, f in ((jelly(), "m04_jelly", 220),): m.fewer(f).save(n + "_far", *(() if n in PLAIN_ else (SNOW, SHADE)))

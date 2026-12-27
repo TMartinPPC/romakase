@@ -9,7 +9,7 @@ from PIL import Image
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); data = os.path.join(here, "data"); game = os.path.join(here, "../../work/b2d/hardpack/game")
 W, H = 384, 112
 # The picture of the ride that shows the place best, and how far down the cut starts, from 0 to 1.
-SHOTS = {0: (560, .1), 1: (300, .2), 2: (300, .2), 3: (300, .2), 4: (300, .2), 5: (300, .2), 6: (300, .2), 7: (300, .2), 8: (300, .2), 9: (300, .2), 10: (300, .2), 11: (300, .2)}
+SHOTS = {0: (560, .1), 1: (560, .1), 2: (330, .05), 3: (1000, 0), 4: (760, .1), 5: (760, .2), 6: (760, .05), 7: (420, 0), 8: (420, .1), 9: (420, .1), 10: (1100, .05), 11: (5480, .15)}
 
 def shot(n):
     frame, top = SHOTS[n]

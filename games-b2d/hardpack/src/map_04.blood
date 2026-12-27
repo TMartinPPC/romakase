@@ -17,7 +17,7 @@ fn map_4() -> Map {
     let snow = b2d.hex(0xE6F2FF)
     let (warm, cold) = (b2d.hex(0xE8703C), b2d.hex(0x2CC4C8))
     let spots: Vec<Spot> = [Spot { model: 2, far: 30.0, side: 0.0 }, Spot { model: 2, far: 2478.0, side: 0.0 }]
-    for k in 8..19u32 { spots.push(Spot { model: k, far: 0.0, side: 0.0, whole: true }) }
+    for k in 8..19u32 { if k != 13 && k != 14 { spots.push(Spot { model: k, far: 0.0, side: 0.0, whole: true }) } }
     // Mushrooms as high as towers, on both sides, above and below the way.
     for (far, side, lift, size) in [(120.0f32, 74.0f32, 6.0f32, 1.0f32), (150.0, -86.0, 26.0, 1.2), (250.0, 118.0, -60.0, 1.5), (330.0, -130.0, -20.0, 1.3), (520.0, -78.0, -34.0, 1.0), (600.0, -120.0, 24.0, 1.5), (720.0, 92.0, -40.0, 1.1), (830.0, -140.0, -30.0, 1.4), (1010.0, 190.0, -60.0, 1.5)
         (1060.0, -110.0, -30.0, 1.4), (1130.0, 88.0, 20.0, 1.0), (1360.0, -84.0, -10.0, 1.0), (1590.0, 84.0, 16.0, 1.2), (1650.0, -70.0, -30.0, 1.1), (1700.0, 60.0, -40.0, 1.0), (1760.0, 90.0, 24.0, 1.4)
@@ -72,13 +72,17 @@ fn map_4() -> Map {
             whole_4("m04_mother", "m04_hat", 0.5), whole_4("m04_gills", "bone", 0.95), whole_4("m04_warts", "cloud", 1.0), whole_4("m04_stem", "bone", 0.3), whole_4("m04_kids", "cloud", 0.75), whole_4("m04_lean", "m04_hat", 0.25)
             whole_4("m04_stem2", "bone", 0.3), whole_4("m04_hollow", "ice", 0.8), whole_4("m04_crystal", "ice", 0.55), whole_4("m04_cols1", "rock", 0.12), whole_4("m04_cols2", "rock", 0.12)
             // 19: mushrooms as high as towers.
-            Model { file: "m04_tower1", image: "m04_hat", simple: true, from: 170.0, end: 1300.0, glow: 0.6 }, Model { file: "m04_tower2", image: "m04_hat", simple: true, from: 150.0, end: 1300.0, glow: 0.6 }
+            Model { file: "m04_tower1", image: "m04_hat", simple: true, from: 150.0, end: 1300.0, glow: 0.6 }, Model { file: "m04_tower2", image: "m04_hat", simple: true, from: 130.0, end: 1300.0, glow: 0.6 }
             // 21: a mushroom that opens. `map_4_more` draws it.
             Model { file: "m04_cap", image: "m04_hat", simple: true, from: 55.0, end: 260.0, glow: 0.7, r: 0.7, high: 6.0, lamp: warm, lamp_high: 5.0, lamp_reach: 24.0 }, Model { file: "m04_foot", image: "cloud", glow: 0.35, end: 240.0 }
             Model { file: "m04_jelly", simple: true, from: 80.0, end: 1500.0, glow: 1.0, both_sides: true }, Model { file: "m04_fall", glow: 1.0, both_sides: true, end: 1600.0 }
             // 25: crystals, and the light in the hollow one.
             Model { file: "m04_spikes1", image: "ice", glow: 0.7, r: 1.0, end: 420.0, lamp: cold, lamp_high: 3.0, lamp_reach: 22.0 }, Model { file: "m04_spikes2", image: "ice", glow: 0.7, r: 1.0, end: 420.0, lamp: cold, lamp_high: 3.0, lamp_reach: 22.0 }
-            Model { near: nothing(), end: 1.0, lamp: b2d.hex(0x1C8C94), lamp_high: 11.0, lamp_reach: 30.0 }, Model { near: nothing(), end: 1.0, lamp: b2d.hex(0x9C3CB8), lamp_high: 11.0, lamp_reach: 30.0 }, Model { file: "m04_glow", glow: 1.0, both_sides: true, end: 1600.0 }]
+            Model { near: nothing(), end: 1.0, lamp: b2d.hex(0x1C8C94), lamp_high: 11.0, lamp_reach: 30.0 }, Model { near: nothing(), end: 1.0, lamp: b2d.hex(0x9C3CB8), lamp_high: 11.0, lamp_reach: 30.0 }, Model { file: "m04_glow", glow: 1.0, both_sides: true, end: 1600.0 }
+            // 30: a jellyfish from far away.
+            Model { file: "m04_jelly_far", glow: 1.0, both_sides: true, end: 1500.0 }
+            // 31: the light below the second great hat, and its lumps.
+            whole_4("m04_gills2", "bone", 0.95), whole_4("m04_warts2", "cloud", 1.0)]
         grows: [Grow { model: 25, share: 0.35, small: 0.4, large: 1.0 }, Grow { model: 26, share: 0.7, small: 0.4, large: 0.9 }, Grow { model: 6, share: 0.9, small: 0.7, large: 2.0 }, Grow { model: 7, share: 1.0, small: 0.7, large: 1.8 }]
         spots
         main: b2d.hex(0x18C8B8), other: b2d.hex(0xF4FFFA)
@@ -105,12 +109,14 @@ fn map_4_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
     g.fog(b2d.Fog { color: w.map.low, start: w.map.fog_start, end: w.map.fog_end, most: 0.9, low: y - 520.0, high: y - 140.0, deep: 900.0 })
     let glow: Vec<b2d.Spot3> = []
     let light = b2d.Look { cover: .Add, glow: 1.0, both_sides: true, shadow: false }
+    // Nobody sees the second great hat before the first one is behind.
+    if far > 420.0 { for k in [13u64, 14, 31, 32] { g.mesh(w.view.kinds[k], b2d.Place3 {}) } }
     // Falling water of light.
     for (i, x, z, wide) in [(0u32, 150.0f32, 330.0f32, 26.0f32), (1u32, -170.0f32, 760.0f32, 30.0f32), (2u32, 130.0f32, 1290.0f32, 34.0f32), (3u32, 20.0f32, 640.0f32, 24.0f32), (4u32, 300.0f32, 560.0f32, 36.0f32), (5u32, 470.0f32, 1010.0f32, 30.0f32), (6u32, 330.0f32, 1240.0f32, 26.0f32), (7u32, 620.0f32, 1420.0f32, 40.0f32)] {
         let q = b2d.v3(x, 0.0, z)
         let (dx, dz) = (eye.x - x, eye.z - z)
         let d = std.f32.sqrt(dx * dx + dz * dz)
-        if d > 1100.0 { continue }
+        if d > (if rich(g) { 1100.0 } else { 760.0 }) { continue }
         let turn = b2d.Turn.angles(std.f32.atan2(dx, dz), 0.0, 0.0)
         let slip = std.f32.fract(time * 0.55 + i.to_f32() * 0.3)
         // The mesh is 960 m high, and it repeats after 80 m, so it goes along with the camera.
@@ -123,7 +129,7 @@ fn map_4_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
     for t in w.c.things {
         if t.model != CAP_4 { continue }
         let d = t.at.far(eye)
-        if d > (if rich(g) { 260.0 } else { 150.0 }) { continue }
+        if d > (if rich(g) { 190.0 } else { 110.0 }) { continue }
         let k = rk.smooth(rk.clamp((84.0 - t.at.far(me.at)) / 46.0, 0.0, 1.0))
         let bob = 1.0 + 0.03 * std.f32.sin(time * 2.0 + t.turn * 3.0)
         let high = 7.0 * t.size * (0.72 + 0.28 * k)
@@ -131,7 +137,7 @@ fn map_4_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
         g.mesh(w.view.kinds[FOOT_4], b2d.Place3 { at: t.at, turn, size: t.size, stretch: b2d.v3(1.0, 0.72 + 0.28 * k, 1.0) })
         let wide = (0.42 + 0.62 * k) * bob
         g.mesh(w.view.kinds[CAP_4.to_u64()], b2d.Place3 { at: t.at.add(b2d.v3(0.0, high - 0.6 * t.size, 0.0)), turn, size: t.size, stretch: b2d.v3(wide, 1.7 - 0.75 * k, wide) })
-        halo_4(w, mut g, t.at.add(b2d.v3(0.0, high - 0.6, 0.0)), 15.0 * t.size, warm, (0.08 + 0.3 * k) * rk.clamp((260.0 - d) / 100.0, 0.0, 1.0))
+        halo_4(w, mut g, t.at.add(b2d.v3(0.0, high - 0.6, 0.0)), 15.0 * t.size, warm, (0.08 + 0.3 * k) * rk.clamp((190.0 - d) / 80.0, 0.0, 1.0))
         // It lets its seeds of light go.
         if k > 0.02 { for i in 0..9u32 {
             let s = i.to_f32()
@@ -164,7 +170,7 @@ fn map_4_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
     for t in w.c.things {
         if t.model != 19 && t.model != 20 { continue }
         let d = t.at.far(eye)
-        if d < 900.0 { halo_4(w, mut g, t.at, (if t.model == 19 { 150.0 } else { 105.0 }) * t.size, warm, 0.26 * rk.clamp((900.0 - d) / 300.0, 0.0, 1.0)) }
+        if d < (if rich(g) { 900.0 } else { 520.0 }) { halo_4(w, mut g, t.at, (if t.model == 19 { 150.0 } else { 105.0 }) * t.size, warm, 0.26 * rk.clamp(((if rich(g) { 900.0 } else { 520.0 }) - d) / 200.0, 0.0, 1.0)) }
     }
     // Seeds of light float around the rider.
     for i in 0..(if rich(g) { 130u32 } else { 60u32 }) {
@@ -181,7 +187,8 @@ fn wrap_4(x: f32) -> f32 { x - std.f32.floor(x / 44.0) * 44.0 }
 fn jelly_4(w: World, mut g: b2d.Game, at: b2d.V3, size: f32, time: f32, light: b2d.Look, k: f32) {
     let beat = std.f32.sin(time * 2.1)
     let up = at.add(b2d.v3(0.0, size * 0.1 * beat, 0.0))
-    g.mesh_as(w.view.kinds[JELLY_4], b2d.Place3 { at: up, turn: b2d.Turn.angles(time * 0.2, 0.12 * std.f32.sin(time * 0.7), 0.1 * std.f32.cos(time * 0.6)), size, stretch: b2d.v3(1.0 - 0.09 * beat, 1.0 + 0.12 * beat, 1.0 - 0.09 * beat), tint: b2d.hex(0x000000).mix(b2d.hex(0xFFFFFF), rk.min(1.0, k)).bits() }, light)
+    let kind = if at.far(w.eye.at) > size * 9.0 + 12.0 { 30u64 } else { JELLY_4 }
+    g.mesh_as(w.view.kinds[kind], b2d.Place3 { at: up, turn: b2d.Turn.angles(time * 0.2, 0.12 * std.f32.sin(time * 0.7), 0.1 * std.f32.cos(time * 0.6)), size, stretch: b2d.v3(1.0 - 0.09 * beat, 1.0 + 0.12 * beat, 1.0 - 0.09 * beat), tint: b2d.hex(0x000000).mix(b2d.hex(0xFFFFFF), rk.min(1.0, k)).bits() }, light)
     halo_4(w, mut g, up, size * 5.0, b2d.hex(0x40C8E0), 0.16 * k)
     halo_4(w, mut g, up.add(b2d.v3(0.0, size * 0.3, 0.0)), size * 1.6, b2d.hex(0xFF7A50), 0.34 * k)
 }

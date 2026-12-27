@@ -12,7 +12,7 @@ These games are for RomakaseOS. They use [b2d](https://github.com/bjarneo/b2d), 
 | `golf` | Nine Holes: mini golf on four courses with 36 holes | 1-4 |
 | `graveyard` | Graveyard Shift: hold the zombies back, wave after wave | 1-2 |
 | `grudge` | Grudge Monsters: two teams, silly weapons, and ground that breaks, on 20 maps | 1-2 |
-| `hardpack` | Hardpack: race a snowboard down twelve mountains in 3D, with jumps, spins, grabs and rails | 1 |
+| `hardpack` | Hardpack: race a snowboard down twelve impossible mountains in 3D, through a giant tree, a town in the sky and past a dragon | 1 |
 | `pinball` | Midnight Pinball: three haunted tables with missions | 1-4 |
 | `powder` | Powder Panic: ski down for ever, before the snow monster eats you | 1-2 |
 | `sumo` | Sumo Slimes: push the others off the ice | 1-2 |
@@ -70,7 +70,7 @@ The compiler is in `~/.cache/romakase-b2d/blood`, and the Python tools are in `~
 
 ### Sound
 
-- Use files with the CC0 licence only. `tools/sound.sh` makes them equally loud. One piece of music has 90 to 120 seconds at most, and a game has 6 MB at most. `farhaul` is much larger than the others and can have 16 MB. `hardpack` has eight songs, twelve painted skies and its own models, and can have 28 MB.
+- Use files with the CC0 licence only. `tools/sound.sh` makes them equally loud. One piece of music has 90 to 120 seconds at most, and a game has 6 MB at most. `farhaul` is much larger than the others and can have 16 MB. `hardpack` has eight songs, twelve painted skies and its own models, and can have 30 MB. `art/map_NN.py` makes the models of each mountain, `art/sky.py NN` its sky, and `art/cards.py` the pictures of the menu. The skies 4, 5 and 6 come from `art/map_NN.py sky`.
 - `tools/small.py SLUG` makes the picture sheets about 70 percent smaller. Run it as the last step before a commit, because `tools/build.sh SLUG art` writes the full pictures again. For `farhaul` use `--keep la_pat`, because the floors need all their colors.
 - `tools/device-speed.sh SLUG user@host "SCENE"` measures a game on a device over SSH: frames, work, temperatures and clocks. With `local` in place of the device it runs on this PC. `hardpack` has the scenes `speed 0` to `speed 11` for it.
 - A game with many large sheets can have the empty file `art/half_on_arm`. The pack for the handhelds then uses `tools/half.py`, which makes each sheet half as wide and half as high. This needs a quarter of the memory, and looks the same on 640x480. `farhaul` uses it.
