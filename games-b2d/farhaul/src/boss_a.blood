@@ -1,0 +1,103 @@
+/// What the first six guardians do: Old Stomper, the Furnace King, Madam Avalanche, Gulper, the Lantern Eater and Mother Hum.
+namespace game
+
+/// What changes when one gets angry.
+fn Ground.bo_new_phase(mut w: Ground, mut ears: Ears, mut f: Foe) {
+    let _ = ears
+    match f.kind {
+        // Small ones fall out of its grass.
+        48 => { w.bo_call(f, 0, 1 + w.boss.phase, 1.0) }
+        _ => {}
+    }
+}
+
+/// The feet of a heavy one: each step shakes the ground a little.
+fn Ground.bo_steps(mut w: Ground, mut ears: Ears, mut f: Foe) {
+    let k = floor(f.walk / (TURN * 0.5))
+    if k != f.m && f.go > 0.4 { f.m = k; w.shake += 1.6; w.burst(f.x + sin(f.walk) * 50.0, f.y + 10.0, 3.0, 1, 0xD8C8B0, 3, 90.0); w.fo_say(mut ears, "fo_thud", f.x, f.y, 0.45, 0.6) }
+}
+
+/// A hill that walks. It jumps on the hauler, shakes stones out of its back, and runs. Apples fall from its trees, and they are good.
+fn Ground.bo_stomper(mut w: Ground, mut b: Book, mut ears: Ears, mut f: Foe, s: Sense, kind: FoKind) {
+    let phase = w.boss.phase
+    match f.mood {
+        2 => {
+            f.want(s.wx, s.wy, if s.far > 130.0 { kind.speed * (1.0 + 0.15 * phase.to_f32()) } else { 0.0 })
+            w.bo_steps(mut ears, mut f)
+            if f.wait <= 0.0 { w.bo_pick(mut ears, mut f, 2 + phase, 3) }
+        }
+        3 => {
+            f.want(0.0, 0.0, 0.0)
+            match f.how {
+                0 => { f.squash = rk.max(-0.28, f.squash - s.dt * 1.1); if f.t > kind.sign { let air: f32 = 1.35; f.to(FO_ACT); f.vz = 900.0 * air * 0.5; f.grip = 0.0; f.push(atan2(s.dy, s.dx), rk.min(s.far, 420.0) / air); f.kick(0.35); w.fo_mark(B_SIGN, f.x + f.vx * air, f.y + f.vy * air, 130.0, air, 99, 0xFFFFFF); w.fo_say(mut ears, "fo_whoosh", f.x, f.y, 0.9, 0.5) } }
+                1 => { f.lean_to = 0.07 * sin(f.t * 34.0); f.open_to = 0.7; if w.random.chance(s.dt * 20.0) { w.burst(f.x + w.random.range(-90.0, 90.0), f.y, 190.0, 5, 0x7FD06A, 1, 130.0) }; if f.t > kind.sign { f.to(FO_ACT); w.fo_say(mut ears, "fo_stones", f.x, f.y, 1.0, 0.9) } }
+                2 => {
+                    f.go = 1.0
+                    f.walk += s.dt * 15.0
+                    f.lean_to = 0.12
+                    if f.once(0, 0.0) { f.ax = atan2(s.dy, s.dx); w.fo_path(f.x, f.y, f.ax, 640.0, 60.0, kind.sign + 0.25) }
+                    f.dir = f.ax
+                    if f.t > kind.sign + 0.2 { f.to(FO_ACT); f.dir = f.ax; f.push(f.ax, 400.0); w.fo_voice(mut ears, f, "bite", 1.0) }
+                }
+                _ => { f.lean_to = -0.1; f.open_to = 0.8; if f.t > kind.sign { f.to(FO_ACT); f.kick(-0.3); w.shake += 10.0; w.fo_say(mut ears, "fo_boom", f.x, f.y, 0.9, 0.7); f.ax = atan2(s.dy, s.dx) } }
+            }
+        }
+        4 => match f.how {
+            0 => {
+                f.grip = 0.0
+                f.open_to = 0.5
+                if f.landed || f.t > 2.0 {
+                    f.vx = 0.0
+                    f.vy = 0.0
+                    f.kick(-0.35)
+                    w.shake += 16.0
+                    w.fo_ring(f.x, f.y, 290.0, 330.0 + 60.0 * phase.to_f32(), 0xFFFFFF)
+                    let _ = w.fo_bite(b, mut ears, f, f.r + 26.0, 420.0, 1)
+                    w.burst(f.x, f.y, 4.0, 1, 0xD8C8B0, 14, 330.0)
+                    w.burst(f.x, f.y, 4.0, 3, PLANET[w.planet.to_u64()].dark, 8, 300.0)
+                    w.fo_say(mut ears, "fo_boom", f.x, f.y, 1.0, 0.7)
+                    // An apple from the tree is good for the hauler.
+                    w.boss.b += 1.0
+                    if w.boss.b % 3.0 == 0.0 { w.drop(f.x + 60.0, f.y + 40.0, 101, 1) }
+                    // The angry one jumps up to three times.
+                    if w.boss.n < phase { w.boss.n += 1; let how = f.how; f.to(FO_SIGN); f.how = how; f.t = kind.sign - 0.35 } else { f.to(FO_REST) }
+                }
+            }
+            1 => {
+                f.want(0.0, 0.0, 0.0)
+                let many = 4 + 2 * phase
+                let q = f.n
+                if q < many && f.t > q.to_f32() * 0.15 {
+                    f.n += 1
+                    f.kick(-0.06)
+                    let (x, y) = w.fo_lead(s, 0.6)
+                    let off: f32 = if q % 3 == 0 { 0.0 } else { 150.0 }
+                    w.fo_throw(B_STONE, f.x + w.random.range(-70.0, 70.0), f.y, 200.0, x + w.random.range(-off, off), y + w.random.range(-off, off), 1.0, 22.0, 99, 0xFFFFFF)
+                }
+                if q >= many && f.t > 0.15 * many.to_f32() + 0.5 { f.to(FO_REST) }
+            }
+            2 => {
+                f.grip = 0.3
+                f.go = 1.0
+                if w.random.chance(s.dt * 30.0) { w.burst(f.x, f.y, 4.0, 1, 0xD8C8B0, 1, 120.0) }
+                w.bo_steps(mut ears, mut f)
+                if f.n == 0 && w.fo_bite(b, mut ears, f, f.r + 20.0, 520.0, 1) { f.n = 1 }
+                let edge = hypot(f.x + f.vx * 0.1 - w.map.lair_x, f.y + f.vy * 0.1 - w.map.lair_y) > 500.0
+                if f.bump || edge && f.t > 0.4 { f.vx = 0.0; f.vy = 0.0; f.kick(-0.3); w.shake += 16.0; w.fo_say(mut ears, "fo_thud", f.x, f.y, 1.0, 0.6); w.burst(f.x, f.y, 180.0, 5, 0x7FD06A, 14, 280.0); f.to(FO_REST); f.dizzy = 2.2; w.boss.count = 0; return }
+                if f.t > 1.5 { f.to(FO_REST) }
+            }
+            _ => {
+                // Lines of mushrooms go out from it.
+                f.want(0.0, 0.0, 0.0)
+                let q = f.n
+                if q < 5 && f.t > q.to_f32() * 0.16 {
+                    f.n += 1
+                    let far = f.r + 50.0 + 78.0 * q.to_f32()
+                    for e in 0..7u32 { let k = f.ax + e.to_f32() * TURN / 7.0; let (x, y) = (f.x + cos(k) * far, f.y + sin(k) * far); if w.fo_open(x, y) { w.fo_mark(B_SHROOM, x, y, 40.0, 0.75, 99, 0xFF7A59) } }
+                }
+                if f.t > 1.4 { f.to(FO_REST) }
+            }
+        }
+        _ => { w.bo_rest(mut f, 0.7) }
+    }
+}

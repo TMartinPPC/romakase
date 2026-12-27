@@ -10,28 +10,33 @@ const LA_IN: u32 = 5
 
 /// One layer of a thing, ready to draw.
 @derive(Copy)
-struct LaPart { part: rk.Part, tint: u32, moves: u32, x: f32, y: f32 }
+struct LaPart { part: rk.Part, tint: u32, moves: u32, x: f32, y: f32,
+    /// The middle of the picture, from its pivot.
+    mid_x: f32, mid_y: f32 }
 struct LaThing { parts: Vec<LaPart>, high: f32, half: f32 }
-fn la_things(s: rk.Sheet) -> Vec<LaThing> needs { b2d.Host } fails { b2d.Error } {
+fn la_things(first: rk.Sheet, second: rk.Sheet, third: rk.Sheet) -> Vec<LaThing> needs { b2d.Host } fails { b2d.Error } {
     let out: Vec<LaThing> = []
     // How far each part goes up and to the sides from its pivot, from the list of the sheet.
-    let ends: std.Map<str, (f32, f32)> = std.Map.new()
-    let bytes = b2d.read_file("land.txt")?
-    let text = std.text.from_utf8(bytes) ?? ""
-    for line in text.lines() {
-        let f = line.split(" ")
-        if f.len() < 8 { continue }
-        let k = 1.0 / number(f[7])
-        ends.insert(f[0].clone(), (number(f[6]) * k, rk.max(number(f[5]), number(f[3]) - number(f[5])) * k))
+    let ends: std.Map<str, (f32, f32, f32, f32)> = std.Map.new()
+    for file in ["land.txt", "la_land_b.txt", "la_land_c.txt"] {
+        let bytes = b2d.read_file(file)?
+        let text = std.text.from_utf8(bytes) ?? ""
+        for line in text.lines() {
+            let f = line.split(" ")
+            if f.len() < 8 { continue }
+            let k = 1.0 / number(f[7])
+            ends.insert(f[0].clone(), (number(f[6]) * k, rk.max(number(f[5]), number(f[3]) - number(f[5])) * k, (number(f[3]) * 0.5 - number(f[5])) * k, (number(f[4]) * 0.5 - number(f[6])) * k))
+        }
     }
     for i in 0..LA_PROPS {
         let p = LA_PROP[i]
         let t = LaThing { parts: [], high: 0.0, half: 0.0 }
         for k in 0..p.layers {
             let l = LA_LAYER[p.from + k]
-            let part = s.part("${LA_PROP_NAME[i]}.${k}")?
-            t.parts.push(LaPart { part, tint: l.tint, moves: l.moves, x: l.x, y: l.y })
-            let (up, half) = ends.lookup("${LA_PROP_NAME[i]}.${k}") ?? (part.h, part.w * 0.5)
+            let name = "${LA_PROP_NAME[i]}.${k}"
+            let part = if p.land < 3 { first.part(name)? } else if p.land < 7 { second.part(name)? } else { third.part(name)? }
+            let (up, half, mid_x, mid_y) = ends.lookup("${LA_PROP_NAME[i]}.${k}") ?? (part.h, part.w * 0.5, 0.0, part.h * -0.5)
+            t.parts.push(LaPart { part, tint: l.tint, moves: l.moves, x: l.x, y: l.y, mid_x, mid_y })
             t.high = rk.max(t.high, up - l.y)
             t.half = rk.max(t.half, half + abs(l.x))
         }
@@ -91,7 +96,7 @@ fn la_thing(mut g: b2d.Game, a: Art, l: LaLook, p: Prop, x: f32, y: f32, t: f32,
                 g.blend(.Add)
                 g.color((if e.tint == 0 { hex(l.c) } else { c }).with_alpha(0.34 * f * see))
                 let r = rk.max(e.part.w, e.part.h) * s
-                rk.glow_at(mut g, a.glow, ox, oy - (if e.moves == 8 { e.part.h * 0.4 * s } else if e.y == 0.0 { e.part.h * 0.5 * s } else { 0.0 }), r * (0.9 + 0.2 * f))
+                rk.glow_at(mut g, a.glow, ox + e.mid_x * s * side, oy + e.mid_y * s, r * (0.9 + 0.2 * f))
                 g.blend(.Alpha)
                 if e.moves == 8 { sy *= 0.86 + 0.28 * f; sx *= 1.08 - 0.12 * f; angle += 0.06 * sin(t * 6.0 + beat) } else if e.moves != 10 { light = see * rk.clamp(0.45 + 0.6 * f, 0.0, 1.0) }
             }

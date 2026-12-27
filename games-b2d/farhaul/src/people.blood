@@ -1,0 +1,339 @@
+/// The people of the stations, the travellers and the pets. The bodies are parts, and the eyes and mouths come from here, so that all of them live.
+namespace game
+
+/// The eyes of a head: their number, the distance from the middle, the height, the size, and the kind.
+/// Kind 0 is white with a pupil, 1 a dark dot, 2 shines, 3 only the pupil, 4 a ring of light.
+/// Then the mouth: its place, its half width and its kind. Kind 0 is a smile, 1 has bars like a radio, 2 is none.
+@derive(Copy)
+struct InHead { part: u64, eyes: u32, far: f32, ey: f32, er: f32, kind: u32, mx: f32, my: f32, mw: f32, mouth: u32, lid: u32 }
+const IN_HEAD: [InHead; 20] = [
+    InHead { part: Y_HEAD0, eyes: 2, far: 19.0, ey: -13.0, er: 7.5, kind: 0, mx: 0.0, my: 40.0, mw: 7.0, mouth: 0, lid: 0xA98595 }
+    InHead { part: Y_HEAD1, eyes: 2, far: 27.0, ey: -34.0, er: 17.0, kind: 3, mx: 0.0, my: 20.0, mw: 24.0, mouth: 0, lid: 0x6FD98A }
+    InHead { part: Y_HEAD2, eyes: 2, far: 19.0, ey: -4.0, er: 11.0, kind: 3, mx: 0.0, my: 27.0, mw: 10.0, mouth: 0, lid: 0xA5E06C }
+    InHead { part: Y_HEAD3, eyes: 2, far: 17.0, ey: 10.0, er: 8.0, kind: 2, mx: 0.0, my: 38.0, mw: 16.0, mouth: 1, lid: 0x1B2744 }
+    InHead { part: Y_HEAD4, eyes: 2, far: 27.0, ey: -2.0, er: 9.5, kind: 0, mx: 0.0, my: 29.0, mw: 9.0, mouth: 0, lid: 0x4A3F5C }
+    InHead { part: Y_HEAD5, eyes: 2, far: 21.0, ey: -11.0, er: 11.0, kind: 0, mx: 0.0, my: 27.0, mw: 19.0, mouth: 0, lid: 0xFF9A5C }
+    InHead { part: Y_HEAD6, eyes: 2, far: 22.0, ey: -3.0, er: 9.0, kind: 0, mx: 0.0, my: 43.0, mw: 15.0, mouth: 1, lid: 0x8F98B5 }
+    InHead { part: 0, eyes: 0, far: 0.0, ey: 0.0, er: 0.0, kind: 0, mx: 0.0, my: 0.0, mw: 0.0, mouth: 2, lid: 0 }
+    InHead { part: Y_HEAD8, eyes: 2, far: 22.0, ey: -11.0, er: 8.5, kind: 0, mx: 0.0, my: 33.0, mw: 10.0, mouth: 0, lid: 0xB98561 }
+    InHead { part: Y_HEAD9, eyes: 3, far: 22.0, ey: -4.0, er: 9.0, kind: 0, mx: 0.0, my: 27.0, mw: 10.0, mouth: 0, lid: 0xFFB0D9 }
+    InHead { part: Y_HEAD10, eyes: 2, far: 20.0, ey: -8.0, er: 14.0, kind: 1, mx: 0.0, my: 17.0, mw: 7.0, mouth: 0, lid: 0xF7F2FF }
+    InHead { part: Y_HEAD11, eyes: 2, far: 16.0, ey: -6.0, er: 10.0, kind: 4, mx: 0.0, my: 0.0, mw: 0.0, mouth: 2, lid: 0x0D0E20 }
+    InHead { part: Y_HEAD12, eyes: 2, far: 22.0, ey: 17.0, er: 7.0, kind: 0, mx: 0.0, my: 41.0, mw: 11.0, mouth: 0, lid: 0xB07A5C }
+    InHead { part: Y_HEAD13, eyes: 2, far: 25.0, ey: -10.0, er: 8.5, kind: 0, mx: -24.0, my: 20.0, mw: 8.0, mouth: 0, lid: 0xC9A0A0 }
+    InHead { part: Y_HEAD14, eyes: 4, far: 11.0, ey: -3.0, er: 5.5, kind: 0, mx: 35.0, my: 24.0, mw: 6.0, mouth: 0, lid: 0xA9785C }
+    InHead { part: Y_HEAD15, eyes: 0, far: 0.0, ey: 0.0, er: 0.0, kind: 0, mx: 12.0, my: 34.0, mw: 11.0, mouth: 0, lid: 0 }
+    InHead { part: Y_HEAD16, eyes: 2, far: 21.0, ey: 1.0, er: 5.5, kind: 1, mx: 0.0, my: 0.0, mw: 0.0, mouth: 2, lid: 0xF0C0A0 }
+    InHead { part: Y_HEAD17, eyes: 2, far: 18.0, ey: -5.0, er: 9.0, kind: 0, mx: 0.0, my: 26.0, mw: 10.0, mouth: 0, lid: 0x7FD9B0 }
+    InHead { part: Y_HEAD18, eyes: 2, far: 13.0, ey: 9.0, er: 5.5, kind: 1, mx: 0.0, my: 25.0, mw: 7.0, mouth: 0, lid: 0xFFF6CC }
+    InHead { part: Y_HEAD19, eyes: 2, far: 18.0, ey: -4.0, er: 8.0, kind: 2, mx: 0.0, my: 31.0, mw: 9.0, mouth: 0, lid: 0x8FA0B8 }
+]
+/// How large each head is in the talk box, so that long ears and hats fit in it too.
+const IN_FACE: [f32; 20] = [0.86, 0.94, 0.88, 0.76, 0.86, 0.94, 0.88, 2.0, 0.88, 0.8, 0.86, 0.92, 0.9, 0.72, 0.92, 0.88, 0.88, 0.9, 0.9, 0.84]
+
+/// A head with its middle at the point. `alive` is the time.
+fn in_head(mut g: b2d.Game, a: Art, who: u32, x: f32, y: f32, size: f32, face: f32, t: f32, talks: bool) needs { b2d.Host } {
+    let h = IN_HEAD[who.to_u64() % PEOPLE]
+    let own = t + who.to_f32() * 2.7
+    g.push()
+    g.move_by(x, y)
+    g.turn(0.035 * sin(own * 1.1) + (if talks { 0.05 * sin(t * 5.0) } else { 0.0 }))
+    let breath = 0.012 * sin(own * 2.2) + (if talks { 0.02 * sin(t * 12.0) } else { 0.0 })
+    g.scale(size * face, size * (1.0 + breath))
+    if who == P_BUTTON { g.pop(); draw_button(mut g, a, x, y, size, face, t); return }
+    // Behind the heads of Io and the Keeper there is light.
+    if who == 18 { in_glow(mut g, a, 0.0, 6.0, 74.0, 0xFFB84A, 0.5 + 0.1 * sin(own * 7.0)) }
+    in_people(mut g, a, h.part, 0.0, 0.0, 0.0, 1.0, 1.0)
+    let shut = (own * 0.29) % 1.0 < 0.035 || (own * 0.29) % 1.0 > 0.965 && who % 3 == 0
+    let (lx, ly) = (sin(own * 0.63) * sin(own * 0.21), 0.5 * sin(own * 0.47))
+    let pair = h.eyes / 2
+    let _ = pair
+    for i in 0..h.eyes {
+        let ex = match h.eyes { 3 => (i.to_f32() - 1.0) * h.far, 4 => (if i < 2 { -35.0 } else { 35.0 }) + (if i % 2 == 0 { -h.far } else { h.far }), _ => if i == 0 { -h.far } else { h.far } }
+        let ey = h.ey - (if h.eyes == 3 && i == 1 { 7.0 } else { 0.0 })
+        in_eye(mut g, a, h, ex, ey, lx, ly, shut || h.eyes == 4 && i / 2 == 0 && (own * 0.4) % 1.0 > 0.96, own)
+    }
+    // The mouth.
+    let open = if talks { 0.25 + 0.75 * abs(sin(t * 11.0)) * (0.6 + 0.4 * sin(t * 4.7)) } else { 0.0 }
+    if h.mouth == 0 {
+        if h.eyes == 4 { let left = sin(t * 2.6) > 0.0; in_mouth(mut g, -35.0, h.my, h.mw, if left { open } else { 0.0 }); in_mouth(mut g, 35.0, h.my, h.mw, if left { 0.0 } else { open }) } else { in_mouth(mut g, h.mx, h.my, h.mw, open) }
+    } else if h.mouth == 1 {
+        for i in 0..5u32 {
+            let high = 3.0 + (if talks { 11.0 * abs(sin(t * 13.0 + i.to_f32() * 1.7)) } else { 1.5 * abs(sin(own * 2.0 + i.to_f32())) })
+            g.color(hex(INK))
+            g.round_rect(h.mx + (i.to_f32() - 2.0) * h.mw * 0.4 - 3.0, h.my - high * 0.5 - 1.0, 6.0, high + 2.0, 2.5)
+            g.color(hex(if who == 3 { 0xFFD24A } else { 0xFF8A3D }))
+            g.round_rect(h.mx + (i.to_f32() - 2.0) * h.mw * 0.4 - 1.6, h.my - high * 0.5, 3.2, high, 1.5)
+        }
+    }
+    // Small habits.
+    match who {
+        3 => { in_glow(mut g, a, 0.0, -37.0, 40.0 + 12.0 * sin(own * 1.8), 0xFFE08A, 0.75) }
+        8 => { let k = abs(sin(own * 9.0)); in_glow(mut g, a, 47.0, -96.0, 16.0 + 8.0 * k, 0xFFB84A, 0.9) }
+        11 => { for i in 0..3u32 { let q = own * 0.8 + i.to_f32() * 2.09; g.color(hex(0x9C8CFF).with_alpha(0.5)); g.circle(30.0 * cos(q), -8.0 + 34.0 * sin(q), 2.4) } }
+        15 => { let p = (own * 0.35) % 1.0; if p < 0.4 { g.color(hex(0xFFFFFF).with_alpha(0.8)); g.line_width(3.0); let gx = -44.0 + 230.0 * p; if gx < 44.0 { g.line(gx, -4.0, gx + 8.0, -18.0) } } }
+        16 => { in_steam(mut g, a, 26.0, 20.0, 0xE8F6FF, own, 36.0, if talks { 0.9 } else { 0.4 }) }
+        19 => { in_glow(mut g, a, 44.0, -66.0, 34.0, 0x74F2FF, 0.5 + 0.2 * sin(own * 2.0)); in_glow(mut g, a, 0.0, -44.0, 32.0, 0xFFF2A8, 0.5) }
+        _ => {}
+    }
+    g.color(hex(0xFFFFFF))
+    g.pop()
+}
+fn in_eye(mut g: b2d.Game, a: Art, h: InHead, x: f32, y: f32, lx: f32, ly: f32, shut: bool, own: f32) needs { b2d.Host } {
+    let r = h.er
+    if h.kind == 2 {
+        g.color(hex(if h.part == Y_HEAD3 { 0xFFD24A } else { 0x74F2FF }))
+        if shut { g.round_rect(x - r, y - 1.5, r * 2.0, 3.0, 1.5) } else { g.round_rect(x - r + lx * 3.0, y - r * 0.9 + ly * 2.0, r * 2.0, r * 1.8, r * 0.7); g.color(hex(0xFFFFFF)); g.circle(x - r * 0.3 + lx * 3.0, y - r * 0.3, r * 0.3) }
+        in_glow(mut g, a, x, y, r * 2.4, if h.part == Y_HEAD3 { 0xFFC83B } else { 0x5CE1FF }, 0.6)
+        return
+    }
+    if h.kind == 4 {
+        in_glow(mut g, a, x, y, 26.0, 0x9C8CFF, 0.7)
+        g.color(hex(0xDCD6FF))
+        g.line_width(3.4)
+        g.circle_line(x, y, r * (if shut { 0.5 } else { 0.92 + 0.08 * sin(own * 2.0) }))
+        g.circle(x + lx * 3.0, y + ly * 3.0, 2.6)
+        return
+    }
+    if shut {
+        if h.kind == 3 || h.kind == 0 { g.color(hex(INK)); g.circle(x, y, r + 2.0); g.color(hex(h.lid)); g.circle(x, y, r - 1.0) }
+        g.color(hex(INK))
+        g.line_width(3.6)
+        g.lines([x - r * 0.8, y, x, y + r * 0.35, x + r * 0.8, y])
+        return
+    }
+    if h.kind == 0 {
+        g.color(hex(INK))
+        g.ellipse(x, y, r + 2.4, r * 1.1 + 2.4)
+        g.color(hex(0xFFFFFF))
+        g.ellipse(x, y, r, r * 1.1)
+    }
+    g.color(hex(INK))
+    let p = if h.kind == 1 { r } else { r * 0.56 }
+    let k = if h.kind == 1 { 0.12 } else { 0.36 }
+    let (px, py) = (x + lx * r * k + (if h.kind == 1 { 0.0 } else { r * 0.12 }), y + ly * r * k)
+    g.ellipse(px, py, p, p * 1.15)
+    g.color(hex(0xFFFFFF))
+    g.circle(px - p * 0.32, py - p * 0.42, p * 0.34)
+    if h.kind == 1 && r > 9.0 { g.circle(px + p * 0.3, py + p * 0.45, p * 0.18) }
+}
+fn in_mouth(mut g: b2d.Game, x: f32, y: f32, w: f32, open: f32) needs { b2d.Host } {
+    if open < 0.08 {
+        g.color(hex(INK))
+        g.line_width(3.6)
+        g.lines([x - w, y - w * 0.12, x - w * 0.55, y + w * 0.3, x, y + w * 0.42, x + w * 0.55, y + w * 0.3, x + w, y - w * 0.12])
+        return
+    }
+    let high = w * (0.35 + 0.75 * open)
+    let ww = w * (1.0 - 0.18 * open)
+    g.color(hex(INK))
+    g.ellipse(x, y + high * 0.35, ww + 2.6, high + 2.6)
+    g.color(hex(0x8E2140))
+    g.ellipse(x, y + high * 0.35, ww, high)
+    g.color(hex(0xFF7F8F))
+    g.ellipse(x, y + high * 0.9, ww * 0.6, high * 0.42)
+    g.color(hex(0xFFFFFF))
+    if w > 8.0 { g.round_rect(x - ww * 0.5, y + high * 0.35 - high, ww, high * 0.32, 1.5) }
+}
+fn in_people(mut g: b2d.Game, a: Art, i: u64, x: f32, y: f32, angle: f32, sx: f32, sy: f32) needs { b2d.Host } {
+    g.color(hex(0xFFFFFF))
+    rk.put_with(mut g, a.inside.q[i], x, y, angle, sx, sy)
+}
+
+/// The face of a person in a talk box, about 130 units high, with its middle at the point. `t` is the time.
+fn draw_face(mut g: b2d.Game, a: Art, who: u32, x: f32, y: f32, size: f32, t: f32, talks: bool) needs { b2d.Host } {
+    let k = IN_FACE[who.to_u64() % PEOPLE]
+    let down = match who { 2 | 3 | 10 => 9.0f32, 9 => 16.0, 6 | 8 | 16 => 8.0, 12 => 4.0, 14 => 6.0, _ => 5.0 }
+    in_head(mut g, a, who, x, y + down * size, size * k, 1.0, t, talks)
+    g.color(hex(0xFFFFFF))
+}
+
+/// The body: its part, how high the neck is, how far the shoulders are, and the colours of the sleeve and the hand. Then what the right hand holds, or 99.
+@derive(Copy)
+struct InBody { part: u64, neck: f32, wide: f32, sleeve: u32, hand: u32, has: u64, head: f32 }
+const IN_BODY: [InBody; 20] = [
+    InBody { part: Y_BODY0, neck: 96.0, wide: 36.0, sleeve: 0x3F63C9, hand: 0xA98595, has: 999, head: 0.9 }
+    InBody { part: Y_BODY1, neck: 82.0, wide: 26.0, sleeve: 0x6FD98A, hand: 0x6FD98A, has: Y_H_WRENCH, head: 0.86 }
+    InBody { part: Y_BODY2, neck: 116.0, wide: 22.0, sleeve: 0xFFFFFF, hand: 0xA5E06C, has: Y_H_CAN, head: 0.84 }
+    InBody { part: Y_BODY3, neck: 92.0, wide: 32.0, sleeve: 0x7F8BB0, hand: 0xEFE6D2, has: Y_H_LANTERN, head: 0.8 }
+    InBody { part: Y_BODY4, neck: 90.0, wide: 32.0, sleeve: 0xD9962F, hand: 0xA59BB0, has: 999, head: 0.86 }
+    InBody { part: Y_BODY5, neck: 88.0, wide: 40.0, sleeve: 0xFF9A5C, hand: 0xFF9A5C, has: Y_H_LADLE, head: 0.84 }
+    InBody { part: Y_BODY6, neck: 94.0, wide: 48.0, sleeve: 0x8F98B5, hand: 0xB4C0DE, has: 999, head: 0.9 }
+    InBody { part: Y_BODY0, neck: 0.0, wide: 0.0, sleeve: 0, hand: 0, has: 999, head: 1.0 }
+    InBody { part: Y_BODY8, neck: 92.0, wide: 40.0, sleeve: 0xB98561, hand: 0xB98561, has: 999, head: 0.94 }
+    InBody { part: Y_BODY9, neck: 80.0, wide: 23.0, sleeve: 0xFFB0D9, hand: 0xFFB0D9, has: 999, head: 0.84 }
+    InBody { part: Y_BODY10, neck: 78.0, wide: 20.0, sleeve: 0xF7F2FF, hand: 0xF7F2FF, has: Y_H_CUP, head: 0.86 }
+    InBody { part: Y_HEAD11, neck: 0.0, wide: 0.0, sleeve: 0, hand: 0, has: 999, head: 1.2 }
+    InBody { part: Y_BODY12, neck: 86.0, wide: 24.0, sleeve: 0xFFB02E, hand: 0xB07A5C, has: Y_H_HORN, head: 0.66 }
+    InBody { part: Y_BODY13, neck: 94.0, wide: 42.0, sleeve: 0x5B7FD0, hand: 0xC9A0A0, has: Y_H_TORCH, head: 0.86 }
+    InBody { part: Y_BODY14, neck: 88.0, wide: 52.0, sleeve: 0xFFFFFF, hand: 0xA9785C, has: 999, head: 0.9 }
+    InBody { part: Y_BODY15, neck: 104.0, wide: 27.0, sleeve: 0x4A3F7A, hand: 0xA07FD0, has: 999, head: 0.8 }
+    InBody { part: Y_BODY16, neck: 86.0, wide: 40.0, sleeve: 0xE0483F, hand: 0x5B8DEF, has: Y_H_CUP, head: 0.86 }
+    InBody { part: Y_BODY17, neck: 92.0, wide: 22.0, sleeve: 0x4FC79A, hand: 0x7FD9B0, has: Y_H_CAN, head: 0.84 }
+    InBody { part: Y_BODY18, neck: 88.0, wide: 22.0, sleeve: 0x4A3F8C, hand: 0xFFE07A, has: Y_H_LANTERN, head: 0.86 }
+    InBody { part: Y_BODY19, neck: 86.0, wide: 34.0, sleeve: 0x6F7F9C, hand: 0x8FA0B8, has: Y_H_PICK, head: 0.86 }
+]
+/// A person who stands in a hall, with the feet at the point. Size 1 is a little larger than the hauler.
+fn draw_person(mut g: b2d.Game, a: Art, who: u32, x: f32, y: f32, size: f32, face: f32, t: f32, talks: bool) needs { b2d.Host } {
+    let e = IN_BODY[who.to_u64() % PEOPLE]
+    let own = t + who.to_f32() * 1.9
+    g.color(hex(INK).with_alpha(0.3))
+    g.ellipse(x, y, 44.0 * size, 8.0 * size)
+    if who == P_BUTTON { draw_button(mut g, a, x, y - 34.0 * size, size * 1.1, face, t); return }
+    g.push()
+    g.move_by(x, y)
+    g.scale(size * 0.86 * face, size * 0.86)
+    if who == P_HUSH { g.pop(); in_head(mut g, a, who, x, y - 70.0 * size + 5.0 * sin(own * 1.3), size * 0.95, face, t, talks); return }
+    let breath = 1.0 + 0.012 * sin(own * 2.2)
+    let sway = if talks { 0.24 * sin(t * 6.0) } else { 0.05 * sin(own * 1.4) }
+    // The arm at the back, then the body, then the arm at the front with what it holds.
+    in_arm(mut g, a, e, -e.wide, e.neck - 14.0, 0.35 + sway, 999, own)
+    if who == P_GRUB { in_arm(mut g, a, e, -e.wide - 2.0, e.neck - 36.0, 0.75 - sway, Y_H_CUP, own) }
+    in_people(mut g, a, e.part, 0.0, 0.0, 0.0, 1.0, breath)
+    let lift = match e.has { Y_H_LANTERN | Y_H_PICK => 0.5, Y_H_HORN => 1.5, Y_H_CUP => 1.0, Y_H_CAN => 0.9, 999 => 0.35, _ => 0.8 }
+    in_arm(mut g, a, e, e.wide, e.neck - 14.0, -(lift + (if e.has == 999 { sway } else { sway * 0.6 })), e.has, own)
+    if who == P_GRUB { in_arm(mut g, a, e, e.wide + 2.0, e.neck - 36.0, -0.7 + sway, 999, own) }
+    g.pop()
+    // The head sits on the neck.
+    let up = match who { 14 => 22.0f32, 12 => 30.0, 3 => 44.0, 15 => 34.0, 18 => 34.0, 16 => 34.0, 10 => 40.0, _ => 38.0 }
+    in_head(mut g, a, who, x, y - (e.neck * breath + up * e.head) * size * 0.86, size * 0.86 * e.head, face, t, talks)
+}
+fn in_arm(mut g: b2d.Game, a: Art, e: InBody, x: f32, y: f32, angle: f32, has: u64, own: f32) needs { b2d.Host } {
+    if e.wide <= 0.0 { return }
+    let (s, c) = (sin(angle), cos(angle))
+    let (hx, hy) = (x - s * 38.0, -y + c * 38.0)
+    if has != 999 { in_people(mut g, a, has, hx, hy, 0.06 * sin(own * 1.8) + (if has == Y_H_HORN { 0.0 } else { 0.1 }), 1.0, 1.0) }
+    g.color(hex(e.sleeve))
+    rk.put_with(mut g, a.inside.q[Y_ARM], x, -y, angle, 1.0, 1.0)
+    g.color(hex(e.hand))
+    rk.put_with(mut g, a.inside.q[Y_HAND], hx, hy, 0.0, 1.0, 1.0)
+}
+
+/// A traveller in the hall: 0 to 7 are people, 8 sweeps the floor, and 9 carries bags.
+fn draw_traveller(mut g: b2d.Game, a: Art, kind: u32, x: f32, y: f32, size: f32, face: f32, walk: f32, moves: bool) needs { b2d.Host } {
+    g.color(hex(INK).with_alpha(0.28))
+    g.ellipse(x, y, 32.0 * size, 6.0 * size)
+    let hop = if moves && kind < 8 { abs(sin(walk)) * 6.0 } else { 0.0 }
+    let lean = if moves { 0.05 * sin(walk) } else { 0.02 * sin(walk * 0.3) }
+    let breath = 1.0 + (if moves { 0.0 } else { 0.02 * sin(walk * 0.5 + kind.to_f32()) })
+    in_people(mut g, a, [Y_PASS0, Y_PASS1, Y_PASS2, Y_PASS3, Y_PASS4, Y_PASS5, Y_PASS6, Y_PASS7, Y_BOT0, Y_BOT1][(kind % 10).to_u64()], x, y - hop * size, lean, size * face, size * breath)
+}
+/// The guests in a guest cabin: one for each contract that has a guest.
+fn in_guests(mut g: b2d.Game, a: Art, b: Book, x: f32, y: f32, nth: u32, t: f32) needs { b2d.Host } {
+    let n: u32 = 0
+    for j in b.jobs {
+        if j.kind != J_GUEST { continue }
+        if n == nth { draw_traveller(mut g, a, (j.to + j.from) % 8, x + 206.0, y + IN_FLOOR, 0.86, if sin(t * 0.4) > 0.0 { 1.0 } else { -1.0 }, t * 4.0, false) }
+        n += 1
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- pets
+
+const IN_PET_NAME: [str; 20] = [
+    "Pom"
+    "Wobble"
+    "Ringo Snail"
+    "Toasty"
+    "Bloomback"
+    "Skid"
+    "Biscuit"
+    "Moonmoth"
+    "Humbug"
+    "Prickle"
+    "Tick"
+    "Pinchy"
+    "Cloudy"
+    "Bolt Dog"
+    "Puddle"
+    "Blub"
+    "Hoo"
+    "Hugs"
+    "Little Boo"
+    "Stardust"
+]
+const IN_PET_WHAT: [str; 20] = [
+    "Rolls under all things"
+    "Knows how to dance"
+    "Has its own small planet"
+    "Makes good toast"
+    "A garden that walks"
+    "Slides on every floor"
+    "Hides one shoe each day"
+    "Only awake at night"
+    "Hums the wrong song"
+    "Pointed, but polite"
+    "Always knows the time"
+    "Opens every box"
+    "Rains a little when sad"
+    "Fetches the wrong bolt"
+    "Jumps into your soup"
+    "Smiles all day"
+    "Has read all comics"
+    "Wants a hug. Be careful"
+    "Afraid of the dark"
+    "Leaves a trail of light"
+]
+/// The eyes of a pet: two places and a size.
+const IN_PET_EYES: [(f32, f32, f32, f32, f32); 20] = [
+    (2.0, -28.0, 16.0, -28.0, 5.5)
+    (-1.0, -35.0, 14.0, -35.0, 5.0)
+    (22.0, -19.0, 30.0, -19.0, 3.8)
+    (12.0, -34.0, 23.0, -33.0, 5.0)
+    (24.0, -25.0, 32.0, -24.0, 4.0)
+    (7.0, -37.0, 20.0, -37.0, 4.6)
+    (11.0, -27.0, 26.0, -27.0, 5.0)
+    (4.0, -28.0, 18.0, -28.0, 5.4)
+    (14.0, -31.0, 24.0, -29.0, 4.4)
+    (18.0, -23.0, 28.0, -20.0, 4.2)
+    (18.0, -23.0, 27.0, -19.0, 4.0)
+    (-8.0, -47.0, 8.0, -47.0, 6.5)
+    (20.0, -29.0, 30.0, -28.0, 4.0)
+    (17.0, -41.0, 28.0, -41.0, 4.2)
+    (-8.0, -46.0, 18.0, -46.0, 7.5)
+    (11.0, -29.0, 25.0, -28.0, 4.6)
+    (-9.0, -34.0, 11.0, -34.0, 7.5)
+    (-6.0, -43.0, 6.0, -43.0, 4.0)
+    (-4.0, -34.0, 13.0, -34.0, 6.0)
+    (9.0, -28.0, 24.0, -28.0, 5.0)
+]
+/// A pet with its feet at the point, about 60 units high. `t` is its own time, and `run` moves its legs.
+fn draw_pet(mut g: b2d.Game, a: Art, kind: u32, x: f32, y: f32, size: f32, face: f32, t: f32) needs { b2d.Host } {
+    let k = kind.to_u64() % 20
+    let own = t + kind.to_f32() * 1.37
+    let fly = kind == 7 || kind == 8 || kind == 18 || kind == 1
+    let hop = if fly { 16.0 + 6.0 * sin(own * 2.4) } else { 3.0 * abs(sin(own * 4.0)) }
+    let squash = 1.0 + 0.04 * sin(own * (if fly { 4.8 } else { 8.0 }))
+    g.color(hex(INK).with_alpha(0.26))
+    g.ellipse(x, y, 26.0 * size, 5.0 * size)
+    g.push()
+    g.move_by(x, y - hop * size)
+    g.scale(size * face / squash, size * squash)
+    g.turn(0.05 * sin(own * 2.0))
+    in_people(mut g, a, Y_PET0 + k, 0.0, 0.0, 0.0, 1.0, 1.0)
+    let (x0, y0, x1, y1, r) = IN_PET_EYES[k]
+    let shut = (own * 0.33) % 1.0 < 0.04
+    for (ex, ey) in [(x0, y0), (x1, y1)] {
+        g.color(hex(INK))
+        if shut { g.line_width(2.6); g.line(ex - r * 0.8, ey, ex + r * 0.8, ey); continue }
+        g.ellipse(ex, ey, r, r * 1.2)
+        g.color(hex(0xFFFFFF))
+        g.circle(ex - r * 0.25, ey - r * 0.4, r * 0.38)
+    }
+    if kind != 5 && kind != 7 && kind != 16 && kind != 14 { let mx = (x0 + x1) * 0.5; let my = rk.max(y0, y1) + r * 1.5; g.color(hex(INK)); g.line_width(2.2); g.lines([mx - 3.4, my, mx, my + 2.4, mx + 3.4, my]) }
+    if kind == 19 { in_glow(mut g, a, -34.0, -48.0, 20.0, 0xFFF2A8, 0.6 + 0.2 * sin(own * 4.0)) }
+    g.color(hex(0xFFFFFF))
+    g.pop()
+}
+/// All found pets run around in their room.
+fn room_pets(mut g: b2d.Game, a: Art, b: Book, t: f32, hot: f32) needs { b2d.Host } {
+    let n: u32 = 0
+    for i in 0..20u32 {
+        if !in_has(b.pets, i) { continue }
+        let q = t * (0.22 + 0.03 * (i % 5).to_f32()) + i.to_f32() * 1.7
+        let x = 180.0 + 88.0 * sin(q)
+        draw_pet(mut g, a, i, x, IN_FLOOR - 2.0 + (n % 3).to_f32() * 2.0 - 20.0 * hot * abs(sin(t * 5.0 + i.to_f32())), 0.62, if cos(q) > 0.0 { 1.0 } else { -1.0 }, t)
+        n += 1
+        if n >= 9 { return }
+    }
+}

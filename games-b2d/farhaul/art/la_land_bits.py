@@ -188,8 +188,8 @@ def tufts(seed, x0, x1, y, h, c="#fff", ink=3):
     out, x = "", x0
     while x < x1:
         n = h * r.uniform(.6, 1.1)
-        out += path(f"M{f(x - 4)},{f(y)} Q{f(x - 5)},{f(y - n * .6)} {f(x - 9)},{f(y - n)} Q{f(x - 1)},{f(y - n * .7)} {f(x + 1)},{f(y - n * .3)} Q{f(x + 3)},{f(y - n * .9)} {f(x + 9)},{f(y - n * .95)} Q{f(x + 5)},{f(y - n * .5)} {f(x + 5)},{f(y)} Z", c, ink)
-        x += r.uniform(13, 22)
+        out += path(f"M{f(x - 7)},{f(y)} Q{f(x - 9)},{f(y - n * .6)} {f(x - 12)},{f(y - n)} Q{f(x - 3)},{f(y - n * .75)} {f(x)},{f(y - n * .36)} Q{f(x + 2)},{f(y - n * .9)} {f(x + 11)},{f(y - n * .95)} Q{f(x + 8)},{f(y - n * .5)} {f(x + 8)},{f(y)} Z", c, min(ink, 2.8))
+        x += r.uniform(15, 24)
     return out
 
 

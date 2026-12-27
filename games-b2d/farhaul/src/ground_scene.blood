@@ -1,0 +1,365 @@
+/// Moments in which the game shows something: the landing, the door, the gate to a cave, a fall, and the light of a lamp. And what old machines tell.
+namespace game
+
+/// One piece of the old story for each planet. An old machine tells it, and Button reads it aloud.
+const GR_OLD_STORY: [str; 30] = [
+    "Day 1. We put a lamp on the first hill. The dark took one step back, and somebody clapped."
+    "The smiths ask for a lamp that does not melt. We made it from the same fire. That works."
+    "The wind here sings in the evening. Since the lamp burns, it sings the second voice too."
+    "We carried the lamp over the sand for nine days. The camel was a machine. It complained."
+    "Fish come to the light at night. They stand still and look, like people at a window."
+    "All ships that lose a bolt fly past here. We keep the bolts. Somebody comes back for them."
+    "The oven went out one time. Nobody said a word for a day. Then we lit it again, and talked."
+    "A child asked where the light goes when a lamp goes out. We wrote the question down."
+    "The mud is warm, and it hums. We hum back. Good neighbours are made like this."
+    "The clocks of this town follow the lamp. When it blinks, all are late together."
+    "The islands fell a little each year. Under the light they stay up. We do not ask why."
+    "The glass keeps each picture that it saw. Look into it for a long time, and somebody waves."
+    "Two suns, and still cold. So we built the lamp with a bench around it. That helped."
+    "Bells grow here. We thought that we planted flowers."
+    "Old ships want to rest where it is bright. We showed them the way, one after the other."
+    "Here we heard it for the first time: a place in the dark where no sound is."
+    "The nest let us in when we stopped to shout. It only wanted to know who we are."
+    "Something in the water repeats the last word that it hears. We always say good night."
+    "The dust on the wings is old light. The moths carry it from lamp to lamp."
+    "They gave us honey for the lamp. It burns well with it, and it smells of breakfast."
+    "The world broke when its lamp went out. It holds together because somebody still cares."
+    "The ice rings one time for each person who comes. Today it rang for us."
+    "The quiet place grows. Where it goes, the lamps go out, and people forget their songs."
+    "The machines asked to sleep near the light. We promised to wake them for something good."
+    "These bones are older than all lamps. Even they lie with their heads to the light."
+    "A blue fire does not burn you when you greet it. We learned this on the second day."
+    "We asked the quiet place what it wants. It did not answer. We think that it is sad."
+    "The last gardener stays. Somebody has to water it, they said, and somebody has to be last."
+    "Say something kind here. It comes back twice."
+    "The first city lit the first lamp, and it is the last one now. If you read this: the switch is on the left."
+]
+const GR_SIGNS: [str; 12] = [
+    "Walkers. The mushrooms are friends. The small ones with teeth are not."
+    "Do not walk in the bright rivers. They are hot. We tried."
+    "Deep snow makes slow feet. Roads were made by clever people."
+    "The sand looks empty. It is not."
+    "Keep your lamp on. Some of them do not like it."
+    "Break the red nests first. Then you have peace."
+    "Mirrors send shots back. Walk around them."
+    "Streets with rubble are only closed for people without a drill."
+    "The water is shallow where it is light, and deep where it is dark."
+    "The bridges hold. The edges do not."
+    "Rust is soft. Each wall with cracks has a room behind it."
+    "The boards are safe. The rest is soup."
+]
+
+fn Ground.read_sign(mut w: Ground, mut b: Book, mut talk: Talk, mut ears: Ears, i: u64) {
+    let p = w.map.places[i]
+    ears.play("gr_sign")
+    if p.n == 4 {
+        let new = !p.done
+        talk.say(P_BUTTON, "An old machine, and it still talks. It says this:")
+        talk.say(P_KEEPER, GR_OLD_STORY[w.planet.to_u64()])
+        p.done = true
+        w.map.places[i] = p
+        if new { b.tell(.Found, 4, w.planet, 1); w.booms.push(GrBoom { x: p.x, y: p.y, r: 80.0, kind: 6, color: 0x9BE8FF, long: 1.2 }); ears.play("win") }
+        return
+    }
+    if p.n == 96 {
+        let kind = if w.planet == LAST { HUSH } else { BOSS + w.map.land }
+        if b.beaten[w.planet.to_u64()] || w.map.lit { talk.say(P_BUTTON, "A sign. Somebody wrote: Thank you for the light.") } else { talk.say(P_BUTTON, "A sign: ${FOE_NAME[kind.to_u64()]} sleeps beside the lamp. ${FOE_WHAT[kind.to_u64()]}.") }
+    } else { talk.say(P_BUTTON, "A sign: ${GR_SIGNS[w.map.land.to_u64()]}") }
+    p.done = true
+    w.map.places[i] = p
+}
+
+/// One frame of a moment in which nobody plays.
+fn Ground.play_scene(mut w: Ground, mut b: Book, mut ears: Ears, h: rk.Hand, dt: f32) -> Go {
+    let was = w.scene_t
+    w.scene_t += dt
+    let t = w.scene_t
+    let q = w.hero
+    let (dx, dy) = w.map.door()
+    let first = was < 0.001
+    match w.scene {
+        1 => {
+            // The ship comes down, the dust flies, the door opens, and the hauler steps out.
+            if first { w.pal_x = dx - 30.0; w.pal_y = dy }
+            if t < 1.75 { ears.hum("gr_engine", rk.clamp(1.5 - t * 0.5, 0.0, 1.0), 1.15 - 0.3 * t) }
+            if t > 0.7 && t < 2.0 {
+                for _ in 0..2u32 {
+                    let side: f32 = if w.random.chance(0.5) { 1.0 } else { -1.0 }
+                    let (x, vx) = (w.map.ship_x + side * w.random.range(0.1, 0.5) * w.map.ship_w, side * w.random.range(120.0, 420.0))
+                    let (y, vy, vz) = (w.map.ship_y + w.random.range(-20.0, 40.0), w.random.range(-30.0, 90.0), w.random.range(10.0, 70.0))
+                    let (color, size) = (w.dust(), w.random.range(12.0, 26.0))
+                    if w.fx.len() < 200 { w.fx.push(Fx { x, y, z: 6.0, vx, vy, vz, kind: 1, color, size, left: 0.9, long: 0.9, pull: -20.0 }) }
+                }
+            }
+            if was < 1.75 && t >= 1.75 { w.shake += 16.0; ears.play("gr_land") }
+            if was < 2.3 && t >= 2.3 { ears.play("gr_door") }
+            w.hero.x = dx
+            w.hero.y = dy
+            if t > 2.7 {
+                let k = rk.smooth((t - 2.7) / 0.9)
+                w.hero.x = dx + 62.0 * k
+                w.hero.y = dy + 58.0 * k
+                w.hero.speed = if k < 1.0 { 0.8 } else { 0.0 }
+                w.hero.walk += dt * 9.0
+                w.hero.face = 1.0
+                w.hero.aim = 0.5
+            }
+            w.pal_x += (w.hero.x - 52.0 - w.pal_x) * rk.ease(4.0, dt)
+            w.pal_y += (w.hero.y - 16.0 - w.pal_y) * rk.ease(4.0, dt)
+            w.map.see(w.map.ship_x, w.map.ship_y, 760.0)
+            if t > 3.7 || t > 0.5 && (h.a_hit || h.b_hit) {
+                if t < 1.75 { ears.play("gr_land") }
+                w.hero.x = dx + 62.0
+                w.hero.y = dy + 58.0
+                w.hero.speed = 0.0
+                w.scene = GR_S_PLAY
+                if w.map.lit { w.pal_says("Look how bright it is. The lamp still burns.") } else if b.lit() == 0 { w.pal_says("A shoots. Hold B near stones to dig.") }
+            }
+        }
+        2 => {
+            if first { ears.play("gr_door") }
+            let k = rk.smooth(t / 0.7)
+            w.hero.x = dx + 50.0 * k
+            w.hero.y = dy + 56.0 * k
+            w.hero.speed = 0.8
+            w.hero.walk += dt * 9.0
+            w.pal_x += (w.hero.x - 52.0 - w.pal_x) * rk.ease(5.0, dt)
+            w.pal_y += (w.hero.y - 16.0 - w.pal_y) * rk.ease(5.0, dt)
+            if t > 0.7 { w.scene = GR_S_PLAY; w.hero.speed = 0.0; w.map.see(w.hero.x, w.hero.y, 700.0) }
+        }
+        3 => {
+            // The picture closes, the hauler is under the ground, and it opens again.
+            if was < 0.4 && t >= 0.4 { w.through_gate(b) }
+            if t > 0.8 { w.scene = GR_S_PLAY; w.hero.safe = 1.0 }
+        }
+        4 => {
+            // Button catches the hauler and carries them away.
+            w.hero.speed = 0.0
+            if t < 0.9 { w.pal_x += (q.x - w.pal_x) * rk.ease(6.0, dt); w.pal_y += (q.y + 2.0 - w.pal_y) * rk.ease(6.0, dt) }
+            if was < 0.9 && t >= 0.9 { ears.play("gr_carry"); w.pal_says("I have you.") }
+            if t > 2.6 { return .Fell }
+        }
+        5 => {
+            // The lamp: a small flame, then light runs over the whole land.
+            let (lx, ly) = (w.map.lair_x, w.map.lair_y - 160.0)
+            if first { w.pal_x = q.x - 50.0 }
+            w.hero.x += (lx + 74.0 - q.x) * rk.ease(4.0, dt)
+            w.hero.y += (ly + 66.0 - q.y) * rk.ease(4.0, dt)
+            w.hero.speed = if t < 0.6 { 0.7 } else { 0.0 }
+            w.hero.walk += dt * 8.0
+            w.hero.face = if t < 0.3 { q.face } else { -1.0 }
+            w.pal_x += (lx - 90.0 - w.pal_x) * rk.ease(3.0, dt)
+            w.pal_y += (ly + 60.0 - w.pal_y) * rk.ease(3.0, dt)
+            if t < 1.3 && w.random.chance(dt * 30.0) { let (ox, oy) = (w.random.range(-60.0, 60.0), w.random.range(-30.0, 40.0)); w.fx.push(Fx { x: lx + ox, y: ly + oy, z: 10.0, vz: 120.0, vx: -ox, kind: 6, color: 0xFFE9A0, size: 9.0, left: 0.8, long: 0.8 }) }
+            if was < 1.3 && t >= 1.3 {
+                // Now it burns.
+                for i in 0..w.map.places.len() { let p = w.map.places[i]; if p.kind == 3 { p.done = true; w.map.places[i] = p } }
+                w.map.lit = true
+                for i in 0..w.map.known.len() { w.map.known[i] = true }
+                w.plan_new = true
+                w.hero.glad = 6.0
+                w.shake += 14.0
+                w.booms.push(GrBoom { x: lx, y: ly, r: 420.0, kind: 6, color: 0xFFF2C0, long: 3.4 })
+                w.booms.push(GrBoom { x: lx, y: ly, r: 700.0, kind: 2, color: 0xFFE9A0, long: 0.9 })
+                w.burst(lx, ly, 110.0, 6, 0xFFE9A0, 40, 420.0)
+                ears.play("gr_lit")
+                w.floor.clear()
+                let n = w.map.land.to_u64()
+                w.card(6, 0, ["The hills wake up", "The fire is kind again", "The ice begins to shine", "The sand is gold again", "The night has stars again", "The nest is quiet", "The crystals sing", "The city has its light", "The water is warm", "The sky is wide again", "The yard hums", "The fog goes home"][n], "The lamp on ${PLANET_NAME[w.planet.to_u64()]} burns")
+            }
+            if t >= 1.3 {
+                w.ring = (t - 1.3) * 760.0
+                w.bright = rk.smooth((t - 1.3) / 3.2)
+                // The light makes monsters calm, and they go to sleep in the ground.
+                let i: u64 = 0
+                while i < w.foes.len() {
+                    let f = w.foes[i]
+                    if hypot(f.x - lx, f.y - ly) < w.ring { w.burst(f.x, f.y, 24.0, 6, 0xFFE9A0, 6, 120.0); let _ = try w.foes.swap_remove(i) } else { i += 1 }
+                }
+                if t < 4.6 { for _ in 0..3u32 {
+                    let a = w.random.range(0.0, TURN)
+                    let (x, y) = (lx + cos(a) * w.ring, ly + sin(a) * w.ring)
+                    let size = w.random.range(6.0, 15.0)
+                    let kind: u32 = if w.random.chance(0.6) { 6 } else { 5 }
+                    if w.fx.len() < 260 { w.fx.push(Fx { x, y, z: 8.0, vx: cos(a) * 60.0, vy: sin(a) * 60.0, vz: 150.0, kind, color: PLANET[w.planet.to_u64()].air, size, left: 1.1, long: 1.1, pull: 90.0 }) }
+                } }
+            }
+            if w.scene_t > 6.4 {
+                w.ring = 0.0
+                w.bright = 1.0
+                w.scene = GR_S_PLAY
+                w.fence = 0.0
+                w.boss.on = false
+                let i: u64 = 0
+                while i < w.camps.len() { if i % 2 == 0 { let _ = try w.camps.swap_remove(i) }; i += 1 }
+                b.beaten[w.planet.to_u64()] = true
+                b.tell(.Lamp, 0, w.planet, 1)
+                w.hero.air = b.air()
+                if w.planet == LAST { return .End }
+                w.pal_says("This is my favourite part.")
+            }
+        }
+        6 => {
+            // Into the ship.
+            let k = rk.ease(9.0, dt)
+            w.hero.x += (dx - 8.0 - q.x) * k
+            w.hero.y += (dy - q.y) * k
+            w.hero.speed = 0.7
+            w.hero.walk += dt * 9.0
+            w.hero.face = -1.0
+            w.pal_x += (dx - w.pal_x) * k
+            w.pal_y += (dy - w.pal_y) * k
+            // The picture closes now. The next jump of the clock ends this scene.
+            if t > 0.45 { return .Inside }
+        }
+        _ => { w.scene = GR_S_PLAY }
+    }
+    .Stay
+}
+/// Change between the land and the small cave under it.
+fn Ground.through_gate(mut w: Ground, b: Book) {
+    w.shots.clear()
+    w.bads.clear()
+    w.loot.clear()
+    w.fx.clear()
+    w.booms.clear()
+    w.helpers.clear()
+    w.floor.clear()
+    w.flow.clear()
+    w.flow_list.clear()
+    w.flow_wait = 0.0
+    w.plan_wait = 0.0
+    w.plan_far.clear()
+    w.lure_left = 0.0
+    if w.outer.len() == 0 {
+        // Down. The monsters above go back to their groups.
+        for f in w.foes { if f.life > 0.0 && f.kind < BOSS { w.camps.push(GrCamp { x: f.x, y: f.y, kind: f.kind, many: 1, elder: f.elder }) } }
+        let p = w.map.places[w.gate]
+        w.back_x = p.x
+        w.back_y = p.y + 74.0
+        p.done = true
+        w.map.places[w.gate] = p
+        let under = Map.under(b, w.planet, w.gate.to_u32())
+        w.foes.clear()
+        let old = std.mem.replace(mut w.map, move under)
+        w.outer.push(move old)
+        let q = w.map.areas[0]
+        w.hero.x = q.x
+        w.hero.y = q.y + 24.0
+        let land = w.map.land * 4
+        let big = w.map.areas[3]
+        w.spawn(land + 2, big.x, big.y, true)
+        for i in 1..5u64 { let e = w.map.areas[i]; for k in 0..2u32 { let a = k.to_f32() * 3.1 + i.to_f32(); if w.map.free(e.x + cos(a) * 80.0, e.y + sin(a) * 70.0, 22.0) { w.spawn(land + (i.to_u32() + k) % 4, e.x + cos(a) * 80.0, e.y + sin(a) * 70.0, false) } } }
+        w.pal_says("It is dark here. I like it. I do not like it.")
+    } else {
+        w.foes.clear()
+        if (try w.outer.pop()).ok() is .Some(m) { w.map = move m }
+        w.hero.x = w.back_x
+        w.hero.y = w.back_y
+    }
+    w.pal_x = w.hero.x - 40.0
+    w.pal_y = w.hero.y
+    w.cam_x = w.hero.x
+    w.cam_y = w.hero.y * Q
+    w.plan_new = true
+    w.map.see(w.hero.x, w.hero.y, 620.0)
+}
+
+/// Words of a test scene after the planet and the suns: `gun5` takes a weapon, `lamp` lights the lamp, `cave` goes down, `map` shows the map,
+/// `play` leaves the landing out, `fall`, `far` starts far away, `calm`, `low` has little air, `all` shows the whole map.
+fn Ground.test_words(mut w: Ground, mut b: Book) {
+    if w.words.len() == 0 { return }
+    for k in 1..w.words.len() {
+        let s = w.words[k].clone()
+        if s.starts_with("gun") {
+            let n = whole(s.replace("gun", ""), 13)
+            b.guns[n.to_u64()] = std.num.max(1, b.guns[n.to_u64()])
+            b.hands[0] = n
+            if b.hands[1] == n { b.hands[1] = 99 }
+            b.up = 0
+        }
+        if s.starts_with("gadget") { b.gadget = whole(s.replace("gadget", ""), 7); b.gadgets[b.gadget.to_u64()] = 9; w.words.push("use"); w.scene = GR_S_PLAY }
+        match s {
+            "play" => { w.scene = GR_S_PLAY; w.cards.clear() }
+            "far" => { w.scene = GR_S_PLAY; let q = w.map.areas[w.map.areas.len() - 1]; if w.map.spot(mut w.random, q.x, q.y, q.r, 0.0) is .Some((x, y)) { w.put_hero(x, y) } }
+            "check" => {
+                let s = gr_check_maps(b)
+                let n = s.len()
+                w.scene = GR_S_PLAY
+                w.cards.clear()
+                let i: u64 = 0
+                while i < n && b.news.len() < 6 { let e = std.num.min(n, i + 60); b.say("${s[i..e]}", 99, 0xFFFFFF); i = e }
+            }
+            "calm" => { b.calm = true }
+            "low" => { w.scene = GR_S_PLAY; w.hero.air = b.air() * 0.26 }
+            "map" => { w.scene = GR_S_PLAY; w.plan = true }
+            "all" => { for i in 0..w.map.known.len() { w.map.known[i] = true } }
+            "crowd" => { for i in 0..60u32 { let a = i.to_f32() * 0.61; let r = 200.0 + 9.0 * i.to_f32(); if w.map.open(w.hero.x + cos(a) * r, w.hero.y + sin(a) * r, 20.0) { w.spawn(w.map.land * 4 + i % 4, w.hero.x + cos(a) * r, w.hero.y + sin(a) * r, i % 15 == 0) } }; for i in 0..w.foes.len() { w.foes[i].awake = true } }
+            "lost" => { b.jobs.push(Job { kind: J_RESCUE, what: 0, many: 1, to: w.planet, from: 0, pay: 200 }); w.map = Map.new(b, w.planet); for p in w.map.places { if p.kind == 4 { w.put_hero(p.x + 130.0, p.y + 20.0) } } }
+            "fall" => { w.scene = GR_S_PLAY; w.hero.life = 0 }
+            "cave" => { for i in 0..w.map.places.len() { if w.map.places[i].kind == 2 && w.outer.len() == 0 { w.gate = i; w.through_gate(b); break } }; w.scene = GR_S_PLAY; w.cards.clear() }
+            "lamp" => { w.put_hero(w.map.lair_x + 60.0, w.map.lair_y); b.beaten[w.planet.to_u64()] = true; w.map.lit = false; w.bright = 0.0; for i in 0..w.map.places.len() { let p = w.map.places[i]; if p.kind == 3 { p.done = false; w.map.places[i] = p } }; w.scene = GR_S_LAMP; w.scene_t = 0.0; w.cards.clear() }
+            _ => {}
+        }
+        if s.starts_with("area") { let n = whole(s.replace("area", ""), 20).to_u64() % w.map.areas.len(); let q = w.map.areas[n]; w.put_hero(q.x, q.y + 30.0) }
+    }
+    if w.words[0] == "boss" { w.scene = GR_S_PLAY; w.cards.clear() }
+}
+fn Ground.put_hero(mut w: Ground, x: f32, y: f32) {
+    w.scene = GR_S_PLAY
+    w.cards.clear()
+    w.hero.x = x
+    w.hero.y = y
+    w.pal_x = x - 50.0
+    w.pal_y = y
+    w.cam_x = x
+    w.cam_y = y * Q
+    w.map.see(x, y, 620.0)
+}
+/// For the test word `check`: walk in thought over all planets with the size of a hauler, and count what one cannot reach.
+fn gr_check_maps(b: Book) -> str {
+    let (lair, open_, soft, veins, few, boxes, nests, gates) = (0u32, 0u32, 0u32, 0u32, 9999u32, 9999u32, 0u32, 0u32)
+    let bad = ""
+    for planet in 0..PLANETS.to_u32() {
+        let m = Map.new(b, planet)
+        let (dx, dy) = m.door()
+        // Half squares, without the drill.
+        let (wide, deep) = (m.wide * 2, m.deep * 2)
+        let seen = Vec.filled<bool>(wide * deep, false)
+        let list: Vec<u32> = []
+        let first = ((dy + 40.0) / 32.0).to_u64() * wide + ((dx + 20.0) / 32.0).to_u64()
+        seen[first] = true
+        list.push(first.to_u32())
+        let at: u64 = 0
+        while at < list.len() {
+            let c = list[at].to_u64()
+            at += 1
+            for k in 0..4u32 {
+                if k == 0 && c % wide == 0 || k == 1 && c % wide + 1 >= wide || k == 2 && c < wide || k == 3 && c / wide + 1 >= deep { continue }
+                let n = match k { 0 => c - 1, 1 => c + 1, 2 => c - wide, _ => c + wide }
+                if seen[n] || !m.free(((n % wide).to_f32() + 0.5) * 32.0, ((n / wide).to_f32() + 0.5) * 32.0, 15.0) { continue }
+                seen[n] = true
+                list.push(n.to_u32())
+            }
+        }
+        let near = m.steps(dx, dy + 60.0, true)
+        let c = ((m.lair_y / 32.0).to_u64()) * wide + (m.lair_x / 32.0).to_u64()
+        if !seen[c] { lair += 1; bad = "${bad} L${planet}" }
+        let (nb, secrets) = (0u32, 0u32)
+        for p in m.places {
+            let met = false
+            for dy in -2..=2i32 { for dx in -2..=2i32 { let (i, j) = ((p.x / 32.0).to_i32() + dx, (p.y / 32.0).to_i32() + dy); if i >= 0 && j >= 0 && i.to_u64() < wide && j.to_u64() < deep && seen[j.to_u64() * wide + i.to_u64()] { met = true } } }
+            if p.kind == 0 { nb += 1 }
+            if p.kind == 1 { nests += 1 }
+            if p.kind == 2 { gates += 1 }
+            if p.kind == 0 && p.n < 5 || p.n == 4 { secrets += 1 }
+            if met { open_ += 1 } else if near[m.cell(p.x, p.y)] != GR_NO_WAY { soft += 1 } else { bad = "${bad} P${planet}.${p.kind}.${p.n}" }
+        }
+        if secrets != 5 { bad = "${bad} S${planet}=${secrets}" }
+        boxes = std.num.min(boxes, nb)
+        few = std.num.min(few, m.veins.len().to_u32())
+        for e in m.veins { if near[m.cell(e.x, e.y)] == GR_NO_WAY { bad = "${bad} V${planet}" } }
+        veins += m.veins.len().to_u32()
+    }
+    "bad:${bad}. lairs shut ${lair}, open ${open_}, soft ${soft}, veins ${veins} min ${few}, boxes min ${boxes}, nests ${nests}, gates ${gates}"
+}

@@ -1,0 +1,2 @@
+namespace game
+fn hall_far(mut g: b2d.Game, v: rk.View, a: Art, b: Book, station: u32, shift: f32, t: f32) needs { b2d.Host } { g.color(hex(0x203050)); g.rect(0.0,0.0,v.w,v.h) }

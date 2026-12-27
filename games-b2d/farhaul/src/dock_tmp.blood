@@ -1,0 +1,41 @@
+namespace game
+
+/// The ship from the side with closed walls, as it stands on a planet. The point is on the ground under its middle.
+fn draw_ship_side(mut g: b2d.Game, a: Art, s: Ship, x: f32, y: f32, size: f32, t: f32) needs { b2d.Host } {
+    let _ = a
+    let _ = t
+    let (w, h) = (s.wide().to_f32() * 90.0 * size, s.decks().to_f32() * 69.0 * size)
+    g.color(hex(INK))
+    g.round_rect(x - w * 0.5 - 6.0, y - h - 36.0, w + 12.0, h + 12.0, 30.0)
+    g.color(hex(PAINTS[s.paint.to_u64()]))
+    g.round_rect(x - w * 0.5, y - h - 30.0, w, h, 26.0)
+}
+
+/// A station from the inside: a hall with people, shops, contracts and a yard that builds the ship.
+struct Dock { station: u32, at: u64 }
+fn Dock.new(b: Book, station: u32) -> Dock { let _ = b; Dock { station, at: 0 } }
+fn Dock.update(mut d: Dock, mut b: Book, mut talk: Talk, mut ears: Ears, h: rk.Hand, dt: f32) -> Go {
+    let _ = dt
+    let _ = ears
+    if h.step_y != 0 { d.at = (d.at + 1) % 3 }
+    if h.a_hit {
+        match d.at {
+            0 => { let who = STATION[d.station.to_u64()].host; b.tell(.Talked, who, d.station, 1); talk.step(b.step) }
+            1 => { for i in 0..ITEMS { let n = b.hold[i]; if n > 0 { b.hold[i] = 0; b.earn(n * b.sell_price(i.to_u32(), d.station)); b.tell(.Sold, i.to_u32(), d.station, n) } } }
+            _ => { return .Leave }
+        }
+    }
+    if h.b_hit { return .Inside }
+    .Stay
+}
+fn Dock.draw(mut d: Dock, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, dt: f32) needs { b2d.Host } {
+    let _ = dt
+    let _ = a
+    v.hud(mut g)
+    g.color(tone(STATION[d.station.to_u64()].color, 0.4))
+    g.rect(0.0, 0.0, v.w, v.h)
+    rk.words(mut g, l, STATION_NAME[d.station.to_u64()], v.w * 0.5, 80.0, 50.0, l.paper, .Middle)
+    rk.words(mut g, l, "${b.coins} coins   ${b.goal()}", v.w * 0.5, 140.0, 28.0, l.main, .Middle)
+    for i in 0..3u64 { rk.words(mut g, l, ["Talk", "Sell all", "Fly"][i], v.w * 0.5, 300.0 + i.to_f32() * 60.0, 36.0, if i == d.at { l.main } else { l.paper }, .Middle) }
+}
+fn Dock.bot(d: Dock, b: Book) -> rk.Hand { let _ = d; let _ = b; rk.Hand {} }
