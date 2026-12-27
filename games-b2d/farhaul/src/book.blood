@@ -54,6 +54,9 @@ struct Book {
     /// Pets and songs that one has found, one bit for each.
     pets: u32 = 0
     songs: u32 = 1
+    /// The pet that follows, or 99, and the song that plays in the ship: a number of IN_SONG_FILE.
+    pet: u32 = 99
+    song: u32 = 0
     /// The meal of today: 0 is none, 1 more hearts, 2 more speed, 3 more damage.
     meal: u32 = 0
     /// What grows in the garden, and how many days are left.
@@ -230,7 +233,7 @@ fn Book.text(b: Book) -> str {
     s.push(line_on("gates", b.gates))
     s.push(line_on("secrets", b.secrets))
     s.push(line_of("foes", b.foes))
-    s.push("raiders ${b.raiders}\npets ${b.pets}\nsongs ${b.songs}\nmeal ${b.meal}\nplant ${b.plant} ${b.grows}\n")
+    s.push("raiders ${b.raiders}\npets ${b.pets}\nsongs ${b.songs}\nmeal ${b.meal}\npet ${b.pet}\nsong ${b.song}\nplant ${b.plant} ${b.grows}\n")
     for j in b.jobs { s.push("job ${j.kind} ${j.what} ${j.many} ${j.got} ${j.to} ${j.from} ${j.pay}\n") }
     s.push("step ${b.step}\ngot ${b.got}\nover ${one(b.over)}\ndug ${b.dug}\nsold ${b.sold}\nearned ${b.earned}\nfalls ${b.falls}\n")
     s
@@ -291,6 +294,8 @@ fn Book.parse(mut b: Book, text: str) {
             "pets" => { b.pets = whole(x, 1048575) }
             "songs" => { b.songs = whole(x, 1048575) }
             "meal" => { b.meal = whole(x, 3) }
+            "pet" => { b.pet = whole(x, 99) }
+            "song" => { b.song = whole(x, 10) }
             "plant" => if f.len() > 2 { b.plant = whole(x, 9); b.grows = whole(f[2], 99) }
             "job" => if f.len() > 7 && b.jobs.len() < JOBS { b.jobs.push(Job { kind: whole(x, 5), what: whole(f[2], 99), many: whole(f[3], 9999), got: whole(f[4], 9999), to: whole(f[5], 29), from: whole(f[6], 11), pay: whole(f[7], 999999) }) }
             "step" => { b.step = whole(x, 999) }

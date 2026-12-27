@@ -153,6 +153,8 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         let w = World.new(Book.new(silent), if start == "" { g.random_below(1000000) } else { 3 })
         let menus = Menus.new(mut w.b, g)?
         if start != "" { start_at(mut w, mut menus, words) }
+        // "load SLOT" goes on with a saved journey, as the menu does.
+        if words[0] == "load" { menus.at = number_at(words, 1, 0.0).to_u32() % 3; menus.begin(mut w, g)?; w.resume(); w.bot = false }
         // What waits behind the closed picture.
         let later: Go = .Stay
         let choice: u32 = 0
@@ -260,6 +262,8 @@ fn World.plan(mut w: World) {
         c = home
         for i in 0..PER_SUN { let p = w.b.sun * PER_SUN + i; if !w.b.lamps[p.to_u64()] && p != LAST { c = p + 1; break } }
     }
+    // To build, one needs coins and minerals first, and one more trip brings both.
+    if s.deed == .Built && w.b.coins < 600 + 900 * w.b.sun && !w.from_ground { c = w.b.sun * PER_SUN + 1 + w.b.day % 3 }
     // After each planet it goes to a station, to sell and to build.
     if c < 100 && w.from_ground { c = home }
     w.b.course = c
@@ -273,7 +277,7 @@ fn World.song(w: World) -> str {
     match w.screen {
         .Space | .Chart => "space${w.b.sun / 2}"
         .Ground => if w.ground.boss.on { "boss" } else { "land${PLANET[w.ground.planet.to_u64()].land / 4}" }
-        .Inside => "home"
+        .Inside => if w.inside.song != "" { w.inside.song.clone() } else { "home" }
         .Dock => "dock"
         .End => "end"
         _ => "title"

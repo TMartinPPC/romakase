@@ -20,6 +20,7 @@ const GR_D_SHOT: u32 = 8
 const GR_D_SHIP: u32 = 9
 const GR_D_FRIEND: u32 = 10
 const GR_D_POST: u32 = 11
+const GR_D_PET: u32 = 12
 const GR_ROWS: u64 = 700
 
 /// The floor changed at a place: paint its squares again.
@@ -155,6 +156,14 @@ fn Ground.draw(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
     let inside = w.scene == GR_S_LAND && w.scene_t < 2.7 || w.scene == GR_S_HOME && w.scene_t > 0.42
     if !inside { w.list(q.y, top, GR_D_HERO, 0) }
     if !inside { w.list(w.pal_y + 6.0, top, GR_D_PAL, 0) }
+    if !inside && w.pet < 20 {
+        // It runs after the hauler, and stops a step behind.
+        let far = hypot(w.pal_x - w.pet_x, q.y - w.pet_y)
+        let k = rk.ease(3.2, dt) * rk.clamp((far - 60.0) / 60.0, 0.0, 1.0)
+        if far > 900.0 { w.pet_x = w.pal_x; w.pet_y = q.y } else { if abs(w.pal_x - w.pet_x) > 20.0 { w.pet_face = if w.pal_x > w.pet_x { 1.0 } else { -1.0 } }; w.pet_x += (w.pal_x - w.pet_x) * k; w.pet_y += (q.y - w.pet_y) * k }
+        let y = w.pet_y
+        w.list(y, top, GR_D_PET, 0)
+    }
     if w.friend { let y = w.friend_y; w.list(y, top, GR_D_FRIEND, 0) }
     if !w.map.cave && abs(w.map.ship_x - cx) < hw + 620.0 && w.map.ship_y * Q > y0 - 20.0 && w.map.ship_y * Q < y1 + 1300.0 { let y = w.map.ship_y; w.list(y, top, GR_D_SHIP, 0) }
     if w.fence > 0.0 && w.outer.len() == 0 { for i in 0..16u64 { let k = i.to_f32() / 16.0 * TURN; w.list(w.map.lair_y + sin(k) * GR_ARENA, top, GR_D_POST, i) } }
@@ -180,6 +189,7 @@ fn Ground.draw(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
                 7 => w.draw_helper(mut g, a, w.helpers[i])
                 8 => w.draw_shot(mut g, a, w.shots[i])
                 9 => w.draw_ship(mut g, a, b)
+                12 => draw_pet(mut g, a, w.pet, w.pet_x, w.pet_y * Q, 0.62, w.pet_face, t)
                 10 => draw_hero(mut g, a, (b.who + 1) % 4, Pose { x: w.friend_x, y: w.friend_y * Q, size: GR_HERO_SIZE, face: if w.friend_x < q.x { 1.0 } else { -1.0 }, walk: t * 9.0, speed: if hypot(q.x - w.friend_x, q.y - w.friend_y) > 100.0 { 0.9 } else { 0.0 } })
                 _ => { let k = i.to_f32() / 16.0 * TURN; let up = rk.pop(w.fence * 1.4 - 0.3); gr_put(mut g, a.fight.post, w.map.lair_x + cos(k) * GR_ARENA, (w.map.lair_y + sin(k) * GR_ARENA) * Q, 0.0, 0.62 * up) }
             }

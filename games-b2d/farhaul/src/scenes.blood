@@ -27,6 +27,7 @@ fn rich_book(silent: bool, suns: u32) -> Book {
     for i in 0..SUIT_UPS { b.suit[i] = std.num.min(SUIT_UP[i].levels, suns) }
     for i in 0..ORES { if i.to_u32() < 3 + suns * 3 { b.hold[i] = 6 + (i.to_u32() * 7) % 11 } }
     for i in 0..FOES { if i.to_u32() < suns * 10 { b.foes[i] = 3 + (i.to_u32() * 5) % 9 } }
+    if suns > 0 { b.pets = 1 << (suns * 3 % 20); b.pet = suns * 3 % 20 }
     // The story stands after the gates that are open.
     let gates: u32 = 0
     for i in 0..STEPS - 1 { if gates >= suns { break }; b.step = i.to_u32() + 1; if STEP[i].deed == .Gate { gates += 1 } }

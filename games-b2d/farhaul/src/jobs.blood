@@ -28,10 +28,10 @@ fn Job.text(j: Job) -> str {
     match j.kind {
         0 => "To ${STATION_NAME[j.from.to_u64()]}, in the hold"
         1 => "On ${PLANET_NAME[j.to.to_u64()]}. ${j.got} of ${j.many}"
-        2 => "It must not get wet. ${SUN_NAME[(j.to / 2).to_u64()]}"
+        2 => "Around ${SUN_NAME[(j.to / 2).to_u64()]}. It must stay dry"
         3 => "Around any sun. ${j.got} of ${j.many}"
         4 => if j.got > 0 { "Bring them to ${STATION_NAME[j.from.to_u64()]}" } else { "On ${PLANET_NAME[j.to.to_u64()]}" }
-        _ => "They need a guest cabin. ${SUN_NAME[(j.to / 2).to_u64()]}"
+        _ => "Around ${SUN_NAME[(j.to / 2).to_u64()]}, in a guest cabin"
     }
 }
 /// Whether a contract is done and one can take the coins at this station.

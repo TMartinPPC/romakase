@@ -107,6 +107,11 @@ struct Ground {
     loot: Vec<Loot>
     fx: Vec<Fx>
     /// The robot that follows.
+    /// The pet that follows behind Button.
+    pet: u32
+    pet_x: f32
+    pet_y: f32
+    pet_face: f32
     pal_x: f32
     pal_y: f32
     /// Something that all monsters want more than the hauler, such as the duck, for so many seconds.
@@ -207,7 +212,7 @@ fn Ground.new(b: Book, planet: u32, seed: u64) -> Ground {
     let hero = Hero { x: door_x + 50.0, y: door_y + 60.0, life: b.hearts() * 2, air: b.air() }
     let bright: f32 = if map.lit { 1.0 } else { 0.0 }
     let w = Ground {
-        planet, rank: PLANET[planet.to_u64()].rank, map: move map, hero, shots: [], foes: [], bads: [], boss: Boss.new(), loot: [], fx: [], pal_x: hero.x - 60.0, pal_y: hero.y, lure: .None, lure_left: 0.0, hidden: 0.0
+        planet, rank: PLANET[planet.to_u64()].rank, map: move map, hero, shots: [], foes: [], bads: [], boss: Boss.new(), loot: [], fx: [], pet: if b.pet < 20 && in_has(b.pets, b.pet) { b.pet } else { 99 }, pet_x: hero.x - 120.0, pet_y: hero.y, pet_face: 1.0, pal_x: hero.x - 60.0, pal_y: hero.y, lure: .None, lure_left: 0.0, hidden: 0.0
         random: b2d.Random.new(seed), time: 0.0, shake: 0.0, stop: 0.0, cam_x: hero.x, cam_y: hero.y * Q, zoom: 1.0, fell: 0.0, walk_x: 0.0, walk_y: 0.0
         outer: [], back_x: 0.0, back_y: 0.0, gate: 0, camps: [], helpers: [], booms: [], bolts: [], flashes: [], flow: [], flow_from: 0, flow_wait: 0.0, flow_goal: (0.0f32, 0.0f32), flow_list: []
         gun: GrGunState {}, dig: GrDig {}, ask: GrAsk {}, say: "", say_left: 0.0, said: [0.0, 0.0, 0.0, 0.0], lamp: b.suit[U_LAMP].to_f32(), scene: GR_S_PLAY, scene_t: 0.0, clock: b.seconds, floor: [], plan: false, plan_t: 0.0, plan_new: true
