@@ -208,7 +208,10 @@ fn Map.clear_line(m: Map, x0: f32, y0: f32, x1: f32, y1: f32, fly: bool) -> bool
     true
 }
 /// Count the steps from a square to all others. `soft` also goes through soft stone.
-fn Map.steps(m: Map, x: f32, y: f32, soft: bool) -> Vec<u16> {
+fn Map.steps(m: Map, x: f32, y: f32, soft: bool) -> Vec<u16> { m.count_steps(x, y, soft, false) }
+/// The same through soft stone, but around the ship.
+fn Map.steps_round(m: Map, x: f32, y: f32) -> Vec<u16> { m.count_steps(x, y, true, true) }
+fn Map.count_steps(m: Map, x: f32, y: f32, soft: bool, round: bool) -> Vec<u16> {
     let far = Vec.filled<u16>(m.wide * m.deep, GR_NO_WAY)
     let list: Vec<u32> = []
     let start = m.cell(x, y)
@@ -225,6 +228,7 @@ fn Map.steps(m: Map, x: f32, y: f32, soft: bool) -> Vec<u16> {
             if far[n] != GR_NO_WAY { continue }
             let t = m.tiles[n]
             if t == T_ROCK || t == T_DEEP || t == T_SOFT && !soft { continue }
+            if round && m.in_ship(((n % m.wide).to_f32() + 0.5) * TILE, ((n / m.wide).to_f32() + 0.5) * TILE, 16.0) { continue }
             far[n] = d
             list.push(n.to_u32())
         }

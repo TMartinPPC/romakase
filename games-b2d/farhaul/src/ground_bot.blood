@@ -31,7 +31,7 @@ fn Ground.think(mut w: Ground, b: Book, dt: f32) {
     w.plan_wait = 14.0
     if w.map.cave && (b.in_bag() >= b.pack() || q.air < b.air() * 0.4) { kind = GR_G_UP; x = w.map.places[0].x; y = w.map.places[0].y }
     if kind == GR_G_NONE {
-        let steps = w.map.steps(q.x, q.y, true)
+        let steps = w.map.steps_round(q.x, q.y)
         let best: u32 = 60000
         for e in w.map.veins {
             if e.left == 0 || e.hard > b.suit[U_DRILL] { continue }
@@ -50,7 +50,7 @@ fn Ground.think(mut w: Ground, b: Book, dt: f32) {
     w.plan_kind = kind
     w.plan_x = x
     w.plan_y = y
-    w.plan_far = w.map.steps(x, y, true)
+    w.plan_far = w.map.steps_round(x, y)
 }
 /// The hands of the computer.
 fn Ground.bot(w: Ground, b: Book) -> rk.Hand {
@@ -74,7 +74,7 @@ fn Ground.bot(w: Ground, b: Book) -> rk.Hand {
         let c = w.map.cell(q.x, q.y)
         let (i, j) = ((c % w.map.wide).to_i32(), (c / w.map.wide).to_i32())
         let here = w.plan_far[c]
-        if far < 110.0 || here == GR_NO_WAY { h.x = gx / rk.max(1.0, far); h.y = gy / rk.max(1.0, far) } else {
+        if far < (if w.plan_kind == GR_G_SHIP { 44.0 } else { 110.0 }) || here == GR_NO_WAY { h.x = gx / rk.max(1.0, far); h.y = gy / rk.max(1.0, far) } else {
             let (bx, by, best) = (0i32, 0i32, here)
             for k in 0..4u32 {
                 let (di, dj) = match k { 0 => (1i32, 0i32), 1 => (-1i32, 0i32), 2 => (0i32, 1i32), _ => (0i32, -1i32) }
@@ -86,6 +86,13 @@ fn Ground.bot(w: Ground, b: Book) -> rk.Hand {
             let l = rk.max(1.0, hypot(tx, ty))
             h.x = tx / l
             h.y = ty / l
+        }
+        // The feet do not move: step to one side, and then to the other side.
+        if w.stuck > 0.7 && far > 46.0 {
+            let side: f32 = if std.f32.fract(w.stuck / 1.4) < 0.5 { 1.0 } else { -1.0 }
+            let (x, y) = (h.x, h.y)
+            h.x = x * 0.4 - y * side
+            h.y = y * 0.4 + x * side
         }
     }
     let works = w.ask.kind >= GR_ASK_VEIN && w.ask.kind <= GR_ASK_NEST
