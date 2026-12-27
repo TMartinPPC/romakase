@@ -8,9 +8,8 @@ import la_land_dark
 import la_land_marks
 import la_land_places
 import la_land_traces
-for more in ("1", "2", "3", "4", "5", "graves_fire", "ice_sand", "night_nest", "glass_city", "coast_sky", "scrap_swamp"):
-    if (Path(__file__).parent / f"la_land_{more}.py").exists():
-        __import__(f"la_land_{more}")
+for more in ("keep", "graves_fire", "ice_sand", "night_nest", "glass_city", "coast_sky", "scrap_swamp"):
+    __import__(f"la_land_{more}")
 la_land_dark.finish()
 # One unit is about one pixel at 1280 by 720, and two thirds of a pixel on the handheld.
 DENSE = .88

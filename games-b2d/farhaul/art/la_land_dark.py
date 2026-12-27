@@ -32,7 +32,7 @@ def D(name, *layers, sway=0.0, wide=None):
 
 
 def finish():
-    """All in their order, with the old drawings for what has no new one."""
+    """All in their order, with the drawings of la_land_keep.py for what has no new one."""
     for n, (i, _) in _spec.items():
         if n not in _done:
             LIST.append(dict(OLD[n], order=i))

@@ -230,7 +230,28 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 if fresh { snd.play(mut g, "best", 1.0, 1.0, 0.0) }
                 if keeps { g.save("records.txt", rec.text())? }
             }
-            if start == "look" { let r = w.run.riders[0]; w.eye.at = r.at.add(way(r.yaw + 2.4).mul(2.6)).add(b2d.v3(0.0, 1.1, 0.0)); w.eye.look = r.at.add(b2d.v3(0.0, 0.7, 0.0)); w.eye.fov = 0.9 }
+            // A test of the poses: twelve of them, one beside the other.
+            if start == "pose" {
+                let r = w.run.riders[0]
+                r.state = .Ride
+                r.figure = pick % 6
+                match pick {
+                    0 => { r.lean = 1.0; r.bend = 0.55 }
+                    1 => { r.lean = -1.0; r.bend = 0.55 }
+                    2 => { r.bend = 1.0; r.held = true }
+                    3 => { r.air = true; r.at.y += 2.0; r.grab = 1.0; r.grab_kind = 1; r.bend = 1.0 }
+                    4 => { r.air = true; r.at.y += 2.0; r.grab = 1.0; r.grab_kind = 2; r.bend = 1.0 }
+                    5 => { r.air = true; r.at.y += 2.0; r.grab = 1.0; r.grab_kind = 3; r.bend = 1.0 }
+                    6 => { r.air = true; r.at.y += 2.0; r.flip = 1.6; r.bend = 0.6 }
+                    7 => { r.air = true; r.at.y += 2.0; r.flip = 3.1; r.grab = 1.0; r.grab_kind = 1; r.bend = 1.0 }
+                    8 => { r.air = true; r.at.y += 2.0; r.spin = 1.6; r.bend = 0.5 }
+                    9 => { r.state = .Fall; r.flip = 1.2; r.t = 0.5 }
+                    10 => { r.state = .Fall; r.flip = 2.6; r.t = 0.5 }
+                    _ => { r.state = .Done; r.t = 3.0; r.bend = 0.2 }
+                }
+                w.run.riders = [r]
+            }
+            if start == "look" || start == "pose" { let r = w.run.riders[0]; w.eye.at = r.at.add(way(r.yaw + 2.4).mul(2.6)).add(b2d.v3(0.0, 1.1, 0.0)); w.eye.look = r.at.add(b2d.v3(0.0, 0.7, 0.0)); w.eye.fov = 0.9 }
 
             // What one hears: the ride, the menus and the song.
             let loud: f32 = if paused { 0.0 } else if screen == .Play { 1.0 } else { 0.25 }

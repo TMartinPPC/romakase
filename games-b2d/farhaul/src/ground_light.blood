@@ -23,7 +23,7 @@ fn Ground.darken(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, b: Book, cx
     let (left, tint) = land_dark(w.map)
     // Before the lamp burns, the land is nearly black. After it, there is a dirty orange morning.
     let morning = hex(0xF4B47C).mix(hex(tint), left * 0.55)
-    let base = hex(0xE8E4F0).mix(hex(if w.map.cave { 0x0A0710 } else { tint }).mix(hex(0x4A4C60), 0.45), night * 0.86).mix(morning, if w.map.cave { 0.0 } else { w.bright })
+    let base = hex(0xE8E4F0).mix(hex(if w.map.cave { 0x0A0710 } else { tint }).mix(hex(0x4A4C60), 0.45), night * 0.62).mix(morning, if w.map.cave { 0.0 } else { w.bright })
     let c = a.fight.dark
     let (kx, ky) = (c.image.w / (hw * 2.0), c.image.h / (hh * 2.0))
     let q = w.hero
@@ -189,6 +189,7 @@ fn Ground.one_shadow(w: Ground, mut g: b2d.Game, a: Art, x: f32, y: f32, half: f
 /// What glows by itself comes after the dark.
 fn Ground.shine(w: Ground, mut g: b2d.Game, a: Art, x0: f32, x1: f32, y0: f32, y1: f32) needs { b2d.Host } {
     let t = w.time
+    land_shine(mut g, a, w.map, t, x0, y0 / Q, x1, y1 / Q)
     let f = a.fight
     g.blend(.Add)
     for e in w.flashes { g.color(hex(e.color).with_alpha(0.36 * e.left / e.long)); rk.glow_at(mut g, a.glow, e.x, e.y, e.r * 0.5) }

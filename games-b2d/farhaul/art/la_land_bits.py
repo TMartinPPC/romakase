@@ -72,18 +72,6 @@ def rib(x, y, n, turn, share=.8):
     return f"M{f(x + math.sin(a) * n * .12)},{f(y - math.cos(a) * n * .12)} L{f(x + math.sin(a) * n * share)},{f(y - math.cos(a) * n * share)}"
 
 
-def fronds(n, long, spread, seed, w=.17, base=T0, shade=T1, ink=4, y=0):
-    """Many leaves from one point, from the back to the front."""
-    r = random.Random(seed)
-    order = sorted(range(n), key=lambda i: -abs(i - (n - 1) / 2))
-    out = ""
-    for k, i in enumerate(reversed(order)):
-        t = (i - (n - 1) / 2) / max(1, (n - 1) / 2) * spread + r.uniform(-5, 5)
-        l_ = long * r.uniform(.78, 1.05) * (1 - abs(t) / 400)
-        out += path(leaf(0, y, l_, l_ * w, t), base if k % 2 else shade, ink) + line(rib(0, y, l_, t), T2 if base == T0 else shade, 2.4)
-    return out
-
-
 def boulder(seed, w, h, base=T0, shade=T1, dark=T2, ink=5, cracks=True):
     """A stone with a flat bottom at y = 0, a light top and cut sides."""
     r = random.Random(seed)
@@ -158,14 +146,6 @@ def cap(x, y, w, h, base=T0, shade=T1, ink=5, under="#e8d4c0", under2="#a88a94")
     return d, cel(d, base, shade, ink, -w * .05, -h * .1)
 
 
-def gills(x, y, w, h, c="#e8d4c0", c2="#a88a94", ink=5):
-    out = oval(x, y, w / 2, h, c2, ink)
-    for i in range(9):
-        a = (i / 8 - .5) * 1.7
-        out += line(f"M{f(x + a * w * .1)},{f(y - h * .4)} L{f(x + a * w * .52)},{f(y + h * (.86 - abs(a) * .5))}", c, 2.6)
-    return out
-
-
 def face(x, y, s, asleep=False, c=INK):
     if asleep:
         e = line(f"M{-15},0 q6,6 12,0 M{4},0 q6,6 12,0", c, 3.6) + line("M-3,11 q4,3 8,0", c, 3)
@@ -191,8 +171,3 @@ def tufts(seed, x0, x1, y, h, c="#fff", ink=3):
         out += path(f"M{f(x - 7)},{f(y)} Q{f(x - 9)},{f(y - n * .6)} {f(x - 12)},{f(y - n)} Q{f(x - 3)},{f(y - n * .75)} {f(x)},{f(y - n * .36)} Q{f(x + 2)},{f(y - n * .9)} {f(x + 11)},{f(y - n * .95)} Q{f(x + 8)},{f(y - n * .5)} {f(x + 8)},{f(y)} Z", c, min(ink, 2.8))
         x += r.uniform(15, 24)
     return out
-
-
-def window(x, y, w, h, on="#ffd76a", arch=True, off=None):
-    d = f"M{f(x - w / 2)},{f(y)} V{f(y - h * .6)} " + (f"C{f(x - w / 2)},{f(y - h * 1.05)} {f(x + w / 2)},{f(y - h * 1.05)} {f(x + w / 2)},{f(y - h * .6)}" if arch else f"V{f(y - h)} H{f(x + w / 2)}") + f" V{f(y)} Z"
-    return path(d, off or on, 4.5) + line(f"M{f(x)},{f(y)} V{f(y - h * .92)} M{f(x - w / 2)},{f(y - h * .45)} H{f(x + w / 2)}", INK, 2.8)
