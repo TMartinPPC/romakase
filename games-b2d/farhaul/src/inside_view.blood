@@ -24,6 +24,13 @@ fn Inside.draw(mut i: Inside, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
     i.cam_y += (ty - i.cam_y) * rk.ease(5.0, dt)
     let (cx, cy) = (rk.mix(i.cam_x, w * 0.5 + 20.0, s), rk.mix(i.cam_y, h * 0.5 + 10.0, s))
     v.hud(mut g)
+    // The window of a desk covers nearly all of the ship, so nothing behind it needs a picture.
+    if i.desk.covers(v) && i.sleep <= 0.0 && !i.alarm {
+        g.color(hex(0x0E0A10))
+        g.rect(0.0, 0.0, v.w, v.h)
+        i.desk.draw(mut g, v, l, a, b, i.time)
+        return
+    }
     in_outside(mut g, v, a, b, f, i.spot, cx, cy, zoom, i.time)
     v.camera(mut g, cx + i.shake.x, cy + i.shake.y, zoom, 0.0)
     let (left, right) = (cx - v.w * 0.5 / zoom, cx + v.w * 0.5 / zoom)

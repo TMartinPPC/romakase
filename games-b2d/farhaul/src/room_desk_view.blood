@@ -219,19 +219,24 @@ fn in_mark(mut g: b2d.Game, a: Art, mark: u32, x: f32, y: f32, size: f32) needs 
 fn in_board(mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, title: str, who: u32, color: u32, age: f32, t: f32) -> (f32, f32, f32, f32) needs { b2d.Host } {
     let w = rk.min(v.w - 24.0, 1090.0)
     let (x, y, h) = ((v.w - w) * 0.5, 16.0f32, v.h - 78.0)
-    g.color(hex(0x080508).with_alpha(0.62 * rk.min(1.0, age * 6.0)))
-    g.rect(0.0, 0.0, v.w, v.h)
-    // The frame: plates with rivets.
-    g.color(hex(INK))
-    g.round_rect(x - 6.0, y - 6.0, w + 12.0, h + 14.0, 26.0)
-    g.color(hex(color).mix(hex(INK), 0.45))
-    g.round_rect(x, y, w, h, 21.0)
-    g.color(hex(color))
-    g.round_rect(x, y, w, h - 7.0, 21.0)
+    // When the window covers all, nothing is behind it that could get dark.
+    if age <= 0.5 || v.w >= 1114.0 { g.color(hex(0x080508).with_alpha(0.62 * rk.min(1.0, age * 6.0))); g.rect(0.0, 0.0, v.w, v.h) }
+    // The frame: plates with rivets. The dark middle covers most of it, so only its four sides get painted. That saves two screens full of pixels.
+    let (ma, mb) = (y + 86.0, y + h - 42.0)
+    for (cx, cy, cw, ch) in [(x - 8.0, y - 8.0, w + 16.0, 94.0f32), (x - 8.0, mb, w + 16.0, h - (mb - y) + 18.0), (x - 8.0, ma, 28.0f32, mb - ma), (x + w - 20.0, ma, 28.0f32, mb - ma)] {
+        g.clip(cx, cy, cw, ch)
+        g.color(hex(INK))
+        g.round_rect(x - 6.0, y - 6.0, w + 12.0, h + 14.0, 26.0)
+        g.color(hex(color).mix(hex(INK), 0.45))
+        g.round_rect(x, y, w, h, 21.0)
+        g.color(hex(color))
+        g.round_rect(x, y, w, h - 7.0, 21.0)
+        g.color(hex(INK))
+        g.round_rect(x + 10.0, y + 62.0, w - 20.0, h - 80.0, 16.0)
+    }
+    g.no_clip()
     g.color(hex(0xFFFFFF).with_alpha(0.25))
     g.round_rect(x + 18.0, y + 5.0, w - 36.0, 4.0, 2.0)
-    g.color(hex(INK))
-    g.round_rect(x + 10.0, y + 62.0, w - 20.0, h - 80.0, 16.0)
     rk.sky(mut g, a.white, x + 15.0, y + 72.0, w - 30.0, h - 100.0, hex(0x241A1E), hex(0x140E12))
     g.color(hex(0x241A1E))
     g.round_rect(x + 14.0, y + 66.0, w - 28.0, 20.0, 10.0)

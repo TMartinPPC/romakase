@@ -29,6 +29,21 @@ fn Ground.darken(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, b: Book, cx
     let q = w.hero
     g.begin_canvas(c)
     g.clear(base)
+    // Shadows of clouds. They are so large and soft that this small picture is enough for them.
+    let air = la_air(w.map)
+    if air.cloud > 0.0 {
+        let n = hex(la_look(w.map).night)
+        g.scale(c.image.w / v.w, c.image.h / v.h)
+        g.color(b2d.Color { r: n.r * base.r, g: n.g * base.g, b: n.b * base.b }.with_alpha(air.cloud * 0.95))
+        for i in 0..3u32 {
+            let f = i.to_f32()
+            let x = la_round(f * 610.0 + w.time * 17.0 - cx * w.zoom, v.w + 900.0) - 450.0
+            let y = la_round(f * 390.0 + w.time * 5.0 - cy * w.zoom, v.h + 640.0) - 320.0
+            g.place(a.glow, b2d.Place { x, y, sx: 5.4, sy: 2.7 })
+            g.place(a.glow, b2d.Place { x: x + 230.0, y: y + 60.0, sx: 3.6, sy: 1.9 })
+        }
+        g.reset()
+    }
     g.scale(kx, ky)
     g.move_by(hw - cx, hh - cy)
     g.blend(.Add)
@@ -115,7 +130,9 @@ fn Ground.darken(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, b: Book, cx
     g.quad(a.white, b2d.Corner { x: xa, y: yb - ey, color: none }, b2d.Corner { x: xb, y: yb - ey, color: none }, b2d.Corner { x: xb, y: yb, color: ink }, b2d.Corner { x: xa, y: yb, color: ink })
     g.color(hex(0xFFFFFF))
     g.end_canvas()
-    w.make_mist(mut g, a, cx, cy, hw, hh, night, tint)
+    // The fog is so soft that every second picture is enough for it.
+    w.mist_wait = (w.mist_wait + 1) % 2
+    if w.mist_wait == 1 { w.make_mist(mut g, a, cx, cy, hw, hh, night, tint) }
     v.hud(mut g)
     g.color(hex(0xFFFFFF))
     g.blend(.Multiply)

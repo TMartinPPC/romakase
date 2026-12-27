@@ -201,7 +201,7 @@ fn Ground.play_scene(mut w: Ground, mut b: Book, mut ears: Ears, h: rk.Hand, dt:
                 w.booms.push(GrBoom { x: lx, y: ly, r: 700.0, kind: 2, color: 0xFF8A30, long: 0.9 })
                 w.burst(lx, ly, 110.0, 0, 0xFF9A3A, 40, 520.0)
                 ears.play("gr_lit")
-                w.floor.clear()
+                w.floor.clear(); w.spoiled.clear()
                 let n = w.map.land.to_u64()
                 w.card(6, 0, ["The hills smell of fat", "The fire eats again", "The ice turns red", "The sand gets warm", "The night backs off", "The nest is empty", "The crystals bleed light", "The city gets its ash", "The water steams", "The sky is dirty again", "The yard burns its dead", "The fog smells of meat"][n], "The lamp on ${PLANET_NAME[w.planet.to_u64()]} burns")
             }
@@ -262,7 +262,7 @@ fn Ground.through_gate(mut w: Ground, b: Book) {
     w.fx.clear()
     w.booms.clear()
     w.helpers.clear()
-    w.floor.clear()
+    w.floor.clear(); w.spoiled.clear()
     w.gore.clean()
     w.flow.clear()
     w.flow_list.clear()

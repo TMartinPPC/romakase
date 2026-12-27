@@ -157,6 +157,9 @@ struct Ground {
     /// The clock of the journal at the last frame. A jump means that the hauler was inside the ship.
     clock: f32
     floor: Vec<GrChunk>
+    /// Places where the floor changed since the last picture.
+    spoiled: Vec<(f32, f32)> = []
+    mist_wait: u32 = 0
     /// The map of the planet over the picture.
     plan: bool
     plan_t: f32

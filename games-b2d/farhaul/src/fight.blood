@@ -10,6 +10,8 @@ struct FightArt {
     floor: Vec<b2d.Canvas>
     dark: b2d.Canvas
     mist: b2d.Canvas
+    /// The sky behind the windows of a dock.
+    far: b2d.Canvas
     plan: b2d.Canvas
     cone: b2d.Image
     rivet: rk.Part
@@ -71,9 +73,11 @@ fn FightArt.load(mut g: b2d.Game) -> FightArt needs { b2d.Host } fails { b2d.Err
     for _ in 0..GR_CHUNKS { floor.push(g.make_canvas(side, side)) }
     let dark = g.make_canvas((v.w * v.s / 6.0).to_u32() + 1, (v.h * v.s / 6.0).to_u32() + 1)
     let mist = g.make_canvas((v.w * v.s / 10.0).to_u32() + 1, (v.h * v.s / 10.0).to_u32() + 1)
+    // What lies behind the windows of a dock is soft, so half of the size is enough.
+    let far = g.make_canvas((v.w * v.s * 0.5).to_u32() + 1, (v.h * v.s * 0.5).to_u32() + 1)
     let plan = g.make_canvas((900.0 * k).to_u32(), (640.0 * k).to_u32())
     FightArt {
-        k, floor: move floor, dark, mist, plan, cone: gr_cone_image(mut g), rivet: s.part("rivet_light")?, bit: s.part("bit_light")?, saw: s.part("saw")?, acid: s.part("acid")?, flash2: s.part("flash_fire")?, chain: s.part("chain")?, hook: s.part("hook")?, tar: s.part("tar")?, rocket: s.part("rocket")?, nail: s.part("nail")?
+        k, floor: move floor, dark, mist, far, plan, cone: gr_cone_image(mut g), rivet: s.part("rivet_light")?, bit: s.part("bit_light")?, saw: s.part("saw")?, acid: s.part("acid")?, flash2: s.part("flash_fire")?, chain: s.part("chain")?, hook: s.part("hook")?, tar: s.part("tar")?, rocket: s.part("rocket")?, nail: s.part("nail")?
         bubble: s.part("bubble")?, bee: s.part("bee")?, wing: s.part("wing")?, star: s.part("star")?, flake: s.part("flake")?, puff: s.part("puff")?, boom: s.part("boom_light")?, flash: s.part("muzzle_fire")?
         spark: s.part("spark")?, chunk1: s.part("chunk1")?, chunk2: s.part("chunk2")?, leaf: s.part("leaf")?, drop: s.part("drop")?, splat: s.part("splat")?, ember: s.part("ember")?, bomb: s.part("bomb")?
         fuse: s.part("fuse_spark")?, turret_leg: s.part("turret_leg")?, turret_head: s.part("turret_head")?, bait: s.part("bait")?, can: s.part("can")?, post: s.part("post")?, egg: s.part("egg")?

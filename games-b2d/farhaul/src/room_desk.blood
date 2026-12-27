@@ -87,6 +87,8 @@ struct Desk {
 }
 fn Desk.new() -> Desk { Desk { kind: 0, tab: 0, at: 0, age: 0.0, station: 99, top: 0.0, rep: 0.0, hold_a: 0.0, glad: 9.0, sad: 9.0, song: "", pet: 99, bits: [], beat: 0, did: 0, yard: Yard.new(), dice: Dice.new(), count: 0 } }
 fn Desk.on(d: Desk) -> bool { d.kind != 0 }
+/// The window is open completely, and on this screen it leaves only a thin edge of what lies behind it.
+fn Desk.covers(d: Desk, v: rk.View) -> bool { d.kind != 0 && d.age > 0.5 && v.w < 1114.0 && d.dice.mode == DC_OFF && !(d.kind == DK_YARD && d.yard.mode == YD_GROW) }
 fn Desk.open(mut d: Desk, kind: u32, station: u32, mut ears: Ears) {
     d.kind = kind
     d.station = station

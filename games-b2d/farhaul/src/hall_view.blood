@@ -130,8 +130,29 @@ fn Dock.draw(mut d: Dock, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Bo
     let base = wall.mix(hex(st.color), 0.22)
     let dark = wall.mix(hex(INK), 0.66)
     let lamp = hex(IN_LAMP[d.station.to_u64()])
+    // The window of a desk covers nearly all of the hall, so nothing behind it needs a picture.
+    let covered = d.desk.covers(v) && d.cast == 0
+    if covered {
+        v.hud(mut g)
+        g.color(dark.mix(hex(INK), 0.8))
+        g.rect(0.0, 0.0, v.w, v.h)
+        d.desk.draw(mut g, v, l, a, b, t)
+        return
+    }
+    // The sky has many large, soft lights over each other. It goes into a small picture, and only every second time.
+    let far = a.fight.far
+    d.far_wait = (d.far_wait + 1) % 2
+    if d.far_wait == 1 || t < 0.2 {
+        let small = rk.View { w: v.w, h: v.h, s: far.image.w / v.w }
+        g.begin_canvas(far)
+        small.hud(mut g)
+        hall_far(mut g, small, a, b, d.station, d.cam, t)
+        g.color(hex(0xFFFFFF))
+        g.end_canvas()
+    }
     v.hud(mut g)
-    hall_far(mut g, v, a, b, d.station, d.cam, t)
+    g.color(hex(0xFFFFFF))
+    g.place(far.image, b2d.Place { x: 0.0, y: 0.0, sx: v.w / far.image.w, sy: v.h / far.image.h })
     // The glass is dirty, and nobody cleans it from the other side.
     g.color(hex(INK).with_alpha(0.42))
     g.rect(0.0, 0.0, v.w, v.h)
