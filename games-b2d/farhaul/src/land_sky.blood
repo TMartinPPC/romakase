@@ -155,6 +155,16 @@ const LA_AIRS: [LaAirs; 30] = [
 ]
 fn la_air(m: Map) -> LaAirs {
     let w = LA_AIRS[m.planet.to_u64()]
+    if m.cave {
+        // Under the ground there is no sky: no birds, clouds, sunbeams, wind or rain.
+        w.birds = 0
+        w.drones = 0
+        w.cloud = 0.0
+        w.beam = 0.0
+        if w.one.part == 4 || w.one.part == 1 { w.one.many = 0 }
+        if w.two.part == 4 || w.two.part == 1 { w.two.many = 0 }
+        return w
+    }
     // A lamp brings back light and life.
     if la_lit(m) { w.fog *= 0.35; w.beam = rk.min(0.7, w.beam + 0.3); w.birds += 2; w.moths += 2; w.crawl = rk.min(1.0, w.crawl + 0.3) }
     w

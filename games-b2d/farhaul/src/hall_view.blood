@@ -1,0 +1,399 @@
+/// How a hall looks. Six looks, each with the colour of its station and the light of its sun.
+namespace game
+
+/// The space behind the windows of a station, and the far parts of the station. It fills the picture.
+fn hall_far(mut g: b2d.Game, v: rk.View, a: Art, b: Book, station: u32, shift: f32, t: f32) needs { b2d.Host } {
+    let k = std.num.min(11, station)
+    let (st, sun) = (STATION[k.to_u64()], SUN[(k / 2).to_u64()])
+    let _ = b
+    rk.sky(mut g, a.white, 0.0, 0.0, v.w, v.h, hex(sun.sky).mix(hex(sun.cloud), 0.35), hex(sun.cloud2).mix(hex(sun.sky), 0.25))
+    // Clouds, stars, and the sun or a planet.
+    g.blend(.Add)
+    for i in 0..4u32 {
+        let q = i.to_f32()
+        g.color(hex(if i % 2 == 0 { sun.cloud } else { sun.cloud2 }).with_alpha(0.55))
+        rk.glow_at(mut g, a.glow, (q * 420.0 + 130.0 - shift * 0.12) % (v.w + 500.0) - 60.0, v.h * (0.2 + 0.14 * ((i * 3) % 4).to_f32()), 330.0)
+    }
+    g.blend(.Alpha)
+    for i in 0..44u32 {
+        let q = i.to_f32()
+        let x = (q * 137.0 + 40.0 * q % 71.0 - shift * (0.06 + 0.03 * (i % 3).to_f32())) % v.w
+        g.color(hex(0xFFFFFF).with_alpha(0.45 + 0.4 * sin(t * (0.6 + 0.1 * (i % 7).to_f32()) + q)))
+        g.circle(if x < 0.0 { x + v.w } else { x }, (q * 89.0) % (v.h * 0.86), 1.3 + 0.8 * (i % 3).to_f32())
+    }
+    let sx = v.w * 0.7 - shift * 0.1
+    in_glow(mut g, a, sx, v.h * 0.26, 260.0, sun.color, 0.75)
+    if k / 2 == 5 { g.color(hex(0x05050F)); g.circle(sx, v.h * 0.26, 62.0); g.color(hex(0xD8D0FF)); g.line_width(4.0); g.circle_line(sx, v.h * 0.26, 64.0) } else {
+        g.color(hex(sun.color).mix(hex(0xFFFFFF), 0.55))
+        g.circle(sx, v.h * 0.26, if k / 2 == 1 { 74.0 } else { 52.0 })
+        if k / 2 == 2 { g.circle(sx + 96.0, v.h * 0.2, 30.0) }
+    }
+    in_planet(mut g, a, (k / 2) * PER_SUN + k % 2, v.w * 0.24 - shift * 0.16, v.h * 0.36, 74.0)
+    // Small ships fly by.
+    for i in 0..3u32 {
+        let q = i.to_f32()
+        let x = v.w + 100.0 - (t * (34.0 + 17.0 * q) + q * 500.0) % (v.w + 300.0)
+        let y = v.h * (0.16 + 0.12 * q) + 6.0 * sin(t + q)
+        let s = 0.7 + 0.25 * q
+        g.color(hex(INK).mix(hex(sun.cloud), 0.3))
+        g.polygon([x, y, x + 34.0 * s, y - 9.0 * s, x + 46.0 * s, y, x + 34.0 * s, y + 9.0 * s])
+        g.color(hex(st.color))
+        g.ellipse(x + 26.0 * s, y - 1.0, 14.0 * s, 4.0 * s)
+        in_glow(mut g, a, x + 52.0 * s, y, 18.0 * s, 0x8FE0FF, 0.8)
+    }
+    // The far side of the station: a ring with lit windows.
+    let far = hex(st.color).mix(hex(sun.sky), 0.72)
+    let base = v.h * 0.74
+    for i in 0..8u32 {
+        let x = i.to_f32() * 210.0 - (shift * 0.32) % 210.0 - 120.0
+        let high = 120.0 + 46.0 * sin(i.to_f32() * 2.1 + k.to_f32())
+        g.color(far)
+        match st.look {
+            2 => { g.ellipse(x + 90.0, base, 96.0, high); g.color(far.mix(hex(0xFFFFFF), 0.2)); g.line_width(3.0); g.arc(x + 90.0, base, high * 0.8, TURN * 0.5, TURN) }
+            4 => { g.triangle(x - 20.0, base + 40.0, x + 100.0, base - high * 1.3, x + 220.0, base + 40.0) }
+            3 => { g.polygon([x + 60.0, base - high * 1.7, x + 110.0, base - high * 1.7, x + 130.0, base + 40.0, x + 40.0, base + 40.0]); in_glow(mut g, a, x + 85.0, base - high * 1.7, 60.0, 0xFFE9A0, 0.6) }
+            _ => { g.round_rect(x + 20.0, base - high, 150.0, high + 60.0, 18.0); g.rect(x + 80.0, base - high - 50.0, 14.0, 60.0) }
+        }
+        g.color(hex(0xFFDf9A).with_alpha(0.75))
+        for q in 0..4u32 { if (q + i) % 3 != 0 { g.round_rect(x + 48.0 + q.to_f32() * 26.0, base - high * 0.55 + ((q * 7 + i) % 3).to_f32() * 18.0, 12.0, 8.0, 3.0) } }
+    }
+    rk.sky(mut g, a.white, 0.0, base - 60.0, v.w, v.h - base + 60.0, far.with_alpha(0.0), far.mix(hex(INK), 0.25))
+}
+
+const HALL_HIGH: f32 = 520.0
+fn Dock.draw(mut d: Dock, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, dt: f32) needs { b2d.Host } {
+    let st = STATION[d.station.to_u64()]
+    let t = d.time
+    let zoom = rk.clamp(v.h / 640.0, 1.0, 1.3)
+    let half = v.w * 0.5 / zoom
+    let wide = d.wide()
+    let want = rk.clamp(d.x + d.face * 60.0, half, rk.max(half, wide - half))
+    if d.cam == 0.0 { d.cam = want }
+    d.cam += (want - d.cam) * rk.ease(4.0, dt)
+    let (left, right) = (d.cam - half, d.cam + half)
+    let base = hex(st.color)
+    let wall = base.mix(hex(0x39406E), 0.66)
+    let dark = wall.mix(hex(INK), 0.45)
+    v.hud(mut g)
+    hall_far(mut g, v, a, b, d.station, d.cam, t)
+    // The floor is at 78 of 100 parts of the height.
+    v.camera(mut g, d.cam, (0.5 - 0.785) * v.h / zoom, zoom, 0.0)
+    let sky = -0.785 * v.h / zoom - 10.0
+    let ground = 0.215 * v.h / zoom + 10.0
+    // The own ship waits behind the first windows.
+    if left < 700.0 { let s = rk.min(0.7, rk.min(360.0 / (b.ship.wide().to_f32() * 90.0 + 80.0), 230.0 / (b.ship.decks().to_f32() * 69.0 + 60.0))); draw_ship_side(mut g, a, b.ship, 405.0, -122.0, s, t) }
+    d.hall_wall(mut g, a, st, base, wall, dark, left, right, sky, t)
+    // The floor: plates that shine under the lamps.
+    rk.sky(mut g, a.white, left - 20.0, 0.0, right - left + 40.0, ground, wall.mix(hex(0xFFFFFF), 0.1), dark.mix(hex(INK), 0.3))
+    g.color(hex(INK))
+    g.rect(left - 20.0, -4.0, right - left + 40.0, 5.0)
+    g.color(base.mix(hex(0xFFFFFF), 0.25))
+    g.rect(left - 20.0, 1.0, right - left + 40.0, 3.0)
+    g.color(hex(INK).with_alpha(0.28))
+    g.line_width(3.0)
+    let first = floor(left / 130.0).to_i32() - 1
+    for i in 0..(half * 2.0 / 130.0).to_i32() + 4 { let x = (first + i).to_f32() * 130.0; let lean = (x - d.cam) * 0.34; g.line(x, 2.0, x + lean, ground) }
+    g.line(left - 20.0, 46.0, right + 20.0, 46.0)
+    for i in 0..(wide / IN_STEP).to_u32() + 2 { let x = i.to_f32() * IN_STEP + 20.0; if x > left - 200.0 && x < right + 200.0 { g.blend(.Add); g.color(hex(0xFFE2A8).with_alpha(0.2)); g.place(a.glow, b2d.Place { x, y: 44.0, sx: 2.9, sy: 0.62 }); g.blend(.Alpha) } }
+    // The people at the back, then the stalls, then the people in front.
+    for e in d.goers { if e.lane == 0 && e.x > left - 60.0 && e.x < right + 60.0 { draw_traveller(mut g, a, e.kind, e.x, 2.0, 0.92, e.way, e.walk, e.wait <= 0.0) } }
+    for s in d.stalls { if s.x > left - 260.0 && s.x < right + 260.0 { d.stall(mut g, a, b, s, t) } }
+    if wide - 150.0 < right + 160.0 { g.color(hex(0xFFFFFF)); in_hall(mut g, a, Z_ST_LIFT, wide - 150.0, 0.0) }
+    draw_button(mut g, a, d.button_x, 8.0 - 26.0, 1.0, if d.x > d.button_x { 1.0 } else { -1.0 }, t)
+    draw_hero(mut g, a, b.who, Pose { x: d.x, y: 26.0, size: 1.0, face: d.face, walk: d.walk, speed: d.speed, helmet: false })
+    for e in d.goers { if e.lane == 1 && e.x > left - 60.0 && e.x < right + 60.0 { draw_traveller(mut g, a, e.kind, e.x, 74.0, 1.12, e.way, e.walk, e.wait <= 0.0) } }
+    // Dark things near the eye.
+    for i in 0..5u32 {
+        let x = i.to_f32() * 760.0 + 300.0 + (i * 131 % 170).to_f32() - (d.cam - 400.0) * 0.45
+        if x < left - 200.0 || x > right + 200.0 { continue }
+        g.color(hex(0x1C1834))
+        in_hall_with(mut g, a, match st.look { 0 => Z_HP0A, 1 => Z_HP1A, 2 => Z_HP2A, 3 => Z_HP3B, 4 => Z_HP4B, _ => Z_HP5C }, x, ground + 14.0, 0.0, 1.35, 1.2)
+    }
+    g.color(hex(0xFFFFFF))
+    v.hud(mut g)
+    if d.cast > 0 {
+        g.color(hex(0x4A5480))
+        g.rect(0.0, 0.0, v.w, v.h)
+        for i in 0..20u32 {
+            let (x, y) = (96.0 + (i % 5).to_f32() * 190.0, 90.0 + (i / 5).to_f32() * 176.0)
+            match d.cast {
+                1 => { draw_face(mut g, a, i, x, y, 1.1, t + i.to_f32() * 0.37, i % 2 == 0) }
+                2 => { draw_person(mut g, a, i, x, y + 78.0, 0.94, 1.0, t + i.to_f32() * 0.37, i % 2 == 0) }
+                3 => { if i < 10 { draw_traveller(mut g, a, i, x, y * 2.0 + 60.0, 1.6, 1.0, t * 5.0, i % 2 == 0) } }
+                _ => { draw_pet(mut g, a, i, x, y + 60.0, 1.9, 1.0, t) }
+            }
+        }
+        return
+    }
+    if d.desk.on() { d.desk.draw(mut g, v, l, a, b, t); return }
+    d.hall_words(mut g, v, l, a, b, zoom, t)
+}
+
+/// The back wall between the floor and the ceiling: columns, windows, and things of its look.
+fn Dock.hall_wall(d: Dock, mut g: b2d.Game, a: Art, st: Station, base: b2d.Color, wall: b2d.Color, dark: b2d.Color, left: f32, right: f32, sky: f32, t: f32) needs { b2d.Host } {
+    let (x0, w) = (left - 20.0, right - left + 40.0)
+    let top = -HALL_HIGH * 0.8
+    // The band under the windows and the ceiling.
+    rk.sky(mut g, a.white, x0, -118.0, w, 116.0, wall.mix(hex(0xFFFFFF), 0.08), dark)
+    g.color(hex(INK))
+    g.rect(x0, -124.0, w, 6.0)
+    g.color(base.mix(hex(0xFFFFFF), 0.3))
+    g.rect(x0, -118.0, w, 5.0)
+    g.color(base.mix(hex(INK), 0.35))
+    g.rect(x0, -62.0, w, 7.0)
+    if sky < top { rk.sky(mut g, a.white, x0, sky, w, top - sky, dark.mix(hex(INK), 0.45), wall) }
+    g.color(hex(INK))
+    g.rect(x0, top, w, 6.0)
+    g.color(base.mix(hex(INK), 0.15))
+    g.rect(x0, top - 16.0, w, 16.0)
+    let look = st.look
+    let bay = IN_STEP
+    let from = (rk.max(0.0, floor(left / bay) - 1.0)).to_u32()
+    let col = [Z_HC0, Z_HC1, Z_HC2, Z_HC3, Z_HC4, Z_HC5][look.to_u64()]
+    let lamp = [Z_HL0, Z_HL1, Z_HL2, Z_HL3, Z_HL4, Z_HL5][look.to_u64()]
+    for i in from..from + (w / bay).to_u32() + 3 {
+        let x = i.to_f32() * bay + 20.0
+        // The windows have their own frame, and one of three is closed.
+        let shut = i % 3 == 2 && look != 2
+        if shut {
+            rk.sky(mut g, a.white, x + 18.0, top + 6.0, bay - 36.0, -124.0 - top - 6.0, wall, wall.mix(hex(INK), 0.25))
+            g.color(hex(INK).with_alpha(0.25))
+            g.line_width(3.0)
+            g.rect_line(x + 44.0, top + 34.0, bay - 88.0, -124.0 - top - 66.0, 16.0)
+            g.color(hex(INK).with_alpha(0.3))
+            for q in 0..6u32 { g.circle(x + 60.0 + (q % 3).to_f32() * (bay - 120.0) * 0.5, top + 50.0 + (q / 3).to_f32() * (-222.0 - top), 4.0) }
+        } else {
+            g.color(hex(0xBFE6FF).with_alpha(0.07))
+            g.polygon([x + 60.0, top, x + 150.0, top, x + 70.0, -124.0, x + 20.0, -124.0])
+            g.polygon([x + 190.0, top, x + 226.0, top, x + 146.0, -124.0, x + 110.0, -124.0])
+            g.color(hex(INK))
+            let bar = if look == 2 { 9.0 } else { 7.0 }
+            g.rect(x + bay * 0.5 - bar * 0.5, top, bar, -124.0 - top)
+            if look == 2 || look == 5 { g.rect(x, top * 0.62, bay, 7.0) }
+            if look == 0 || look == 3 { g.line_width(12.0); g.arc(x + bay * 0.5, top + bay * 0.5, bay * 0.5, TURN * 0.5, TURN) }
+        }
+        d.hall_thing(mut g, a, look, i, x, top, t)
+        g.color(hex(0xFFFFFF))
+        // The column stands on the floor and goes to the ceiling.
+        for q in 0..3u32 { in_hall_with(mut g, a, col, x, -q.to_f32() * 142.0, 0.0, 1.0, 0.95) }
+        g.color(hex(INK))
+        g.round_rect(x - 32.0, -17.0, 64.0, 18.0, 5.0)
+        g.color(base)
+        g.round_rect(x - 28.0, -14.0, 56.0, 11.0, 3.0)
+        g.color(hex(INK))
+        g.round_rect(x - 34.0, top - 4.0, 68.0, 22.0, 6.0)
+        g.color(base.mix(hex(0xFFFFFF), 0.2))
+        g.round_rect(x - 30.0, top, 60.0, 13.0, 4.0)
+        // A lamp hangs in front of each column, and its light falls on the floor.
+        let swing = 0.03 * sin(t * 0.9 + i.to_f32())
+        g.color(hex(0xFFFFFF))
+        in_hall_with(mut g, a, lamp, x + bay * 0.5, top + 2.0, swing, 1.0, 1.0)
+        in_glow(mut g, a, x + bay * 0.5, top + 84.0, 104.0, 0xFFE2A0, 0.5)
+        g.blend(.Add)
+        let (hot, cold) = (hex(0xFFE2A0).with_alpha(0.15), hex(0xFFE2A0).with_alpha(0.0))
+        g.quad(a.white, b2d.Corner { x: x + bay * 0.5 - 24.0, y: top + 90.0, color: hot }, b2d.Corner { x: x + bay * 0.5 + 24.0, y: top + 90.0, color: hot }, b2d.Corner { x: x + bay * 0.5 + 130.0, y: 30.0, color: cold }, b2d.Corner { x: x + bay * 0.5 - 130.0, y: 30.0, color: cold })
+        g.blend(.Alpha)
+    }
+}
+/// Things that belong to one look. `i` is the number of the bay.
+fn Dock.hall_thing(d: Dock, mut g: b2d.Game, a: Art, look: u32, i: u32, x: f32, top: f32, t: f32) needs { b2d.Host } {
+    let mid = x + IN_STEP * 0.5
+    let edge = x + IN_STEP - 4.0
+    let _ = d
+    g.color(hex(0xFFFFFF))
+    match look {
+        0 => {
+            if i % 3 == 2 { in_hall_with(mut g, a, Z_HP0B, mid, -190.0, 0.0, 1.35, 1.35) }
+            in_hall(mut g, a, if i % 2 == 0 { Z_HP0C } else { Z_HP0A }, edge, 0.0)
+        }
+        1 => {
+            in_hall_with(mut g, a, Z_HP1B, mid, top + 22.0, 0.03 * sin(t + i.to_f32()), 1.9, 1.3)
+            in_hall(mut g, a, if i % 2 == 0 { Z_HP1A } else { Z_HP1C }, edge, 0.0)
+        }
+        2 => {
+            in_hall_with(mut g, a, Z_HP2B, x + 90.0, top + 4.0, 0.04 * sin(t * 0.8 + i.to_f32()), 1.1, 1.1)
+            in_hall_with(mut g, a, Z_HP2B, x + 300.0, top + 4.0, 0.04 * sin(t * 0.7 + i.to_f32() * 2.0), -0.9, 0.8)
+            in_hall_with(mut g, a, if i % 2 == 0 { Z_HP2C } else { Z_HP2A }, edge, 0.0, 0.015 * sin(t * 1.1 + i.to_f32()), 1.1, 1.1)
+        }
+        3 => {
+            if i % 3 == 2 { in_hall_with(mut g, a, Z_HP3C, mid, -250.0, 0.0, 1.5, 1.5) }
+            in_hall(mut g, a, if i % 2 == 0 { Z_HP3A } else { Z_HP3B }, edge, 0.0)
+            if i % 2 == 0 {
+                // The large lens throws a beam that turns.
+                g.blend(.Add)
+                let q = -1.57 + 1.1 * sin(t * 0.5 + i.to_f32())
+                let (hot, cold) = (hex(0xFFF0B0).with_alpha(0.3), hex(0xFFF0B0).with_alpha(0.0))
+                g.quad(a.white, b2d.Corner { x: edge - 12.0, y: -106.0, color: hot }, b2d.Corner { x: edge + 12.0, y: -106.0, color: hot }, b2d.Corner { x: edge + cos(q + 0.13) * 430.0, y: -106.0 + sin(q + 0.13) * 430.0, color: cold }, b2d.Corner { x: edge + cos(q - 0.13) * 430.0, y: -106.0 + sin(q - 0.13) * 430.0, color: cold })
+                g.blend(.Alpha)
+                in_glow(mut g, a, edge, -106.0, 90.0, 0xFFF0B0, 0.6)
+            }
+        }
+        4 => {
+            // Rock hangs from the ceiling.
+            g.color(hex(0x3A3150))
+            g.polygon([x + 20.0, top, x + 90.0, top + 64.0 + 20.0 * sin(i.to_f32() * 2.0), x + 150.0, top + 22.0, x + 250.0, top + 88.0 - 24.0 * sin(i.to_f32() * 3.0), x + 330.0, top + 26.0, x + 372.0, top])
+            g.color(hex(0xFFFFFF))
+            if i % 3 == 2 { in_hall_with(mut g, a, Z_HP4B, mid, -118.0, 0.0, 2.1, 2.0); in_glow(mut g, a, mid, -210.0, 150.0, 0x74F2FF, 0.45 + 0.1 * sin(t * 1.4)) }
+            in_hall(mut g, a, [Z_HP4A, Z_HP4C, Z_HP4B][(i % 3).to_u64()], edge, 0.0)
+        }
+        _ => {
+            if i % 3 == 2 { in_hall_with(mut g, a, Z_HP5B, mid - 20.0, -118.0, 0.0, 1.7, 1.7); if sin(t * 1.3 + i.to_f32()) > 0.0 { in_glow(mut g, a, mid + 40.0, -270.0, 50.0 + 30.0 * abs(sin(t * 31.0)), 0xBFE8FF, 0.9); room_sparks(mut g, mid + 40.0, -270.0, t, 0xFFE08A) } }
+            in_hall_with(mut g, a, Z_HP5A, x + 80.0, top + 96.0, 0.06 * sin(t * 0.8 + i.to_f32()), 1.1, 1.1)
+            in_hall(mut g, a, if i % 2 == 0 { Z_HP5C } else { Z_HP5B }, edge, 0.0)
+        }
+    }
+    g.color(hex(0xFFFFFF))
+}
+
+/// A stall with its person. The counter stands in front of the person.
+fn Dock.stall(d: Dock, mut g: b2d.Game, a: Art, b: Book, s: Stall, t: f32) needs { b2d.Host } {
+    let who = d.person(s.kind)
+    let talks = d.talk_age < 2.2 && d.talks == who
+    let face: f32 = if d.x < s.x { -1.0 } else { 1.0 }
+    let white = hex(0xFFFFFF)
+    g.color(white)
+    match s.kind {
+        ST_GATE => {
+            in_hall(mut g, a, Z_ST_GATE, s.x, 0.0)
+            for i in 0..11u32 { let on = (t * 5.0).to_u32() % 11 == i; if on { let q = TURN * 0.5 + i.to_f32() * TURN * 0.05; in_glow(mut g, a, s.x + cos(q) * 98.0, -140.0 + sin(q) * 94.0, 30.0, 0xFFE08A, 0.9) } }
+            in_glow(mut g, a, s.x, -90.0, 150.0, 0xFFD98A, 0.4)
+            draw_sign(mut g, a, SIGN_ARROW, s.x, -92.0 + 5.0 * sin(t * 3.0), 0.0, 1.8)
+        }
+        ST_HOST => {
+            // A round carpet of light, and the large sign of the station.
+            in_glow(mut g, a, s.x, -120.0, 190.0, STATION[d.station.to_u64()].color, 0.4)
+            draw_person(mut g, a, who, s.x + 8.0, -22.0, 1.24, face, t, talks)
+            g.color(white)
+            in_hall(mut g, a, Z_ST_HOST, s.x + 8.0, 2.0)
+        }
+        ST_TRADE => {
+            in_hall(mut g, a, Z_ST_TRADE, s.x, 0.0)
+            d.neon(mut g, a, Z_NE0, s.x, -292.0, 0xFFC83B, t)
+            draw_person(mut g, a, who, s.x + 4.0, -12.0, 1.16, face, t, talks)
+            g.color(white)
+            in_hall(mut g, a, Z_ST_TRADEF, s.x, 4.0)
+        }
+        ST_BO => {
+            in_hall(mut g, a, Z_ST_BO, s.x, 0.0)
+            d.neon(mut g, a, Z_NE1, s.x, -278.0, 0xFF5F5F, t + 1.7)
+            draw_person(mut g, a, who, s.x + 4.0, -10.0, 1.2, face, t, talks)
+            g.color(white)
+            in_hall(mut g, a, Z_ST_BOF, s.x, 4.0)
+        }
+        ST_BOARD => {
+            in_hall_with(mut g, a, Z_ST_BOARD, s.x, 0.0, 0.0, 1.12, 1.12)
+            in_glow(mut g, a, s.x + 60.0, -150.0, 130.0, 0xFFF2C0, 0.4)
+            // A paper for each contract that one has.
+            for i in 0..b.jobs.len() { let j = b.jobs[i]; let px = s.x - 66.0 + i.to_f32() * 44.0; if j.ready(b, d.station) { draw_sign(mut g, a, SIGN_TICK, px, -96.0 + 4.0 * sin(t * 5.0 + i.to_f32()), 0.0, 1.0) } }
+        }
+        ST_YARD => {
+            in_hall(mut g, a, Z_ST_YARD, s.x, 0.0)
+            // The ship as light over the table.
+            let k = rk.min(0.5, rk.min(170.0 / (b.ship.wide().to_f32() * 90.0 + 90.0), 96.0 / (b.ship.decks().to_f32() * 69.0 + 50.0)))
+            in_glow(mut g, a, s.x + 10.0, -140.0, 130.0, 0x5CE1FF, 0.55)
+            let (hot, cold) = (hex(0x7FE8FF).with_alpha(0.34), hex(0x7FE8FF).with_alpha(0.04))
+            g.blend(.Add)
+            g.quad(a.white, b2d.Corner { x: s.x - 80.0, y: -200.0, color: cold }, b2d.Corner { x: s.x + 100.0, y: -200.0, color: cold }, b2d.Corner { x: s.x + 60.0, y: -72.0, color: hot }, b2d.Corner { x: s.x - 40.0, y: -72.0, color: hot })
+            g.blend(.Alpha)
+            draw_ship_side(mut g, a, b.ship, s.x + 10.0, -86.0 + 3.0 * sin(t * 1.6), k, t)
+            g.color(white)
+            in_hall(mut g, a, Z_ST_YARDF, s.x, 0.0)
+            in_with(mut g, a, X_DRONE, s.x - 66.0 + 18.0 * sin(t * 0.8), -218.0 + 7.0 * sin(t * 2.0), 0.0, 0.66, 0.66)
+            d.neon(mut g, a, Z_NE4, s.x + 120.0, -244.0, 0x5CE1FF, t + 0.7)
+        }
+        ST_FOOD => {
+            in_hall(mut g, a, Z_ST_FOOD, s.x, 0.0)
+            d.neon(mut g, a, Z_NE2, s.x + 92.0, -240.0, 0xFF9A3D, t + 2.9)
+            draw_person(mut g, a, who, s.x + 4.0, -10.0, 1.18, face, t, talks)
+            g.color(white)
+            in_hall(mut g, a, Z_ST_FOODF, s.x, 4.0)
+            in_steam(mut g, a, s.x - 62.0, -100.0, 0xFFFFFF, t, 80.0, 0.6)
+        }
+        ST_RUMOUR => {
+            in_hall(mut g, a, Z_ST_SOFA, s.x, 0.0)
+            d.neon(mut g, a, Z_NE3, s.x, -250.0, 0xC98CFF, t + 4.1)
+            draw_person(mut g, a, who, s.x - 14.0, -8.0 + 2.0 * sin(t * 2.0), 1.12, face, t, talks)
+            g.color(white)
+            in_hall(mut g, a, Z_ST_SOFAF, s.x, 6.0)
+            in_glow(mut g, a, s.x - 128.0, -138.0, 90.0, 0xFFB0D0, 0.55)
+        }
+        _ => {}
+    }
+    // The story points to one stall.
+    if d.goal(b) == s.kind {
+        let y = (if s.kind == ST_HOST { -272.0 } else if s.kind == ST_BOARD { -262.0 } else { -322.0 }) + 9.0 * sin(t * 5.0)
+        in_glow(mut g, a, s.x, y, 60.0, 0xFFE08A, 0.7)
+        g.color(hex(INK))
+        g.triangle(s.x - 34.0, y - 22.0, s.x + 34.0, y - 22.0, s.x, y + 32.0)
+        g.color(hex(0xFFC83B))
+        g.triangle(s.x - 23.0, y - 16.0, s.x + 23.0, y - 16.0, s.x, y + 21.0)
+        g.color(white)
+    }
+}
+fn Dock.neon(d: Dock, mut g: b2d.Game, a: Art, i: u64, x: f32, y: f32, color: u32, t: f32) needs { b2d.Host } {
+    let _ = d
+    // It goes off for a very short time now and then.
+    let off = (t * 0.17) % 1.0 > 0.96 && sin(t * 60.0) > 0.0
+    if !off { in_glow(mut g, a, x, y, 62.0 + 3.0 * sin(t * 9.0), color, 0.55) }
+    g.color(if off { hex(0x8A8AA0) } else { hex(0xFFFFFF) })
+    in_hall_with(mut g, a, i, x, y, 0.0, 1.1, 1.1)
+    g.color(hex(0xFFFFFF))
+}
+fn in_stall_name(d: Dock, kind: u32) -> str {
+    match kind {
+        ST_GATE => "Your ship"
+        ST_HOST => PERSON_NAME[STATION[d.station.to_u64()].host.to_u64()]
+        ST_TRADE => "Pim Pockets"
+        ST_BO => "Bo"
+        ST_BOARD => "Contracts"
+        ST_YARD => "The yard"
+        ST_FOOD => "Grub"
+        _ => "Mallow"
+    }
+}
+fn in_stall_what(d: Dock, kind: u32) -> str {
+    match kind {
+        ST_GATE => "Go in"
+        ST_HOST => "Talk"
+        ST_TRADE => "Sell and buy"
+        ST_BO => "Weapons"
+        ST_BOARD => "Find work"
+        ST_YARD => "Build the ship"
+        ST_FOOD => "Eat"
+        _ => "Rumours"
+    }
+}
+fn Dock.hall_words(d: Dock, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, zoom: f32, t: f32) needs { b2d.Host } {
+    in_purse(mut g, v, l, a, b)
+    rk.words(mut g, l, b.goal(), v.w * 0.5, 36.0, 27.0, l.paper, .Middle)
+    let n = d.near()
+    if n != 99 && d.talk_age > 0.5 {
+        let s = d.stalls[n]
+        let x = rk.clamp(v.w * 0.5 + (s.x - d.cam) * zoom, 210.0, v.w - 210.0)
+        let y = v.h * 0.785 + 74.0
+        rk.panel(mut g, l, x - 194.0, y - 34.0, 388.0, 78.0, hex(0x2B2F4F))
+        rk.words(mut g, l, in_stall_name(d, s.kind), x, y - 15.0, 28.0, l.main, .Middle)
+        g.font(l.font.sized(26.0))
+        let what = in_stall_what(d, s.kind)
+        let more = if s.kind == ST_GATE { "Fly" } else if d.person(s.kind) != 99 && s.kind != ST_HOST { "Say hello" } else { "" }
+        let w = 42.0 + g.text_width(what) + (if more != "" { 60.0 + g.text_width(more) } else { 0.0 })
+        let px = x - w * 0.5
+        let k = in_key(mut g, l, "A", px, y + 20.0)
+        rk.words(mut g, l, what, px + k + 8.0, y + 18.0, 25.0, l.paper, .Left)
+        if more != "" { g.font(l.font.sized(26.0)); let qx = px + k + 26.0 + g.text_width(what); let k2 = in_key(mut g, l, "X", qx, y + 20.0); rk.words(mut g, l, more, qx + k2 + 8.0, y + 18.0, 25.0, l.paper, .Left) }
+    } else { rk.help(mut g, l, v, ["L R", "Next stall", "B", "Into the ship"]) }
+    // An arrow at the edge shows the way to the stall of the story.
+    let goal = d.goal(b)
+    if goal != 99 { for s in d.stalls { if s.kind == goal {
+        let x = v.w * 0.5 + (s.x - d.cam) * zoom
+        if x < 0.0 || x > v.w { let side: f32 = if x < 0.0 { 1.0 } else { -1.0 }; let px = (if x < 0.0 { 44.0 } else { v.w - 44.0 }) + 6.0 * sin(t * 6.0); let py = v.h * 0.47; g.color(hex(INK)); g.triangle(px - side * 30.0, py, px + side * 18.0, py - 32.0, px + side * 18.0, py + 32.0); g.color(l.main); g.triangle(px - side * 20.0, py, px + side * 12.0, py - 21.0, px + side * 12.0, py + 21.0) }
+    } } }
+    // The name of the station at the start.
+    if t < 3.4 {
+        let k = rk.pop(rk.clamp(t * 2.4, 0.0, 1.0)) * rk.clamp((3.4 - t) * 3.0, 0.0, 1.0)
+        if k > 0.02 {
+            big_words(mut g, a.title, STATION_NAME[d.station.to_u64()], v.w * 0.5, 128.0, 76.0 * k, tone(STATION[d.station.to_u64()].color, 1.3))
+            rk.words(mut g, l, STATION_WHAT[d.station.to_u64()], v.w * 0.5, 190.0, 30.0 * k, l.paper, .Middle)
+        }
+    }
+}

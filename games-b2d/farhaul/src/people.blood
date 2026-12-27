@@ -40,7 +40,7 @@ fn in_head(mut g: b2d.Game, a: Art, who: u32, x: f32, y: f32, size: f32, face: f
     g.turn(0.035 * sin(own * 1.1) + (if talks { 0.05 * sin(t * 5.0) } else { 0.0 }))
     let breath = 0.012 * sin(own * 2.2) + (if talks { 0.02 * sin(t * 12.0) } else { 0.0 })
     g.scale(size * face, size * (1.0 + breath))
-    if who == P_BUTTON { g.pop(); draw_button(mut g, a, x, y, size, face, t); return }
+    if who == P_BUTTON { g.pop(); draw_button(mut g, a, x, y + 36.0 * size, size * 1.25, face, t); return }
     // Behind the heads of Io and the Keeper there is light.
     if who == 18 { in_glow(mut g, a, 0.0, 6.0, 74.0, 0xFFB84A, 0.5 + 0.1 * sin(own * 7.0)) }
     in_people(mut g, a, h.part, 0.0, 0.0, 0.0, 1.0, 1.0)

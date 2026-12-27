@@ -235,7 +235,7 @@ fn draw_bads(mut g: b2d.Game, a: Art, w: Ground) needs { b2d.Host } {
         g.ellipse(x, e.y * Q, e.r * 0.9, e.r * 0.42)
         // A warm light behind each thing that hurts.
         g.blend(.Add)
-        g.color(hex(0xFF7A2A).with_alpha(0.5))
+        g.color(hex(0xFF7A2A).with_alpha(if e.kind == B_BUBBLE { 0.22 } else { 0.5 }))
         fo_light(mut g, a, x, y, e.r * 3.2)
         g.blend(.Alpha)
         let way = atan2(e.vy * Q - e.vz, e.vx)

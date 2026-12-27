@@ -114,6 +114,8 @@ struct Foe {
     /// 1 while it hides, see `FoPose`, and how many counted parts it still has.
     hide: f32 = 0.0
     many: f32 = 9.0
+    /// Coins that it took from the hauler.
+    bag: u32 = 0
 }
 
 /// The numbers of each kind.
@@ -361,7 +363,7 @@ fn Ground.fo_fall(mut w: Ground, mut b: Book, mut ears: Ears, i: u64) {
     let f = w.foes[i]
     let k = FO[f.kind.to_u64()]
     // Some do not stay down the first time.
-    if f.kind == 26 && f.part == 0 && f.p_to < 0.5 { f.life = f.full * 0.35; f.mood = FO_REST; f.t = 0.0; f.n = 0; f.p_to = 1.0; f.vx = 0.0; f.vy = 0.0; f.px = 0.0; f.py = 0.0; f.part = 1; w.foes[i] = f; w.fo_say(mut ears, "fo_stones", f.x, f.y, 1.0, 0.9); w.burst(f.x, f.y, 60.0, 3, k.goo, 14, 240.0); w.shake += 6.0; return }
+    if f.kind == 26 && f.part == 0 && f.p_to < 0.5 { f.life = f.full * 0.35; f.mood = FO_REST; f.t = 0.0; f.n = 0; f.p_to = 1.0; f.hide = 1.0; f.kick(-0.3); f.vx = 0.0; f.vy = 0.0; f.px = 0.0; f.py = 0.0; f.part = 1; w.foes[i] = f; w.fo_say(mut ears, "fo_stones", f.x, f.y, 1.0, 0.9); w.burst(f.x, f.y, 60.0, 3, k.goo, 14, 240.0); w.shake += 6.0; return }
     f.life = 0.0
     f.gone = true
     w.foes[i] = f
@@ -396,7 +398,7 @@ fn Ground.fo_fall(mut w: Ground, mut b: Book, mut ears: Ears, i: u64) {
 
 /// Move all monsters and all that they throw.
 fn Ground.step_foes(mut w: Ground, mut b: Book, mut ears: Ears, dt: f32) {
-    w.fo_zoo(b)
+    w.fo_zoo(mut b)
     w.step_bads(mut b, mut ears, dt)
     let i: u64 = 0
     while i < w.foes.len() {
@@ -501,18 +503,28 @@ fn Ground.fo_mind(mut w: Ground, mut b: Book, mut ears: Ears, i: u64, mut f: Foe
         2 => { w.fo_frost(mut b, mut ears, i, mut f, s, kind) }
         3 => { w.fo_sand(mut b, mut ears, i, mut f, s, kind) }
         4 => { w.fo_gloam(mut b, mut ears, i, mut f, s, kind) }
-        _ => { w.fo_plain(mut b, mut ears, mut f, s, kind) }
+        5 => { w.fo_nest(mut b, mut ears, i, mut f, s, kind) }
+        6 => { w.fo_glass(mut b, mut ears, i, mut f, s, kind) }
+        7 => { w.fo_city(mut b, mut ears, i, mut f, s, kind) }
+        8 => { w.fo_reef(mut b, mut ears, i, mut f, s, kind) }
+        9 => { w.fo_sky(mut b, mut ears, i, mut f, s, kind) }
+        10 => { w.fo_scrap(mut b, mut ears, i, mut f, s, kind) }
+        _ => { w.fo_bog(mut b, mut ears, i, mut f, s, kind) }
     }
 }
-/// Kinds without an own mind walk near and bite.
-fn Ground.fo_plain(mut w: Ground, mut b: Book, mut ears: Ears, mut f: Foe, s: Sense, kind: FoKind) {
-    let speed = rk.max(60.0, kind.speed) * s.quick
-    match f.mood {
-        2 => { f.want(s.wx, s.wy, speed); if s.far < 110.0 && f.wait <= 0.0 { f.to(FO_SIGN) } }
-        3 => { f.want(0.0, 0.0, 0.0); f.lean_to = -0.2; if f.t > kind.sign { f.to(FO_ACT); f.push(atan2(s.dy, s.dx), 330.0); w.fo_voice(mut ears, f, "bite", 0.8) } }
-        4 => { if w.fo_bite(b, mut ears, f, f.r + 20.0, 220.0, 1) || f.t > 0.35 { f.to(FO_REST) } }
-        _ => { f.want(0.0, 0.0, 0.0); if f.t > 0.6 { f.to(FO_HUNT); f.wait = 1.2 } }
-    }
+/// Go through the ground to a place near the hauler, as only a small hill. True when it comes out.
+fn Ground.fo_dig(mut w: Ground, mut ears: Ears, mut f: Foe, s: Sense, lo: f32, hi: f32, speed: f32) -> bool {
+    if !f.under { f.under = true; f.t = 0.0; w.burst(f.x, f.y, 6.0, 1, PLANET[w.planet.to_u64()].color, 7, 120.0); w.fo_say(mut ears, "fo_dig", f.x, f.y, 0.7, 1.0) }
+    f.keep(s, lo, hi, speed)
+    if f.t < 0.7 || s.far > hi + 40.0 && f.t < 4.0 || !w.map.free(f.x, f.y, 20.0) { return false }
+    f.under = false
+    f.grow = 0.3
+    f.kick(0.3)
+    f.hx = f.x
+    f.hy = f.y
+    w.burst(f.x, f.y, 6.0, 3, PLANET[w.planet.to_u64()].dark, 8, 200.0)
+    w.fo_say(mut ears, "fo_dig", f.x, f.y, 0.9, 1.2)
+    true
 }
 /// What they do when they see nobody: they sleep, walk around, play or eat.
 fn Ground.fo_idle(mut w: Ground, mut ears: Ears, mut f: Foe, s: Sense, kind: FoKind) {
@@ -634,6 +646,9 @@ fn Ground.fo_last(mut w: Ground, mut ears: Ears, f: Foe) {
     let _ = ears
     match f.kind {
         1 => { w.fo_zone(B_CLOUD, f.x, f.y, 60.0 * f.size, 1.8, 0xE88AD0) }
+        // Two small ones run out of the large one.
+        24 => if f.part == 0 { for q in 0..2u32 { let k: f32 = if q == 0 { -26.0 } else { 26.0 }; w.fo_child(24, f.x + k, f.y + k * 0.4, 0.62 * f.size, 0.3) } }
+        40 => if f.bag > 0 { w.drop(f.x, f.y, 100, f.bag) }
         _ => {}
     }
 }
@@ -651,21 +666,63 @@ fn fo_before(mut g: b2d.Game, a: Art, w: Ground, f: Foe) needs { b2d.Host } {
         }
         // The false lamp shines on the ground.
         17 => { g.blend(.Add); g.color(hex(0xFFC860).with_alpha(0.32 + 0.05 * sin(w.time * 3.0))); fo_light(mut g, a, f.x + 50.0 * f.face * f.size, f.y * Q, 120.0 * f.size); g.blend(.Alpha) }
+        // The magnet draws rings of its field.
+        41 => if f.p > 0.1 {
+            for i in 0..3u32 {
+                let k = 1.0 - (f.age * 1.4 + i.to_f32() * 0.33) % 1.0
+                g.line_width(4.0)
+                g.color(hex(0x8FD8FF).with_alpha(0.6 * f.p * rk.min(1.0, (1.0 - k) * 3.0)))
+                g.ellipse_line(f.x, f.y * Q, 30.0 + 160.0 * k, (30.0 + 160.0 * k) * Q)
+            }
+        }
         _ => {}
     }
 }
-fn fo_after(mut g: b2d.Game, a: Art, w: Ground, f: Foe) needs { b2d.Host } { let (_, _, _, _) = (g.dt(), a.white, w.time, f.x) }
-/// A test scene: "ground PLANET 6" shows the monsters of a land side by side. "ground PLANET 6 hand" keeps the hands off.
-fn Ground.fo_zoo(mut w: Ground, b: Book) {
-    // Only a test has a journal that is silent, and 6 suns give it these coins.
-    if w.boss.zoo > 0 || !b.silent || b.coins != 24400 || w.time > 0.5 { return }
-    w.boss.zoo = 2
-    if w.boss.on && w.planet < 3 { w.boss.zoo = 3; return }
-    if w.boss.on { return }
+fn fo_after(mut g: b2d.Game, a: Art, w: Ground, f: Foe) needs { b2d.Host } {
+    match f.kind {
+        // Lightning from hand to hand.
+        27 => {
+            let k = fo_volt(w.time)
+            if k <= 0.0 || f.mood < FO_HUNT { return }
+            for o in w.foes {
+                if o.kind != 27 || o.mood < FO_HUNT || o.x <= f.x || hypot(o.x - f.x, o.y - f.y) > VOLT { continue }
+                let (y0, y1) = (f.y * Q - f.z - 30.0, o.y * Q - o.z - 30.0)
+                if k < 1.0 { g.line_width(2.5); fo_zig(mut g, f.x, y0, o.x, y1, w.time, 0xFFC860) } else { g.line_width(10.0); fo_zig(mut g, f.x, y0, o.x, y1, w.time, 0xFF9A3A); g.line_width(4.5); fo_zig(mut g, f.x, y0, o.x, y1, w.time, 0xFFFFFF) }
+            }
+        }
+        // The rope and the point of the harpoon.
+        35 => if f.m > 2.0 && f.mood == FO_ACT {
+            let (x0, y0) = (f.x + 38.0 * f.face, f.y * Q - 74.0 * f.size)
+            let (x1, y1) = (f.x + cos(f.ax) * f.m, (f.y + sin(f.ax) * f.m) * Q - 26.0)
+            g.line_width(8.0)
+            g.color(hex(INK))
+            g.line(x0, y0, x1, y1)
+            g.line_width(3.0)
+            g.color(hex(0xE8C8A0))
+            g.line(x0, y0, x1, y1)
+            g.color(hex(0xFFFFFF))
+            rk.put_with(mut g, a.foes.bads[B_THORN.to_u64()], x1, y1, atan2(y1 - y0, x1 - x0), 1.2, 1.2)
+        }
+        _ => {}
+    }
+}
+/// The far end of the lightning, and when it is there: 0 no, under 1 a sign, and 1 it hurts.
+const VOLT: f32 = 270.0
+fn fo_volt(time: f32) -> f32 { let k = time % 2.8; if k < 1.0 { 0.0 } else if k < 1.65 { 0.5 } else { 1.0 } }
+/// Words of a test scene: `zoo` shows the monsters of a land around the hauler, and `cards` shows all as cards.
+/// Such as "ground 11 2 play zoo hand", where `hand` keeps the hands off, or "boss 1 0 cards hand".
+fn Ground.fo_zoo(mut w: Ground, mut b: Book) {
+    if w.boss.zoo > 0 || w.words.len() == 0 { return }
+    w.boss.zoo = 1
+    if w.words.contains("cards") { w.boss.zoo = 3; return }
+    if !w.words.contains("zoo") { return }
+    b.beaten[w.planet.to_u64()] = true
+    w.map.lit = true
     w.foes.clear()
+    w.put_hero(w.map.lair_x, w.map.lair_y + 190.0)
     let land = w.map.land
     for i in 0..4u32 {
-        w.spawn(land * 4 + i, w.hero.x + 150.0 + i.to_f32() * 5.0, w.hero.y - 260.0 + i.to_f32() * 160.0, false)
-        w.spawn(land * 4 + i, w.hero.x - 170.0 - i.to_f32() * 5.0, w.hero.y - 260.0 + i.to_f32() * 160.0, i % 2 == 1)
+        w.spawn(land * 4 + i, w.hero.x + 180.0 + i.to_f32() * 5.0, w.hero.y - 250.0 + i.to_f32() * 130.0, false)
+        w.spawn(land * 4 + i, w.hero.x - 200.0 - i.to_f32() * 5.0, w.hero.y - 250.0 + i.to_f32() * 130.0, i % 2 == 1)
     }
 }

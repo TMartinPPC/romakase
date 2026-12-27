@@ -1,8 +1,8 @@
 /// The inside of the ship: a cut from the side, like a doll house. The hauler walks around in it and uses the rooms.
 namespace game
 
-/// `p` is the ship, and `q` is the people.
-struct InsideArt { p: Vec<rk.Part>, q: Vec<rk.Part> }
+/// `p` is the ship, `q` is the people, and `h` is the halls and the ship from the side.
+struct InsideArt { p: Vec<rk.Part>, q: Vec<rk.Part>, h: Vec<rk.Part> }
 fn InsideArt.load(mut g: b2d.Game) -> InsideArt needs { b2d.Host } fails { b2d.Error } {
     let s = rk.Sheet.open(mut g, "inside")?
     let p: Vec<rk.Part> = []
@@ -10,7 +10,10 @@ fn InsideArt.load(mut g: b2d.Game) -> InsideArt needs { b2d.Host } fails { b2d.E
     let s2 = rk.Sheet.open(mut g, "in_people")?
     let q: Vec<rk.Part> = []
     for n in PE_NAMES { q.push(s2.part(n)?) }
-    InsideArt { p: move p, q: move q }
+    let s3 = rk.Sheet.open(mut g, "in_inside_halls")?
+    let h: Vec<rk.Part> = []
+    for n in HA_NAMES { h.push(s3.part(n)?) }
+    InsideArt { p: move p, q: move q, h: move h }
 }
 
 /// A small thing that flies for a moment.

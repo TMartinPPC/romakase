@@ -33,7 +33,9 @@ fn Ground.spawn_boss(mut w: Ground, kind: u32, x: f32, y: f32, seed: f32) {
     w.boss.kind = kind
     w.boss.phase = 0
     let up = if k.fly { 46.0 } else { 0.0 }
-    w.foes.push(Foe { x, y, kind, life, full: life, seed, r: k.r, awake: true, mood: FO_WAKE, hx: x, hy: y, grow: 0.0, hover: up, z: up, dir: TURN / 4.0, many: 7.0 })
+    // For a test: `late` starts near the last part of the fight, and `weak` near its end.
+    let now = life * (if w.words.contains("weak") { 0.02 } else if w.words.contains("late") { 0.4 } else { 1.0 })
+    w.foes.push(Foe { x, y, kind, life: now, full: life, seed, r: k.r, awake: true, mood: FO_WAKE, hx: x, hy: y, grow: 0.0, hover: up, z: up, dir: TURN / 4.0, many: 7.0 })
 }
 
 // ---------------------------------------------------------------------------------------------- when a weapon meets one

@@ -172,7 +172,8 @@ def save(out, rig, low=0, high=47):
     names = []
     own = [f for f in FOES if low <= f.kind <= high]
     for f in own + (SHARED if low == 0 else []):
-        v = f.view
+        # A part can be drawn away from its place, so the picture has room on all sides. The sheet cuts the empty room away.
+        v = f.view if getattr(f, "kind", 99) >= 48 else (-240, -260, 480, 380)
         body = "".join(part(n, b, f"{p[0]},{p[1]}") for n, b, p in f.images)
         (Path(out) / f"{f.name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{v[0]} {v[1]} {v[2]} {v[3]}" data-scale="{round(f.size * 1.06, 3) if getattr(f, "kind", 99) < 48 else f.scale}">{body}</svg>')
     for f in sorted(own, key=lambda q: q.kind):

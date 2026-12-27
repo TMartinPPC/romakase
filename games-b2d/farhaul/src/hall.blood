@@ -1,0 +1,286 @@
+/// A station from the inside: a long hall with people, shops, contracts, and a yard that builds the ship.
+namespace game
+
+const ST_GATE: u32 = 0
+const ST_HOST: u32 = 1
+const ST_TRADE: u32 = 2
+const ST_BO: u32 = 3
+const ST_BOARD: u32 = 4
+const ST_YARD: u32 = 5
+const ST_FOOD: u32 = 6
+const ST_RUMOUR: u32 = 7
+/// The order of the stalls for each look.
+const IN_ORDER: [[u32; 7]; 6] = [
+    [0, 1, 2, 5, 3, 4, 6]
+    [0, 2, 6, 1, 3, 7, 4]
+    [0, 1, 6, 2, 4, 5, 3]
+    [0, 1, 4, 2, 7, 5, 3]
+    [0, 2, 1, 4, 5, 3, 6]
+    [0, 5, 1, 2, 3, 4, 7]
+]
+const IN_STEP: f32 = 390.0
+
+/// Somebody who walks through the hall. `lane` 0 is at the back, and 1 is in front.
+@derive(Copy)
+struct Goer { kind: u32, x: f32, lane: u32, way: f32, speed: f32, wait: f32, walk: f32 }
+/// A stall: what it is, and where it stands.
+@derive(Copy)
+struct Stall { kind: u32, x: f32 }
+struct Dock {
+    station: u32
+    at: u64
+    x: f32
+    walk: f32
+    speed: f32
+    face: f32
+    cam: f32
+    to: u64
+    stalls: Vec<Stall>
+    goers: Vec<Goer>
+    button_x: f32
+    desk: Desk
+    time: f32
+    beat: bool
+    first: bool
+    /// The stalls that the computer has seen, one bit for each kind.
+    done: u32
+    said: u32
+    /// The person who talks now, and for how long.
+    talks: u32
+    talk_age: f32
+    /// A page of all people, for a test.
+    cast: u32
+    r: b2d.Random
+}
+fn Dock.new(b: Book, station: u32) -> Dock {
+    let k = std.num.min(11, station)
+    let look = STATION[k.to_u64()].look
+    let stalls: Vec<Stall> = []
+    for i in 0..7u64 {
+        let kind = IN_ORDER[look.to_u64()][i]
+        stalls.push(Stall { kind, x: 210.0 + i.to_f32() * IN_STEP + (if i > 0 { 30.0 } else { 0.0 }) })
+    }
+    // A market has everything, so the yard stands at its end.
+    if look == 1 { stalls.push(Stall { kind: ST_YARD, x: 210.0 + 7.0 * IN_STEP + 30.0 }) }
+    let r = b2d.Random.new(b.day.to_u64() * 91 + k.to_u64() * 7 + 1)
+    let goers: Vec<Goer> = []
+    let wide = 210.0 + stalls.len().to_f32() * IN_STEP
+    for i in 0..(if look == 1 { 15u32 } else { 11 }) { goers.push(Goer { kind: if i % 5 == 4 { 8 + (i / 5) % 2 } else { (i * 3 + k + r.below(3).to_u32()) % 8 }, x: r.range(100.0, wide), lane: i % 2, way: if r.chance(0.5) { 1.0 } else { -1.0 }, speed: r.range(46.0, 100.0), wait: r.range(0.0, 3.0), walk: r.range(0.0, 9.0) }) }
+    Dock { station: k, at: 0, x: 300.0, walk: 0.0, speed: 0.0, face: 1.0, cam: 0.0, to: 99, stalls: move stalls, goers: move goers, button_x: 240.0, desk: Desk.new(), time: 0.0, beat: false, first: true, done: 0, said: 0, talks: 99, talk_age: 9.0, cast: 0, r: move r }
+}
+fn Dock.wide(d: Dock) -> f32 { d.stalls[d.stalls.len() - 1].x + 400.0 }
+/// The stall in front of the hauler, or 99.
+fn Dock.near(d: Dock) -> u64 {
+    for i in 0..d.stalls.len() { if abs(d.x - d.stalls[i].x) < 130.0 { return i } }
+    99
+}
+fn Dock.person(d: Dock, kind: u32) -> u32 { match kind { ST_HOST => STATION[d.station.to_u64()].host, ST_TRADE => P_PIM, ST_BO => P_BO, ST_FOOD => P_GRUB, ST_RUMOUR => P_MALLOW, _ => 99 } }
+/// The stall that the story needs now, or 99.
+fn Dock.goal(d: Dock, b: Book) -> u32 {
+    let s = STEP[b.step.to_u64()]
+    match s.deed {
+        .Talked => if s.what == STATION[d.station.to_u64()].host { ST_HOST } else { 99 }
+        .Sold => if b.in_hold() > 0 { ST_TRADE } else { 99 }
+        .Built => ST_YARD
+        .Job => ST_BOARD
+        _ => 99
+    }
+}
+
+/// The number of a person, and one friendly line.
+const IN_HELLO: [str; 46] = [
+    "0 The dock is old, but the soup is fresh."
+    "0 A good ship is never done. Look at the yard, Captain."
+    "0 The lamps make the lanes safe. We all sleep better now."
+    "12 WE DIG. WE SING. THEN WE DIG AGAIN."
+    "12 I am not small. The hall is large."
+    "12 IF IT SHINES, BRING IT TO ME."
+    "1 I repaired your door. Now it is a window."
+    "1 Every bolt has a home. I only forget where."
+    "1 More engines. The answer is always more engines."
+    "13 Listen to that hull. It hums in the right key."
+    "13 Bring me metal, and I give you a palace with wings."
+    "13 A ship with a pool? I built two. Both still leak."
+    "2 Do not feed the blue one. It had breakfast already."
+    "2 Seeds want time, water and a kind word."
+    "2 My medicine tastes bad, so that it works."
+    "14 We say hello. Hello. We said that already."
+    "14 One of us looks left. The other one forgot."
+    "14 The water is blue. So is the soup. Do not mix them."
+    "15 This is a real antique. I made it this morning."
+    "15 Nobody asks here. So do not ask."
+    "15 I never lie, friend. I only round up."
+    "3 There are thirty lamps. I count them each night."
+    "3 The fog is thin today. I can see my own hand."
+    "3 A light is a promise."
+    "16 Brrr. Come in, and close the door. Which door? All doors."
+    "16 One more coat, and I am ready for summer."
+    "16 The best ships sleep in the cold."
+    "17 The fern says that you walk too loud."
+    "17 Everything here has a name. That one is Gerald."
+    "17 A garden in a ship is a very good idea."
+    "18 It is dark out there. Here is a little warm light for you."
+    "18 I keep the fire for the day when all is bright."
+    "18 The morning takes its time. We wait together."
+    "19 Say something. The echo answers on Tuesday."
+    "19 I went down as a child. It was a deep summer."
+    "19 The stone below us sings. Put your ear on it."
+    "4 Best prices, warm heart, cold coins."
+    "4 For you a special price. The same as for all."
+    "8 It goes boom. Then it is quiet. I like both."
+    "8 Aim with the round end away from you."
+    "5 Four arms, four spoons, one secret."
+    "5 Eat first. Fly later."
+    "10 Come near. I heard something, and it is true."
+    "10 The walls have ears. Mine are larger."
+    "7 I count seven new smells, Captain."
+    "7 Your bag is heavy. Shall we sell something?"
+]
+/// One friendly line of a person. `n` goes through all of them.
+fn in_hello(who: u32, n: u32) -> str {
+    let list: Vec<str> = []
+    for s in IN_HELLO {
+        let f = s.split(" ")
+        if whole(f[0], 99) == who { let skip = f[0].len() + 1; list.push("${s[skip..s.len()]}") }
+    }
+    if list.len() == 0 { return "Hello, hauler." }
+    list[(n.to_u64()) % list.len()].clone()
+}
+
+fn Dock.update(mut d: Dock, mut b: Book, mut talk: Talk, mut ears: Ears, h: rk.Hand, dt: f32) -> Go needs { std.sys.Env } {
+    let was = floor(d.time * 2.2)
+    d.time += dt
+    d.beat = floor(d.time * 2.2) != was
+    d.talk_age += dt
+    if d.first {
+        d.first = false
+        // A meal is good until the next station.
+        if b.seconds > 1.0 && !b.silent { b.meal = 0 }
+        if b.silent && b.seconds < 0.5 { d.stage(mut b, mut ears, rk.scene()) }
+    }
+    let wide = d.wide()
+    for i in 0..d.goers.len() {
+        let e = d.goers[i]
+        if e.wait > 0.0 { e.wait -= dt; e.walk += dt * 5.0 } else {
+            e.x += e.way * e.speed * dt
+            e.walk += e.speed * dt * 0.11
+            if e.x < 60.0 { e.way = 1.0 }
+            if e.x > wide - 60.0 { e.way = -1.0 }
+            if d.r.chance(dt * 0.16) { e.wait = d.r.range(1.0, 4.0); if d.r.chance(0.5) { e.way = -e.way } }
+        }
+        d.goers[i] = e
+    }
+    ears.hum("in_hall", if d.desk.on() { 0.5 } else { 0.9 }, 1.0)
+    if d.desk.on() {
+        let _ = d.desk.update(mut b, mut ears, h, dt)
+        d.speed = 0.0
+        return .Stay
+    }
+    // L and R go to the next stall at once.
+    if (h.l_hit || h.r_hit) && !talk.on() {
+        let next: u64 = 99
+        if h.r_hit { for i in 0..d.stalls.len() { if next == 99 && d.stalls[i].x > d.x + 40.0 { next = i } } } else { for i in 0..d.stalls.len() { if d.stalls[i].x < d.x - 40.0 { next = i } } }
+        if next != 99 { d.to = next; ears.play("move") }
+    }
+    let way = h.x
+    if abs(way) > 0.3 { d.to = 99 }
+    let fast: f32 = 340.0
+    if d.to != 99 {
+        let far = d.stalls[d.to].x - d.x
+        if abs(far) < 16.0 { d.to = 99 } else { way = if far > 0.0 { 1.0 } else { -1.0 }; fast = 760.0 }
+    }
+    let run = abs(way) > 0.25
+    d.speed += ((if run { 1.0 } else { 0.0 }) - d.speed) * rk.ease(14.0, dt)
+    if run {
+        d.face = if way > 0.0 { 1.0 } else { -1.0 }
+        let old = d.walk
+        d.walk += dt * 13.0 * fast / 340.0
+        if floor(old / 3.14) != floor(d.walk / 3.14) { ears.play_with("in_step", 0.6, 1.1, 0.0) }
+    }
+    d.x = rk.clamp(d.x + way * fast * dt, 90.0, wide - 90.0)
+    d.button_x += (d.x - d.face * 62.0 - d.button_x) * rk.ease(5.0, dt)
+    let n = d.near()
+    if h.b_hit { ears.play("in_door"); return .Inside }
+    if n == 99 { return .Stay }
+    let s = d.stalls[n]
+    if h.c_hit {
+        if s.kind == ST_GATE { ears.play("in_door"); return .Leave }
+        // X talks to the people behind the counters.
+        let who = d.person(s.kind)
+        if who != 99 && s.kind != ST_HOST { d.hello(mut talk, mut ears, who) }
+    }
+    if h.a_hit {
+        d.done = d.done | (1u32 << s.kind)
+        let desk: u32 = match s.kind { ST_TRADE => DK_TRADER, ST_BO => DK_BO, ST_BOARD => DK_BOARD, ST_YARD => DK_YARD, ST_FOOD => DK_GRUB, ST_RUMOUR => DK_RUMOUR, _ => 0 }
+        if s.kind == ST_GATE { ears.play("in_door"); return .Inside }
+        if s.kind == ST_HOST {
+            let who = STATION[d.station.to_u64()].host
+            let step = b.step
+            b.tell(.Talked, who, d.station, 1)
+            d.talks = who
+            d.talk_age = 0.0
+            if b.step != step { talk.step(b.step); ears.play("win") } else { d.hello(mut talk, mut ears, who) }
+            return .Stay
+        }
+        d.desk.open(desk, d.station, mut ears)
+        if desk == DK_BOARD && b.jobs.len() > 0 { for j in b.jobs { if j.ready(b, d.station) { d.desk.tab = 1 } } }
+    }
+    .Stay
+}
+fn Dock.hello(mut d: Dock, mut talk: Talk, mut ears: Ears, who: u32) {
+    talk.say(who, in_hello(who, d.said + d.station))
+    d.said += 1
+    d.talks = who
+    d.talk_age = 0.0
+    ears.play("talk")
+}
+/// The words of a scene behind its two numbers: a stall by its name, "tab N", "at N", "coins N", "list", "menu", "frame" and "grow" for the yard, and "talk".
+fn Dock.stage(mut d: Dock, mut b: Book, mut ears: Ears, scene: str) {
+    let words = scene.split(" ")
+    for k in 3..words.len() {
+        let n = number_at(words, k + 1, 0.0).to_u32()
+        let kind: u32 = match words[k] { "gate" => ST_GATE, "host" => ST_HOST, "sell" => ST_TRADE, "bo" => ST_BO, "board" => ST_BOARD, "yard" => ST_YARD, "food" => ST_FOOD, "rumour" => ST_RUMOUR, _ => 99 }
+        let desk: u32 = match kind { ST_TRADE => DK_TRADER, ST_BO => DK_BO, ST_BOARD => DK_BOARD, ST_YARD => DK_YARD, ST_FOOD => DK_GRUB, ST_RUMOUR => DK_RUMOUR, _ => 0 }
+        if kind != 99 { for s in d.stalls { if s.kind == kind { d.x = s.x } } }
+        if desk != 0 { d.desk.open(desk, d.station, mut ears) }
+        match words[k] {
+            "tab" => { d.desk.tab = n.to_u64() }
+            "at" => { d.desk.at = n.to_u64(); d.desk.yard.cat = n.to_u64() }
+            "coins" => { b.coins = n }
+            "list" => { d.desk.yard.mode = YD_LIST }
+            "menu" => { d.desk.yard.mode = YD_MENU; d.desk.yard.first = false; d.desk.yard.at = 1 }
+            "frame" => { d.desk.yard.mode = YD_FRAME }
+            "size" => { b.ship = Ship.new(); for _ in 0..n { b.ship.grow() } }
+            "paint" => { b.ship.paint = n % 8 }
+            "grow" => { d.desk.yard.old = b.ship.frame; b.ship.grow(); d.desk.yard.mode = YD_GROW }
+            "cast" => { d.cast = n + 1 }
+            "walk" => { d.x = n.to_f32() }
+            _ => {}
+        }
+    }
+    d.cam = 0.0
+}
+
+/// The computer goes from stall to stall, talks, sells, builds, takes work, and leaves.
+fn Dock.bot(d: Dock, b: Book) -> rk.Hand {
+    if d.desk.on() { return d.desk.bot(b, d.beat) }
+    let goal: u64 = 0
+    // The host first, then coins, then the ship.
+    for kind in [ST_BO, ST_FOOD, ST_RUMOUR, ST_BOARD, ST_YARD, ST_TRADE, ST_HOST] {
+        if (d.done >> kind) & 1 == 1 { continue }
+        if (kind == ST_FOOD || kind == ST_RUMOUR) && b.day % 3 != 0 || kind == ST_BO && b.coins < 200 { continue }
+        for i in 0..d.stalls.len() { if d.stalls[i].kind == kind { goal = i } }
+    }
+    if d.time > 130.0 { goal = 0 }
+    let far = d.stalls[goal].x - d.x
+    if abs(far) > 30.0 { return rk.Hand { x: if far > 0.0 { 1.0 } else { -1.0 } } }
+    if !d.beat { return rk.Hand {} }
+    if goal == 0 {
+        // First into the ship when the workshop can do something.
+        let work = false
+        for i in 0..SUIT_UPS { let n = b.suit[i]; if n < SUIT_UP[i].levels && n < 3 && in_poor(b, SUIT_UP[i].coins[n.to_u64()], SUIT_UP[i].ore[n.to_u64()], SUIT_UP[i].many[n.to_u64()]) == "" { work = true } }
+        if work && (d.done & 1) == 0 { return rk.Hand { a: true, a_hit: true } }
+        return rk.Hand { c: true, c_hit: true }
+    }
+    rk.Hand { a: true, a_hit: true }
+}

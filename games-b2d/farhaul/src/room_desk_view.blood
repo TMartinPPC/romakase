@@ -237,6 +237,8 @@ fn Desk.draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Bo
     let want = rk.clamp(d.top, row - seen + 1.0 + (if row + 1.0 < total { 0.35 } else { 0.0 }), rk.max(0.0, row - (if row > 0.0 { 0.35 } else { 0.0 })))
     d.top += (rk.clamp(want, 0.0, rk.max(0.0, total - high / cell)) - d.top) * rk.ease(16.0, g.dt())
     let first = d.top.to_u64() * cols
+    // The list ends inside the frame. A picture can stand over its cell at the top.
+    g.clip(x - 8.0, gy - 12.0, wide + 10.0, high + 14.0)
     for i in first..list.len() {
         let (c, r) = ((i % cols).to_f32(), (i / cols).to_f32() - d.top)
         if r * cell > high { break }
@@ -247,6 +249,7 @@ fn Desk.draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Bo
         let e = list[i].clone()
         d.cell(mut g, l, a, b, e, px, py, cw, cell, i == at, cols == 1, t)
     }
+    g.no_clip()
     if total > high / cell {
         let track = high - 12.0
         g.color(hex(0x3A4270))
