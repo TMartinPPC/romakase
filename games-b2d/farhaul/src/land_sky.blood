@@ -74,7 +74,15 @@ fn land_live(mut g: b2d.Game, a: Art, m: Map, t: f32, x0: f32, y0: f32, x1: f32,
                     if k.fluid == LA_MELT { la_glow(mut g, a, x, y, 60.0, hex(l.deep), 0.35) }
                 }
             }
-            LA_AIR => { if h > 0.86 { let s = 0.6 + h * 0.5; g.color(hex(0xFFFFFF).with_alpha(0.7 * sin(f * 3.1416))); rk.put_with(mut g, a.land.places.alive[0], x + (f - 0.5) * 120.0, y + 10.0 * sin(f * 9.0), 0.0, s * 0.5, s * 0.5) } }
+            LA_AIR => {
+                if h > 0.86 {
+                    // A bird far below.
+                    let (bx, by) = (x + (f - 0.5) * 160.0, y + 10.0 * sin(f * 9.0))
+                    g.color(hex(0xFFFFFF).with_alpha(0.8 * sin(f * 3.1416)))
+                    rk.put_with(mut g, a.land.places.alive[0], bx, by, 0.0, 0.5, 0.5)
+                    rk.put_with(mut g, a.land.places.alive[1], bx, by, 0.0, 0.5, 0.5 * sin(t * 6.0 + h * 90.0))
+                }
+            }
             _ => {
                 // Lights that rise out of the deep.
                 if h > 0.55 { g.blend(.Add); g.color(foam.with_alpha(0.8 * sin(f * 3.1416))); rk.glow_at(mut g, a.glow, x + 6.0 * sin(t + h * 30.0), y + 26.0 - f * 80.0, 7.0 + 8.0 * h); g.blend(.Alpha) }
@@ -184,7 +192,7 @@ fn draw_weather(mut g: b2d.Game, v: rk.View, a: Art, m: Map, t: f32, cx: f32, cy
     let l = la_look(m)
     let w = la_air(m)
     let sun = hex(SUN[(m.planet / PER_SUN).to_u64()].color)
-    if a.land.test_ == "live" { let (hw, hh) = (v.w * 0.5 / zoom, v.h * 0.5 / zoom); land_live(mut g, a, m, t, cx - hw, (cy - hh) / Q, cx + hw, (cy + hh) / Q) }
+    if a.land.test_ == "live" || a.land.test_ == "shine" { let (hw, hh) = (v.w * 0.5 / zoom, v.h * 0.5 / zoom); land_live(mut g, a, m, t, cx - hw, (cy - hh) / Q, cx + hw, (cy + hh) / Q) }
     v.hud(mut g)
     // Shadows of clouds go over the ground.
     if w.cloud > 0.0 {
@@ -275,6 +283,16 @@ fn draw_weather(mut g: b2d.Game, v: rk.View, a: Art, m: Map, t: f32, cx: f32, cy
     rk.sky(mut g, a.white, 0.0, v.h - 70.0, v.w, 70.0, none, dark)
     for (x, c0, c1) in [(0.0f32, dark, none), (v.w - 110.0, none, dark)] { g.quad(a.white, b2d.Corner { x, y: 0.0, color: c0 }, b2d.Corner { x: x + 110.0, y: 0.0, color: c1 }, b2d.Corner { x: x + 110.0, y: v.h, color: c1 }, b2d.Corner { x, y: v.h, color: c0 }) }
     g.color(hex(0xFFFFFF))
+    if a.land.test_ == "shine" {
+        // Nearly the darkness of the real game, to see the lights.
+        g.color(hex(0xFFFFFF).mix(hex(l.night), l.dark))
+        g.blend(.Multiply)
+        g.rect(0.0, 0.0, v.w, v.h)
+        g.blend(.Alpha)
+        let (hw, hh) = (v.w * 0.5 / zoom, v.h * 0.5 / zoom)
+        v.camera(mut g, cx, cy, zoom, 0.0)
+        land_shine(mut g, a, m, t, cx - hw, (cy - hh) / Q, cx + hw, (cy + hh) / Q)
+    }
     if a.land.test_ == "sheet" { la_sheet(mut g, v, a, m.planet, t) }
     if a.land.test_ == "places" { la_places_sheet(mut g, v, a, m, t) }
     if a.land.test_ == "cards" { la_cards_sheet(mut g, v, a, t) }

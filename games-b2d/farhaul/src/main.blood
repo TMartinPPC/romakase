@@ -159,7 +159,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         let watch = rk.env("RK_WORK") != ""
         // RK_LOG writes log.txt beside the saves, with one line for each minute of a journey. Set XDG_DATA_HOME to a test folder for it.
         let (log, minute, journal) = (rk.env("RK_LOG") != "", 0u32, "")
-        let (frames, sum, worst) = (0u32, 0.0f32, 0.0f32)
+        let (frames, sum, worst, slow) = (0u32, 0.0f32, 0.0f32, 0u32)
         let save_wait: f32 = 60.0
         while g.next() {
             let dt = g.dt()
@@ -234,9 +234,9 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
             if watch {
                 frames += 1
                 let work = g.stats().work
-                if frames > 30 { sum += work; worst = rk.max(worst, work) }
+                if frames > 240 { sum += work; worst = rk.max(worst, work); if work > 3.0 { slow += 1 } }
                 v.hud(mut g)
-                rk.words(mut g, l, "work ${(work * 100.0).to_u32()} worst ${(worst * 100.0).to_u32()} mean ${(sum / rk.max(1.0, frames.to_f32() - 30.0) * 100.0).to_u32()} draws ${g.stats().draws} quads ${g.stats().quads}", 20.0, v.h - 30.0, 24.0, l.main, .Left)
+                rk.words(mut g, l, "work ${(work * 100.0).to_u32()} worst ${(worst * 100.0).to_u32()} mean ${(sum / rk.max(1.0, frames.to_f32() - 240.0) * 100.0).to_u32()} slow ${slow} draws ${g.stats().draws} quads ${g.stats().quads}", 20.0, v.h - 30.0, 24.0, l.main, .Left)
             }
         }
         if w.screen != .Title && w.screen != .Slots && w.screen != .New { w.b.write(mut g) }

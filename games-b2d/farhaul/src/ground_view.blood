@@ -2,8 +2,10 @@
 namespace game
 
 /// A square of the floor: which one it is, when the picture showed it last, and whether it is painted.
+/// It is painted in GR_PIECES pieces, so that no single frame has much work. `piece` is the next one, and `whole` says that an older picture of this square is there.
 @derive(Copy)
-struct GrChunk { i: i32 = -9999, j: i32 = -9999, used: f32 = -1.0, done: bool = false }
+struct GrChunk { i: i32 = -9999, j: i32 = -9999, used: f32 = -1.0, done: bool = false, piece: u32 = 0, whole: bool = false }
+const GR_PIECES: u32 = 8
 
 // The kinds of things in the list that goes from the back to the front.
 const GR_D_PROP: u32 = 0
@@ -25,10 +27,10 @@ fn Ground.spoil(mut w: Ground, x: f32, y: f32) {
     for k in 0..w.floor.len() {
         let c = w.floor[k]
         let (x0, y0) = (c.i.to_f32() * GR_CHUNK, c.j.to_f32() * GR_CHUNK)
-        if x > x0 - 150.0 && x < x0 + GR_CHUNK + 150.0 && y * Q > y0 - 150.0 && y * Q < y0 + GR_CHUNK + 150.0 { c.done = false; w.floor[k] = c }
+        if x > x0 - 150.0 && x < x0 + GR_CHUNK + 150.0 && y * Q > y0 - 150.0 && y * Q < y0 + GR_CHUNK + 150.0 { c.done = false; c.piece = 0; w.floor[k] = c }
     }
 }
-/// Paint the squares that the picture needs, and one more in each frame for the way ahead. Then draw them.
+/// Paint the squares that the picture needs, and one piece in each frame for the way ahead. Then draw them.
 fn Ground.draw_floor(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, cx: f32, cy: f32, hw: f32, hh: f32) needs { b2d.Host } {
     if w.floor.len() == 0 { w.floor = Vec.filled<GrChunk>(GR_CHUNKS, GrChunk {}) }
     let (i0, i1) = (gr_whole_of((cx - hw) / GR_CHUNK), gr_whole_of((cx + hw) / GR_CHUNK))
@@ -40,9 +42,8 @@ fn Ground.draw_floor(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, cx: f32
         let k = w.floor_at(i, j)
         let c = w.floor[k]
         if !c.done {
-            // A square that only changed waits for its turn, and a new one does not.
-            w.paint_chunk(mut g, a, k)
-            painted += 1
+            // A square that only changed gets its new pieces one after the other, and a new one gets all of them now.
+            if !c.whole { w.paint_chunk(mut g, a, k, GR_PIECES); painted += 1 } else if painted < 2 { w.paint_chunk(mut g, a, k, 1); painted += 1 }
         }
         w.floor[k].used = w.time
         shown.push((k, i, j))
@@ -55,7 +56,8 @@ fn Ground.draw_floor(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, cx: f32
         for (p, q) in [(i, j), (n, m), (i, m)] {
             if painted > 0 || p < 0 || q < 0 || p.to_f32() * GR_CHUNK > w.map.wide.to_f32() * TILE || q.to_f32() * GR_CHUNK > w.map.deep.to_f32() * TILE * Q { continue }
             let k = w.floor_at(p, q)
-            if !w.floor[k].done { w.paint_chunk(mut g, a, k); w.floor[k].used = w.time - 0.5; painted += 1 }
+            if !w.floor[k].done { w.paint_chunk(mut g, a, k, 1); painted += 1 }
+            w.floor[k].used = w.time - 0.5
         }
     }
     v.camera(mut g, cx, cy, w.zoom, 0.0)
@@ -79,21 +81,34 @@ fn Ground.floor_at(mut w: Ground, i: i32, j: i32) -> u64 {
     w.floor[old] = GrChunk { i, j, used: w.time, done: false }
     old
 }
-fn Ground.paint_chunk(mut w: Ground, mut g: b2d.Game, a: Art, k: u64) needs { b2d.Host } {
+/// Paint the next pieces of a square: strips over its full width.
+fn Ground.paint_chunk(mut w: Ground, mut g: b2d.Game, a: Art, k: u64, most: u32) needs { b2d.Host } {
     let c = w.floor[k]
-    c.done = true
-    w.floor[k] = c
     let side = a.fight.floor[k].image.w
     let s = (side - 4.0) / GR_CHUNK
-    let (x0, y0, more) = (c.i.to_f32() * GR_CHUNK, c.j.to_f32() * GR_CHUNK, 2.0 / s)
+    let more = 2.0 / s
+    let (x0, y0) = (c.i.to_f32() * GR_CHUNK - more, c.j.to_f32() * GR_CHUNK - more)
+    let (wide, high) = (GR_CHUNK + more * 2.0, floor(side / GR_PIECES.to_f32() + 1.0) / s)
+    let n: u32 = 0
     g.begin_canvas(a.fight.floor[k])
-    g.clear(hex(PLANET[w.planet.to_u64()].dark))
     g.scale(s, s)
-    g.move_by(more - x0, more - y0)
-    paint_ground(mut g, a, w.map, x0 - more, (y0 - more) / Q, x0 + GR_CHUNK + more, (y0 + GR_CHUNK + more) / Q)
-    g.color(hex(0xFFFFFF))
-    g.blend(.Alpha)
+    g.move_by(-x0, -y0)
+    while c.piece < GR_PIECES && n < most {
+        let (top, tall) = if most >= GR_PIECES && c.piece == 0 { (y0, wide) } else { (y0 + c.piece.to_f32() * high, high) }
+        g.clip(x0, top, wide, tall)
+        g.color(hex(PLANET[w.planet.to_u64()].dark))
+        g.rect(x0, top, wide, tall)
+        g.color(hex(0xFFFFFF))
+        paint_ground(mut g, a, w.map, x0, top / Q, x0 + wide, (top + tall) / Q)
+        g.color(hex(0xFFFFFF))
+        g.blend(.Alpha)
+        g.no_clip()
+        n += 1
+        c.piece = if tall == wide { GR_PIECES } else { c.piece + 1 }
+    }
     g.end_canvas()
+    if c.piece >= GR_PIECES { c.done = true; c.whole = true }
+    w.floor[k] = c
 }
 
 fn Ground.list(mut w: Ground, y: f32, top: f32, kind: u32, i: u64) {

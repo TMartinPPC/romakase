@@ -10,7 +10,7 @@ const LA_IN: u32 = 5
 
 /// One layer of a thing, ready to draw.
 @derive(Copy)
-struct LaPart { part: rk.Part, tint: u32, moves: u32, x: f32, y: f32,
+struct LaPart { part: rk.Part, cold: rk.Part, tint: u32, moves: u32, x: f32, y: f32,
     /// The middle of the picture, from its pivot.
     mid_x: f32, mid_y: f32 }
 struct LaThing { parts: Vec<LaPart>, high: f32, half: f32 }
@@ -36,7 +36,8 @@ fn la_things(first: rk.Sheet, second: rk.Sheet, third: rk.Sheet) -> Vec<LaThing>
             let name = "${LA_PROP_NAME[i]}.${k}"
             let part = if p.land < 3 { first.part(name)? } else if p.land < 7 { second.part(name)? } else { third.part(name)? }
             let (up, half, mid_x, mid_y) = ends.lookup("${LA_PROP_NAME[i]}.${k}") ?? (part.h, part.w * 0.5, 0.0, part.h * -0.5)
-            t.parts.push(LaPart { part, tint: l.tint, moves: l.moves, x: l.x, y: l.y, mid_x, mid_y })
+            let cold = if l.cold { first.part("${name}c")? } else { part }
+            t.parts.push(LaPart { part, cold, tint: l.tint, moves: l.moves, x: l.x, y: l.y, mid_x, mid_y })
             t.high = rk.max(t.high, up - l.y)
             t.half = rk.max(t.half, half + abs(l.x))
         }
@@ -113,8 +114,48 @@ fn la_thing(mut g: b2d.Game, a: Art, l: LaLook, p: Prop, x: f32, y: f32, t: f32,
             _ => {}
         }
         g.color(c.with_alpha(light))
-        rk.put_with(mut g, e.part, ox, oy, angle, sx, sy)
+        rk.put_with(mut g, if l.cold { e.cold } else { e.part }, ox, oy, angle, sx, sy)
     }
+    g.color(hex(0xFFFFFF))
+}
+
+/// What shines by itself, over the darkness: lamp plants, flames, windows and lava. Call it after the darkness, with the camera of the land.
+/// The box is in units of the ground, as for `land_live`. On light planets it does nothing.
+fn land_shine(mut g: b2d.Game, a: Art, m: Map, t: f32, x0: f32, y0: f32, x1: f32, y1: f32) needs { b2d.Host } {
+    let l = la_look(m)
+    let k = rk.clamp((land_dark(m).0 - 0.1) * 2.4, 0.0, 1.0)
+    if k <= 0.0 { return }
+    g.blend(.Add)
+    for p in m.props {
+        if p.x < x0 - 200.0 || p.x > x1 + 200.0 || p.y < y0 - 60.0 || p.y > y1 + 460.0 { continue }
+        let n = p.kind.to_u64() % LA_PROPS
+        let q = LA_PROP[n]
+        let phase = p.x * 0.013 + p.y * 0.021
+        let (s, side) = (p.size, if p.flip { -1.0f32 } else { 1.0f32 })
+        for i in 0..a.land.things[n].parts.len() {
+            let e = a.land.things[n].parts[i]
+            if e.moves != 3 && e.moves != 6 && e.moves != 8 && e.moves != 10 { continue }
+            let beat = phase * 3.0 + i.to_f32()
+            let f = if e.moves == 3 { 0.72 + 0.28 * sin(t * 2.1 + beat) } else if e.moves == 10 { 0.9 } else { 0.72 + 0.4 * (b2d.noise(t * 5.0, beat, 5) - 0.2) }
+            let (x, y) = (p.x + e.x * s * side, p.y * Q + e.y * s + (if q.sort == LA_IN { 3.0 * sin(t * 1.1 + phase) } else { 0.0 }))
+            let c = if e.tint == 0 { hex(l.c) } else { la_tint(l, e.tint) }
+            // The thing itself, and a soft light around it and on the ground.
+            g.color((if e.tint == 0 { hex(0xFFFFFF) } else { c }).with_alpha(0.42 * f * k))
+            rk.put_with(mut g, if l.cold { e.cold } else { e.part }, x, y, 0.0, s * side, s)
+            g.color(c.with_alpha(0.24 * f * k))
+            rk.glow_at(mut g, a.glow, x + e.mid_x * s * side, y + e.mid_y * s, rk.max(e.part.w, e.part.h) * s * 0.9 + 46.0)
+        }
+    }
+    if la_kind(m.planet).fluid == LA_MELT {
+        // Lava lights its shores.
+        let c = hex(l.deep)
+        for j in floor(y0 / TILE).to_i32() - 1..floor(y1 / TILE).to_i32() + 2 { for i in floor(x0 / TILE).to_i32() - 1..floor(x1 / TILE).to_i32() + 2 {
+            if la_tile(m, i, j) != T_DEEP || (i + j) % 2 != 0 { continue }
+            g.color(c.with_alpha(k * (0.17 + 0.05 * sin(t * 1.3 + i.to_f32() * 0.9 + j.to_f32()))))
+            rk.glow_at(mut g, a.glow, (i.to_f32() + 0.5) * TILE, (j.to_f32() + 0.5) * TILE * Q, 120.0)
+        } }
+    }
+    g.blend(.Alpha)
     g.color(hex(0xFFFFFF))
 }
 

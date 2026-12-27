@@ -400,7 +400,10 @@ fn la_marks(mut g: b2d.Game, a: Art, m: Map, l: LaLook, x0: f32, y0: f32, x1: f3
         }
     } }
 }
-fn la_mark(mut g: b2d.Game, a: Art, l: LaLook, n: u64, x: f32, y: f32, i: i32, j: i32) needs { b2d.Host } {
+fn la_mark(mut g: b2d.Game, a: Art, l: LaLook, kind: u64, x: f32, y: f32, i: i32, j: i32) needs { b2d.Host } {
+    let n = kind
+    // Where the fire is blue, nothing on the ground glows in orange.
+    if l.cold { for _ in 0..5u32 { if LA_MARK_TINT[n] == 0 { n = n / 6 * 6 + (n + 1) % 6 } } }
     let s = 0.7 + 0.42 * la_hash(i, j, 70)
     let c = if LA_MARK_TINT[n] == 10 { hex(l.dots) } else { la_tint(l, LA_MARK_TINT[n]) }
     // They belong to the ground, so they are a little darker than what stands on it.
