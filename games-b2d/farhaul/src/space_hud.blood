@@ -148,7 +148,9 @@ fn Flight.course_mark(f: Flight, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art
     if course_place(b) is .Some((x, y, name)) {
         let c = if b.course > 200 { hex(0x74F2D6) } else if b.course > 100 { hex(STATION[(b.course - 101).to_u64()].color) } else { hex(PLANET[b.course.to_u64() - 1].air) }
         let secs = f.seconds_left(b).to_u32() + 1
-        if f.edge(v, x, y, 108.0) is .Some((px, py, q)) {
+        if f.edge(v, x, y, 108.0) is .Some((edge_x, py, q)) {
+            // Not on the dial.
+            let px = if py > v.h - 200.0 { rk.min(edge_x, v.w - 236.0) } else { edge_x }
             let bob = 5.0 * sin(f.time * 4.0)
             g.push()
             g.move_by(px + cos(q) * bob, py + sin(q) * bob)
@@ -168,7 +170,7 @@ fn Flight.course_mark(f: Flight, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art
             // The numbers stand beside the mark at the top and at the bottom, so that they do not lie on the ship.
             let flat = px > 170.0 && px < v.w - 170.0
             let ty = if flat { py - 13.0 } else if py > v.h * 0.5 { py - 62.0 } else { py + 46.0 }
-            let tx = if flat { px + 78.0 } else { rk.clamp(px, 100.0, v.w - 100.0) }
+            let tx = if flat { px + (if px > v.w * 0.5 { -78.0 } else { 78.0 }) } else { rk.clamp(px, 100.0, v.w - 100.0) }
             // On the star drive the same numbers stand below in the middle.
             if f.drive < 0.3 && f.fight.near <= 0.0 {
                 rk.words(mut g, l, "${secs} s", tx, ty, 30.0, l.paper, .Middle)

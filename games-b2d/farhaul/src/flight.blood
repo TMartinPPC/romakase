@@ -39,6 +39,7 @@ struct Flight {
     roads: Vec<SpRoad>
     /// For a test: the computer opens the map.
     peek: bool = false
+    walk: bool = false
     /// How far the picture leans to a raider.
     lean_x: f32 = 0.0
     lean_y: f32 = 0.0
@@ -108,13 +109,15 @@ fn Flight.trial(mut f: Flight, mut b: Book) {
     if b.course < 1000 { return }
     let what = b.course / 1000
     b.course = b.course % 1000
-    if what < 40 { f.ev.wait = 0.8; f.ev.next = what - 1 }
+    if what <= SP_EVENTS { f.ev.wait = 0.8; f.ev.next = what - 1 }
+    if what == 30 { let q = 0.7 * b.sun.to_f32() + 0.4; f.x = cos(q) * (32000.0 + b.sun.to_f32() * 1500.0); f.y = sin(q) * (32000.0 + b.sun.to_f32() * 1500.0) }
     if what >= 40 && what < 51 { f.fight.raid(b, f.x, f.y, what - 40, if what - 40 < 9 { 4 } else { 1 }) }
     if what == 60 { f.fight.guard_wait = -1.0 }
     if what == 61 && b.sun < 5 { let s = SUN[b.sun.to_u64()]; f.x = s.gate_x + 1700.0; f.y = s.gate_y + 1000.0; b.course = 201 }
     if what == 62 { let n = std.num.min(5, b.sun + 1); f.tunnel.start(b.sun, n) }
     if what == 63 && b.sun > 0 { let s = SUN[b.sun.to_u64()]; f.x = s.back_x + 1300.0; f.y = s.back_y + 900.0 }
     if what == 64 { b.hull = 0.0 }
+    if what == 89 { f.walk = true }
     if what == 78 { let n = b.sun * PER_SUN; let p = PLANET[n.to_u64()]; f.x = p.x; f.y = p.y - p.r - 260.0; f.angle = -TURN * 0.25; f.start_film(SP_F_RISE, n) }
     if what == 79 { let n = b.sun * 2; let q = STATION[n.to_u64()]; f.x = q.x; f.y = q.y + 520.0; f.angle = TURN * 0.25; f.start_film(SP_F_UNDOCK, n) }
     if what == 65 { let s = STATION[(b.sun * 2).to_u64()]; f.x = s.x - 500.0; f.y = s.y + 380.0; b.course = b.sun * 2 + 101 }

@@ -67,7 +67,13 @@ if [[ $what == pack && $target == arm64 ]]; then
   bwrap --dev-bind / / --bind "$arm/sys/usr/include" /usr/include --chdir "$PWD" \
     --setenv BLOOD_CC "$arm/arm-cc" --setenv BLOOD_CPU cortex-a53 \
     blood build game.main --target linux-arm64 --release -o "$work/game-pack"
-  exec "$HERE/tools/pack.py" "$work/game-pack" "$game/data" "$out"
+  data="$game/data"
+  if [[ -f "$game/art/half_on_arm" ]]; then
+    # This game has many pictures. The handhelds have a small screen and little memory, so half the size is enough.
+    data="$work/half"
+    "$CACHE/venv/bin/python" "$HERE/tools/half.py" "$game/data" "${data:?}"
+  fi
+  exec "$HERE/tools/pack.py" "$work/game-pack" "$data" "$out"
 elif [[ $what == pack ]]; then
   BLOOD_CPU=generic blood build game.main --release -o "$work/game-pack"
   exec "$HERE/tools/pack.py" "$work/game-pack" "$game/data" "$out"

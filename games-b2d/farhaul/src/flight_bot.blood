@@ -11,6 +11,7 @@ fn Flight.bot(f: Flight, b: Book) -> rk.Hand {
     if !b.begun { return f.bot_tour(b) }
     let far = SP_FRONT[b.ship.frame.to_u64()]
     if f.peek { h.r_hit = true; return h }
+    if f.walk && f.drive > 0.8 && press { h.c_hit = true; return h }
     if f.ev.ask && f.ev.ask_t > 1.6 { if f.ev.kind == SP_E_TOLL && b.coins < f.ev.k.to_u32() * 3 { h.b_hit = press } else { h.a_hit = press } }
     // Raiders first.
     let (best, x, y, big) = (2300.0f32, 0.0f32, 0.0f32, false)
