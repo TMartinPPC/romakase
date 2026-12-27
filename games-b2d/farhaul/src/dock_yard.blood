@@ -27,21 +27,21 @@ fn in_paid(c: Cell) -> u32 {
 fn in_room_why(b: Book, room: u32) -> str {
     let r = ROOM[room.to_u64()]
     if b.lit() < r.after { return in_after(b, r.after) }
-    if !b.ship.can_add(room) { return if r.most == 1 { "One is enough for a ship" } else { "You have ${r.most} already" } }
+    if !b.ship.can_add(room) { return if r.most == 1 { "One is enough. Trust me" } else { "You have ${r.most} already" } }
     in_poor(b, r.price, r.ore, r.many)
 }
 fn in_better_why(b: Book, c: Cell) -> str {
-    if c.level >= ROOM_LEVELS { return "It is as good as it can be" }
+    if c.level >= ROOM_LEVELS { return "It does not get better than this" }
     let (coins, many) = room_cost(c.room, c.level + 1)
     in_poor(b, coins, ROOM[c.room.to_u64()].ore, many)
 }
 fn in_out_why(b: Book, c: Cell) -> str {
-    if c.room == R_COCKPIT { return "The cockpit always stays" }
-    if c.room == R_ENGINE && b.ship.count(R_ENGINE) < 2 { return "The last engine stays" }
+    if c.room == R_COCKPIT { return "The cockpit stays. So do you" }
+    if c.room == R_ENGINE && b.ship.count(R_ENGINE) < 2 { return "Without it the Coffin is only a coffin" }
     ""
 }
 fn in_frame_why(b: Book) -> str {
-    if b.ship.frame + 1 >= FRAMES.to_u32() { return "There is no larger ship" }
+    if b.ship.frame + 1 >= FRAMES.to_u32() { return "Nobody builds a larger one" }
     let f = FRAME[b.ship.frame.to_u64() + 1]
     if b.lit() < f.after { return in_after(b, f.after) }
     in_poor(b, f.price, f.ore, f.many)
@@ -237,22 +237,22 @@ fn Desk.yard_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
     d.yard.shake.update(g)
     if d.yard.mode == YD_GROW { d.grow_draw(mut g, v, l, a, b, t); return }
     let inside = d.station > 11
-    let (x, y, w, h) = in_board(mut g, v, l, a, b, if inside { "Move the rooms" } else { "Build the ship" }, if inside { 99 } else { P_BUTTON }, DK_YARD_COLOR, d.age, t)
+    let (x, y, w, h) = in_board(mut g, v, l, a, b, if inside { "Move the rooms" } else { "The yard" }, if inside { 99 } else { P_BUTTON }, DK_YARD_COLOR, d.age, t)
     // The plan: blue paper with a grid of thin lines.
     let ph = h - 294.0
     g.color(hex(INK))
     g.round_rect(x - 3.0, y - 5.0, w + 6.0, ph + 6.0, 14.0)
-    g.color(hex(0x1F4E8C))
+    g.color(hex(0x16242A))
     g.round_rect(x, y - 2.0, w, ph, 12.0)
-    g.color(hex(0x5C9BE0).with_alpha(0.35))
+    g.color(hex(0x4E7078).with_alpha(0.35))
     g.line_width(1.5)
     let lines = (w / 34.0).to_u32()
     for i in 1..lines + 1 { g.line(x + i.to_f32() * 34.0 - 10.0, y, x + i.to_f32() * 34.0 - 10.0, y + ph - 4.0) }
     for i in 1..(ph / 34.0).to_u32() + 1 { g.line(x + 2.0, y + i.to_f32() * 34.0 - 10.0, x + w - 2.0, y + i.to_f32() * 34.0 - 10.0) }
-    rk.words(mut g, l, FRAME_NAME[b.ship.frame.to_u64()], x + 14.0, y + 20.0, 26.0, hex(0xBFE0FF), .Left)
+    rk.words(mut g, l, FRAME_NAME[b.ship.frame.to_u64()], x + 14.0, y + 20.0, 26.0, hex(0xB4C4BC), .Left)
     let used: u32 = 0
     for c in b.ship.cells { if c.room != R_NONE { used += 1 } }
-    rk.words(mut g, l, "${used} of ${b.ship.places()} places", x + w - 14.0, y + 20.0, 24.0, hex(0xBFE0FF), .Right)
+    rk.words(mut g, l, "${used} of ${b.ship.places()} places", x + w - 14.0, y + 20.0, 24.0, hex(0xB4C4BC), .Right)
     let (gw, gh) = (b.ship.wide().to_f32() * IN_WIDE, b.ship.decks().to_f32() * IN_HIGH)
     let s = rk.min(rk.min((w - 60.0) / (gw + 200.0), (ph - 44.0) / (gh + 66.0)), 0.52)
     let (ox, oy) = (x + w * 0.5 - gw * s * 0.5 + d.yard.shake.x * 0.3, y + 12.0 + (ph - gh * s) * 0.5 + d.yard.shake.y * 0.3)
@@ -277,7 +277,7 @@ fn Desk.yard_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
                 let k = 1.0 + 0.1 * sin(t * 4.0 + n.to_f32())
                 g.color(hex(INK))
                 g.circle(rx + 150.0, ry + 108.0, 54.0 * k)
-                g.color(hex(0x7BE36A))
+                g.color(hex(0xC8A03A))
                 g.circle(rx + 150.0, ry + 108.0, 46.0 * k)
                 g.color(hex(0xFFFFFF))
                 g.round_rect(rx + 124.0, ry + 100.0, 52.0, 16.0, 5.0)
@@ -293,7 +293,7 @@ fn Desk.yard_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
     }
     if d.yard.mode == YD_MOVE {
         let (fx, fy) = ((d.yard.from % GRID_WIDE).to_f32() * IN_WIDE, (d.yard.from / GRID_WIDE).to_f32() * IN_HIGH)
-        g.color(hex(0x7BE36A))
+        g.color(hex(0xC8A03A))
         g.line_width(14.0 / rk.max(0.3, s) * 0.4)
         g.rect_line(fx, fy, IN_WIDE, IN_HIGH, 14.0)
     }
@@ -316,17 +316,17 @@ fn Desk.yard_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
         let diff = now[i] != then[i]
         g.color(hex(INK))
         g.round_rect(nx, ny, nw - 6.0, 58.0, 12.0)
-        g.color(if diff { if then[i] > now[i] { hex(0x2F6B45) } else { hex(0x7A3040) } } else { hex(0x39426E) })
+        g.color(if diff { if then[i] > now[i] { hex(0x3E4A20) } else { hex(0x5A1E20) } } else { hex(0x382C2C) })
         g.round_rect(nx + 3.0, ny + 3.0, nw - 12.0, 51.0, 9.0)
-        rk.plain(mut g, l, IN_NUMBER_NAME[i], nx + 12.0, ny + 16.0, 22.0, hex(0xC9D4F5), .Left)
+        rk.plain(mut g, l, IN_NUMBER_NAME[i], nx + 12.0, ny + 16.0, 22.0, hex(0xD0C0AC), .Left)
         if diff {
             let up = then[i] > now[i]
             rk.words(mut g, l, "${now[i]}", nx + 12.0, ny + 40.0, 24.0, l.paper, .Left)
             g.font(l.font.sized(24.0))
             let ax = nx + 26.0 + g.text_width("${now[i]}")
-            g.color(if up { hex(0x9BF08A) } else { hex(0xFF9A8A) })
+            g.color(if up { hex(0xA8C860) } else { hex(0xFF9A8A) })
             g.triangle(ax - 5.0, ny + 33.0, ax + 6.0, ny + 40.0, ax - 5.0, ny + 47.0)
-            rk.words(mut g, l, "${then[i]}", ax + 13.0, ny + 40.0, 24.0, if up { hex(0x9BF08A) } else { hex(0xFF9A8A) }, .Left)
+            rk.words(mut g, l, "${then[i]}", ax + 13.0, ny + 40.0, 24.0, if up { hex(0xA8C860) } else { hex(0xFF9A8A) }, .Left)
         } else { rk.words(mut g, l, "${now[i]}", nx + 12.0, ny + 40.0, 26.0, l.paper, .Left) }
     }
     let by = ny + 70.0
@@ -340,29 +340,29 @@ fn Desk.yard_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
         YD_LIST => { rk.help(mut g, l, v, ["D-pad", "Choose", "A", "Build", "B", "Back"]) }
         YD_MENU => { rk.help(mut g, l, v, ["D-pad", "Choose", "A", "Do it", "B", "Back"]) }
         YD_MOVE => { rk.help(mut g, l, v, ["D-pad", "Where", "A", "Put it here", "B", "Back"]) }
-        YD_FRAME => { rk.help(mut g, l, v, ["A", "Yes, please", "B", "Back"]) }
+        YD_FRAME => { rk.help(mut g, l, v, ["A", "Cut it open", "B", "Back"]) }
         _ => { if inside { rk.help(mut g, l, v, ["A", "Move", "L R", "Paint", "B", "Back"]) } else { rk.help(mut g, l, v, ["A", if own.room == R_NONE { "Build here" } else { "Change" }, "X", "Larger ship", "L R", "Paint", "B", "Back"]) } }
     }
 }
-const DK_YARD_COLOR: u32 = 0x3A5078
+const DK_YARD_COLOR: u32 = 0x34342E
 /// The lower part of the yard: what stands at the chosen place, and what one can do with it.
 fn Desk.place_draw(d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, own: Cell, x: f32, y: f32, w: f32, shake: f32, t: f32) needs { b2d.Host } {
     let s: f32 = 0.62
     in_small_room(mut g, a, b, own.room, own.level, x + 10.0, y + 8.0, s, t, 0.0, 0, false)
     let tx = x + 218.0
     let none = own.room == R_NONE
-    let name = if none { "Room for more" } else { ROOM_NAME[own.room.to_u64()] }
+    let name = if none { "An empty hole" } else { ROOM_NAME[own.room.to_u64()] }
     rk.words(mut g, l, name, tx, y + 24.0, 32.0, if none { l.paper } else { tone(ROOM[own.room.to_u64()].color, 1.35) }, .Left)
     if !none { g.font(l.font.sized(32.0)); let nw = g.text_width(name); for k in 0..ROOM_LEVELS { if k < own.level { draw_sign(mut g, a, SIGN_STAR, tx + nw + 24.0 + k.to_f32() * 28.0, y + 25.0, 0.0, 0.62) } } }
     let menu = d.yard.mode == YD_MENU
     let right = x + w * 0.5 + 40.0
     let tw = (if menu { right - 14.0 } else { x + w - 236.0 }) - tx
     g.font(l.font.sized(25.0))
-    g.color(hex(0xDDE3F7))
-    let what = if d.yard.mode == YD_MOVE { "Where does it go? The two places change" } else if none { if d.station > 11 { "Build here at a station" } else { "An empty place. Build any room here" } } else { ROOM_WHAT[own.room.to_u64()] }
+    g.color(hex(0xE4D8C8))
+    let what = if d.yard.mode == YD_MOVE { "Where to? The two places change" } else if none { if d.station > 11 { "It echoes. A yard can build here" } else { "It echoes. Put a room in it, before something else moves in" } } else { ROOM_WHAT[own.room.to_u64()] }
     g.text_in(what, tx, y + 46.0, tw, .Left)
     if menu {
-        let words = ["Make it better", "Move it", "Take it out"]
+        let words = ["Make it better", "Move it", "Rip it out"]
         for i in 0..3u64 {
             let on = i == d.yard.menu
             let my = y + 2.0 + i.to_f32() * 52.0
@@ -370,10 +370,10 @@ fn Desk.place_draw(d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, own: C
             let mw = x + w - right - 4.0
             g.color(if on { l.main } else { hex(INK) })
             g.round_rect(mx - 3.0, my - 3.0, mw + 6.0, 50.0, 14.0)
-            g.color(if on { hex(0x55619A) } else { hex(0x39426E) })
+            g.color(if on { hex(0x5C4A40) } else { hex(0x382C2C) })
             g.round_rect(mx, my, mw, 44.0, 11.0)
             let why = match i { 0 => in_better_why(b, own), 1 => "", _ => in_out_why(b, own) }
-            rk.words(mut g, l, words[i], mx + 16.0, my + 21.0, 26.0, if why == "" { l.paper } else { hex(0xAEBBE3) }, .Left)
+            rk.words(mut g, l, words[i], mx + 16.0, my + 21.0, 26.0, if why == "" { l.paper } else { hex(0xB8A690) }, .Left)
             if i == 2 && why == "" { rk.words(mut g, l, "+${in_paid(own) / 2}", mx + mw - 42.0, my + 21.0, 25.0, l.main, .Right); draw_coin(mut g, a, mx + mw - 24.0, my + 22.0, 0.8) }
             if on && why != "" { rk.words(mut g, l, why, tx, y + 160.0, 24.0, hex(0xFF9A8A), .Left) }
         }
@@ -385,17 +385,17 @@ fn Desk.place_draw(d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, own: C
     if d.station < 12 {
         g.color(hex(INK))
         g.round_rect(bx, y + 2.0, 220.0, 146.0, 16.0)
-        g.color(hex(0x39426E))
+        g.color(hex(0x382C2C))
         g.round_rect(bx + 3.0, y + 5.0, 214.0, 138.0, 13.0)
         if b.ship.frame + 1 < FRAMES.to_u32() {
             let n = b.ship.frame.to_u64() + 1
             let why = in_frame_why(b)
             rk.words(mut g, l, FRAME_NAME[n], bx + 110.0, y + 26.0, 27.0, if why == "" { l.main } else { l.paper }, .Middle)
-            rk.plain(mut g, l, "${FRAME[n].wide * FRAME[n].decks} places", bx + 110.0, y + 54.0, 23.0, hex(0xC9D4F5), .Middle)
+            rk.plain(mut g, l, "${FRAME[n].wide * FRAME[n].decks} places", bx + 110.0, y + 54.0, 23.0, hex(0xD0C0AC), .Middle)
             if b.lit() < FRAME[n].after { draw_sign(mut g, a, SIGN_LOCK, bx + 38.0, y + 83.0, 0.0, 0.8); rk.words(mut g, l, "${FRAME[n].after} lamps", bx + 120.0, y + 84.0, 24.0, hex(0xFFB0A0), .Middle) } else { g.push(); g.move_by(bx + 110.0, y + 84.0); g.scale(0.72, 0.72); in_price(mut g, l, a, b, FRAME[n].price, FRAME[n].ore, FRAME[n].many, 0, 0.0, 0.0); g.pop() }
             let k = in_key(mut g, l, "X", bx + 22.0, y + 121.0)
             rk.words(mut g, l, "Larger ship", bx + 30.0 + k, y + 119.0, 25.0, if why == "" { l.main } else { l.paper }, .Left)
-        } else { rk.words(mut g, l, "The largest ship", bx + 110.0, y + 60.0, 25.0, l.main, .Middle) }
+        } else { rk.words(mut g, l, "The largest Coffin", bx + 110.0, y + 60.0, 25.0, l.main, .Middle) }
     }
     let px = tx + 4.0
     for i in 0..8u64 {
@@ -429,7 +429,7 @@ fn Desk.list_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
     let why = in_room_why(b, room)
     rk.words(mut g, l, ROOM_NAME[room.to_u64()], x + 12.0, y + 116.0, 32.0, tone(r.color, 1.35), .Left)
     g.font(l.font.sized(24.0))
-    g.color(hex(0xDDE3F7))
+    g.color(hex(0xE4D8C8))
     g.text(ROOM_WHAT[room.to_u64()], x + 12.0, y + 134.0)
     if why == "" || b.lit() >= r.after { in_price(mut g, l, a, b, r.price, r.ore, r.many, 0, x + w - 130.0, y + 113.0) }
     if why != "" { rk.words(mut g, l, why, x + w - 14.0, y + (if b.lit() >= r.after { 146.0 } else { 116.0 }), 24.0, hex(0xFF9A8A), .Right) }
@@ -448,24 +448,24 @@ fn Desk.frame_draw(d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, x: f32
     let tx = x + 390.0 + shake
     rk.words(mut g, l, FRAME_NAME[n], tx, y + 24.0, 38.0, l.main, .Left)
     g.font(l.font.sized(25.0))
-    g.color(hex(0xDDE3F7))
+    g.color(hex(0xE4D8C8))
     g.text(FRAME_WHAT[n], tx, y + 46.0)
-    rk.words(mut g, l, "${f.wide * f.decks} places, now ${b.ship.places()}", tx, y + 94.0, 25.0, hex(0x9BF08A), .Left)
-    if why != "" { rk.words(mut g, l, why, tx, y + 134.0, 26.0, hex(0xFF9A8A), .Left) } else { let k = in_key(mut g, l, "A", tx, y + 134.0); rk.words(mut g, l, "Build it", tx + k + 10.0, y + 132.0, 28.0, l.main, .Left) }
+    rk.words(mut g, l, "${f.wide * f.decks} places, now ${b.ship.places()}", tx, y + 94.0, 25.0, hex(0xA8C860), .Left)
+    if why != "" { rk.words(mut g, l, why, tx, y + 134.0, 26.0, hex(0xFF9A8A), .Left) } else { let k = in_key(mut g, l, "A", tx, y + 134.0); rk.words(mut g, l, "Weld it on", tx + k + 10.0, y + 132.0, 28.0, l.main, .Left) }
     in_price(mut g, l, a, b, f.price, f.ore, f.many, 0, x + w - 120.0, y + 94.0)
 }
-/// Two cranes pull the new part on, sparks fly, and all are happy.
+/// Two cranes pull the new part on, sparks fly, and nobody is hurt this time.
 fn Desk.grow_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, t: f32) needs { b2d.Host } {
     let k = d.yard.show
     let color = STATION[std.num.min(11, d.station).to_u64()].color
     g.push()
     g.move_by(d.yard.shake.x, d.yard.shake.y)
-    rk.sky(mut g, a.white, -30.0, -30.0, v.w + 60.0, v.h + 60.0, hex(0x141833), hex(color).mix(hex(0x2A3060), 0.7))
+    rk.sky(mut g, a.white, -30.0, -30.0, v.w + 60.0, v.h + 60.0, hex(0x0A070C), hex(color).mix(hex(0x1C1418), 0.7))
     for i in 0..9u32 {
         let bx = i.to_f32() * v.w / 8.0
-        g.color(hex(0x1D2347))
+        g.color(hex(0x161014))
         g.rect(bx - 14.0, 0.0, 28.0, v.h)
-        g.color(hex(0x2C3566))
+        g.color(hex(0x2A2024))
         g.rect(bx - 14.0, 0.0, 7.0, v.h)
     }
     in_glow(mut g, a, v.w * 0.3, 90.0, 330.0, 0xFFE2A0, 0.32)
@@ -473,11 +473,11 @@ fn Desk.grow_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
     let ground = v.h - 130.0
     g.color(hex(INK))
     g.rect(-30.0, ground, v.w + 60.0, 200.0)
-    g.color(hex(0x4A5480))
+    g.color(hex(0x4E3E38))
     g.rect(-30.0, ground + 5.0, v.w + 60.0, 26.0)
-    g.color(hex(0x39426E))
+    g.color(hex(0x382C2C))
     g.rect(-30.0, ground + 31.0, v.w + 60.0, 170.0)
-    for i in 0..(v.w / 48.0).to_u32() + 2 { g.color(if i % 2 == 0 { hex(0xFFC83B) } else { hex(INK) }); let q = i.to_f32() * 48.0; g.polygon([q, ground + 31.0, q + 24.0, ground + 31.0, q + 14.0, ground + 43.0, q - 10.0, ground + 43.0]) }
+    for i in 0..(v.w / 48.0).to_u32() + 2 { g.color(if i % 2 == 0 { hex(0x8A6A1E) } else { hex(INK) }); let q = i.to_f32() * 48.0; g.polygon([q, ground + 31.0, q + 24.0, ground + 31.0, q + 14.0, ground + 43.0, q - 10.0, ground + 43.0]) }
     let (f0, f1) = (FRAME[d.yard.old.to_u64()], FRAME[b.ship.frame.to_u64()])
     let s = rk.min(1.5, rk.min((v.w - 170.0) / (f1.wide.to_f32() * 90.0 + 130.0), (v.h - 330.0) / (f1.decks.to_f32() * 69.0 + 60.0)))
     let mid = v.w * 0.5 - 20.0 * s
@@ -531,18 +531,18 @@ fn Desk.grow_draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, 
             let slow = 1.0 - std.f32.exp(-life * 1.5)
             let (cx, cy) = (v.w * side + sx * slow, ground + sy * slow * 0.9 + 130.0 * life * life * 0.6)
             if cy > v.h { continue }
-            g.color(hex([0xFF8A3Du32, 0xFFC83B, 0x5CE1FF, 0x9BE564, 0xFF9BE0, 0x9C8CFF][(i % 6).to_u64()]))
+            g.color(hex([0xFF8A3Du32, 0xFFC83B, 0x6A5A50, 0xE0602A, 0x3A3236, 0x8A7A6A][(i % 6).to_u64()]))
             let turn = abs(cos(life * 6.0 + i.to_f32()))
-            g.rect(cx - 6.0, cy - 8.0 * turn, 12.0, 16.0 * turn + 1.0)
+            g.rect(cx - 4.0, cy - 6.0 * turn, 8.0, 12.0 * turn + 1.0)
         }
         let grow = rk.pop(rk.clamp((q - 0.4) * 2.2, 0.0, 1.0))
         if grow > 0.01 {
             big_words(mut g, a.title, FRAME_NAME[b.ship.frame.to_u64()], v.w * 0.5, 96.0, 92.0 * grow, l.main)
             rk.words(mut g, l, FRAME_WHAT[b.ship.frame.to_u64()], v.w * 0.5, 168.0, 32.0, l.paper, .Middle)
-            if q > 1.0 { rk.words(mut g, l, "${b.ship.places()} places for rooms", v.w * 0.5, 210.0, 28.0, hex(0x9BF08A), .Middle) }
+            if q > 1.0 { rk.words(mut g, l, "${b.ship.places()} places for rooms", v.w * 0.5, 210.0, 28.0, hex(0xA8C860), .Middle) }
         }
-        // The friends are glad.
-        draw_hero(mut g, a, b.who, Pose { x: v.w * 0.5 - 60.0, y: v.h - 24.0, size: 0.95, glad: true, helmet: false, walk: t * 9.0 })
+        // The crew looks at it.
+        draw_hero(mut g, a, b.who, Pose { x: v.w * 0.5 - 60.0, y: v.h - 24.0, size: 0.95, glad: false, helmet: false, walk: t * 9.0 })
         draw_button(mut g, a, v.w * 0.5 + 40.0, v.h - 70.0 - 14.0 * abs(sin(t * 6.0)), 1.2, -1.0, t)
         draw_person(mut g, a, P_TINK, v.w * 0.5 + 130.0, v.h - 22.0, 0.9, -1.0, t, true)
     }

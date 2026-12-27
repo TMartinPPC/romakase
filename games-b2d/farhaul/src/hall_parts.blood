@@ -1,8 +1,8 @@
 /// The parts of the sheet `in_inside_halls`. art/sheet_in_inside_halls.py writes this file.
 namespace game
 
-const HA_PARTS: u64 = 129
-const HA_NAMES: [str; 129] = [
+const HA_PARTS: u64 = 152
+const HA_NAMES: [str; 152] = [
     "hc0"
     "hc1"
     "hc2"
@@ -132,6 +132,29 @@ const HA_NAMES: [str; 129] = [
     "hs9"
     "hs10"
     "hs11"
+    "tb_table"
+    "tb_edge"
+    "tb_gun"
+    "tb_bottle"
+    "tb_ash"
+    "tb_candle"
+    "tb_cup"
+    "tb_dice_light1"
+    "tb_dice_light2"
+    "tb_dice_light3"
+    "tb_dice_light4"
+    "tb_dice_light5"
+    "tb_dice_light6"
+    "tb_hand0"
+    "tb_hand1"
+    "tb_hand2"
+    "tb_mine"
+    "tb_body0"
+    "tb_head0"
+    "tb_body1"
+    "tb_head1"
+    "tb_body2"
+    "tb_head2"
 ]
 const Z_HC0: u64 = 0
 const Z_HC1: u64 = 1
@@ -262,5 +285,28 @@ const Z_HS8: u64 = 125
 const Z_HS9: u64 = 126
 const Z_HS10: u64 = 127
 const Z_HS11: u64 = 128
+const Z_TB_TABLE: u64 = 129
+const Z_TB_EDGE: u64 = 130
+const Z_TB_GUN: u64 = 131
+const Z_TB_BOTTLE: u64 = 132
+const Z_TB_ASH: u64 = 133
+const Z_TB_CANDLE: u64 = 134
+const Z_TB_CUP: u64 = 135
+const Z_TB_DICE_LIGHT1: u64 = 136
+const Z_TB_DICE_LIGHT2: u64 = 137
+const Z_TB_DICE_LIGHT3: u64 = 138
+const Z_TB_DICE_LIGHT4: u64 = 139
+const Z_TB_DICE_LIGHT5: u64 = 140
+const Z_TB_DICE_LIGHT6: u64 = 141
+const Z_TB_HAND0: u64 = 142
+const Z_TB_HAND1: u64 = 143
+const Z_TB_HAND2: u64 = 144
+const Z_TB_MINE: u64 = 145
+const Z_TB_BODY0: u64 = 146
+const Z_TB_HEAD0: u64 = 147
+const Z_TB_BODY1: u64 = 148
+const Z_TB_HEAD1: u64 = 149
+const Z_TB_BODY2: u64 = 150
+const Z_TB_HEAD2: u64 = 151
 const IN_SR: [u64; 26] = [65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]
 const IN_ST: [u64; 26] = [999, 999, 999, 999, 999, 999, 91, 92, 999, 93, 999, 94, 95, 96, 97, 999, 999, 999, 999, 98, 99, 999, 100, 999, 101, 102]

@@ -26,7 +26,7 @@ fn Ground.fo_nest(mut w: Ground, mut b: Book, mut ears: Ears, i: u64, mut f: Foe
             4 => {
                 if f.how == 0 {
                     f.want(0.0, 0.0, 0.0)
-                    if f.once(0, 0.05) { let (x, y) = w.fo_lead(s, 0.6); w.fo_throw(B_SPIT, f.x + cos(f.dir) * 20.0, f.y, 34.0, x, y, 0.75, 14.0, B_GLUE, 0xFF9BE0); if f.elder { for q in 0..3u32 { let k = q.to_f32() * 2.1; w.fo_throw(B_SPIT, f.x, f.y, 34.0, x + cos(k) * 95.0, y + sin(k) * 95.0, 0.9, 12.0, B_GLUE, 0xFF9BE0) } } }
+                    if f.once(0, 0.05) { let (x, y) = w.fo_lead(s, 0.6); w.fo_throw(B_SPIT, f.x + cos(f.dir) * 20.0, f.y, 34.0, x, y, 0.75, 14.0, B_GLUE, 0xB88A3A); if f.elder { for q in 0..3u32 { let k = q.to_f32() * 2.1; w.fo_throw(B_SPIT, f.x, f.y, 34.0, x + cos(k) * 95.0, y + sin(k) * 95.0, 0.9, 12.0, B_GLUE, 0xB88A3A) } } }
                     if f.t > 0.4 { f.to(FO_REST) }
                 } else if f.how == 1 {
                     f.grip = 0.0

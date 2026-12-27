@@ -219,6 +219,26 @@ fn LaNet.flat(n: LaNet, mut g: b2d.Game, q: LaGroundArt, v: Vec<b2d.Color>, patt
     n.draw(mut g, q, pattern, v, if solid > 0.0 { 0.3 } else { -1.0 })
 }
 
+/// Large traces on the ground: old blood, graves, cracks, tracks, people in the ice. At most one in each square of 5 by 5 tiles, and only on free ground.
+fn la_traces(mut g: b2d.Game, a: Art, m: Map, l: LaLook, x0: f32, y0: f32, x1: f32, y1: f32) needs { b2d.Host } {
+    let cell = 5.0 * TILE
+    for j in floor((y0 - 110.0) / cell).to_i32()..floor((y1 + 110.0) / cell).to_i32() + 1 { for i in floor((x0 - 110.0) / cell).to_i32()..floor((x1 + 110.0) / cell).to_i32() + 1 {
+        if la_hash(i, j, 101) > 0.6 { continue }
+        let (x, y) = ((i.to_f32() + 0.12 + 0.76 * la_hash(i, j, 102)) * cell, (j.to_f32() + 0.12 + 0.76 * la_hash(i, j, 103)) * cell)
+        let free = true
+        for (dx, dy) in [(0.0f32, 0.0f32), (-90.0, 0.0), (90.0, 0.0), (0.0, -70.0), (0.0, 70.0)] { let p = la_at(m, x + dx, y + dy); if p.rock + p.soft > 0.1 || p.deep > 0.05 || p.slow > 0.2 || (p.road > 0.4 && m.land != L_CITY) { free = false } }
+        if !free { continue }
+        let n = LA_TRACE[m.land.to_u64() * 6 + (la_hash(i, j, 104) * 5.99).to_u64()]
+        // Nothing on the ground burns in orange where the fire is blue.
+        if l.cold && n == LA_TRACE[6] { continue }
+        let s = 0.8 + 0.3 * la_hash(i, j, 105)
+        g.color(hex(0xFFFFFF).mix(hex(l.ground.0), 0.34).with_alpha(0.86))
+        rk.put_with(mut g, a.land.traces[n], x, y * Q, la_hash(i, j, 106) * 0.5 - 0.25, if la_hash(i, j, 107) > 0.5 { s } else { -s }, s)
+    } }
+    g.color(hex(0xFFFFFF))
+}
+
+
 /// Draw the flat ground in a box: `x0` to `x1`, and `y0` to `y1` in units of the ground. On the screen, y is y * Q.
 /// Small things can stand over the edge of the box, so clip to a square of a canvas.
 fn paint_ground(mut g: b2d.Game, a: Art, m: Map, x0: f32, y0: f32, x1: f32, y1: f32) needs { b2d.Host } {
@@ -257,6 +277,7 @@ fn paint_ground(mut g: b2d.Game, a: Art, m: Map, x0: f32, y0: f32, x1: f32, y1: 
         n.flat(mut g, q, v, k.road, hex(l.road), hex(l.road).mix(hex(l.ground.1), 0.45), hex(l.road).mix(hex(l.c), 0.3), 0.85, 0.55, k.wobble * 0.7, 1.0, sun)
     }
     g.no_shader()
+    la_traces(mut g, a, m, l, x0, y0, x1, y1)
     la_marks(mut g, a, m, l, x0, y0, x1, y1, false)
     if any_deep {
         let v: Vec<b2d.Color> = Vec.with_capacity(many)
@@ -404,6 +425,8 @@ fn la_marks(mut g: b2d.Game, a: Art, m: Map, l: LaLook, x0: f32, y0: f32, x1: f3
             if p.rock + p.soft > 0.24 || p.deep > 0.1 || p.slow > 0.3 { continue }
             let kind = ((b2d.noise(i.to_f32() / 5.0, j.to_f32() / 5.0, m.planet * 3 + 201) * 9.0).to_u64() + (la_hash(i, j, n * 4 + 2) * 2.6).to_u64()) % 6
             if p.road > 0.25 { if n > 0 || la_hash(i, j, 90) > 0.3 { continue }; kind = 3 }
+            // Bones and blood are rare, so that they mean something.
+            if LA_MARK_TINT[first + kind] == 0 && m.land != L_FIRE && la_hash(i, j, 93 + n) > 0.4 { continue }
             la_mark(mut g, a, l, first + kind, x, y, i + n.to_i32() * 13, j)
         }
     } }
@@ -416,6 +439,6 @@ fn la_mark(mut g: b2d.Game, a: Art, l: LaLook, kind: u64, x: f32, y: f32, i: i32
     let c = if LA_MARK_TINT[n] == 10 { hex(l.dots) } else { la_tint(l, LA_MARK_TINT[n]) }
     // They belong to the ground, so they are a little darker than what stands on it.
     g.color(if LA_MARK_TINT[n] == 0 { hex(0xE8E0EC) } else { c.mix(hex(l.ground.1), 0.3) })
-    rk.put_with(mut g, a.land.marks[n], x, y * Q, 0.0, if la_hash(i, j, 71) > 0.5 { s } else { -s }, s)
+    rk.put_with(mut g, a.land.marks[n], x, y * Q, if LA_MARK_TINT[n] == 0 { la_hash(i, j, 72) * 1.6 - 0.8 } else { 0.0 }, if la_hash(i, j, 71) > 0.5 { s } else { -s }, s)
     g.color(hex(0xFFFFFF))
 }

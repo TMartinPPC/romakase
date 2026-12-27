@@ -172,3 +172,44 @@ def knife(x, y, turn=0, k=1.0):
 
 def pistol(x, y, turn=0, k=1.0, c="#4a4f5c"):
     return at(x, y, noir("M-6,-6 H30 V3 H8 L6,8 H0 L-2,20 H-12 L-8,4 Z", c, 3.4, 3) + line("M10,-3 H28", "#8f94a3", 1.8), turn, k)
+
+
+PLANK, PLANK2, HULL, HULL2, OLD = "#6a4a32", "#4a3224", "#555a68", "#3a3e4a", "#8a6a34"
+
+
+def pole(x, y0, y1, c, w=7):
+    return line(f"M{x},{y0} V{y1}", INK, w + 7) + line(f"M{x},{y0} V{y1}", c, w) + line(f"M{x - w * .25:.1f},{y0} V{y1}", lt(c, .3), w * .25)
+
+
+def board(x, y, w, h, c=PLANK, t=0, nails=True):
+    return at(x, y, nbox(0, 0, w, h, c, 1, 4, 3, wr(f"M4,{h * .4:.0f} h{w * .5:.0f} M{w * .3:.0f},{h * .7:.0f} h{w * .5:.0f}", 1.6, op=.6)) + (bolts([(5, h / 2), (w - 5, h / 2)], 1.8, "#8f8a96") if nails else ""), t)
+
+
+def planks(x, y, w, h, n, c=PLANK, seed=1):
+    q = random.Random(seed)
+    return "".join(board(x + i * w / n, y + q.uniform(-3, 3), w / n - 1, h + q.uniform(-2, 4), mix(c, INK, q.uniform(0, .25)), 0) for i in range(n))
+
+
+def jar(x, y, c, what="", h=26, w=20):
+    return at(x, y, path(box(-w / 2, -h, w, h, 4), mix(c, "#1a2420", .35), 3.6) + what + line(f"M{-w / 2 + 4},{-h + 6} v{h * .4:.0f}", "#cfe0d8", 2, 'opacity=".7"') + nbox(-w / 2 - 1, -h - 6, w + 2, 7, "#6a6f7c", 1, 3, 2))
+
+
+def candle(x, y, h=20, on=True):
+    return at(x, y, noir(f"M-5,0 V{-h} H5 V0 Z", "#c9b890", 3, 3) + line(f"M-4,{-h} q-2,6 0,{h * .5:.0f}", "#e8dcb8", 2.4) + line(f"M0,{-h} v-5", INK, 2.4) + (path(f"M0,{-h - 16} q6,7 0,13 q-6,-6 0,-13 Z", "#ffb43a", 2.2) if on else line(f"M0,{-h - 6} q4,-8 -1,-14", "#8a8590", 1.8, 'opacity=".6"')))
+
+
+def meat(x, y, l=60, c="#7a2a2c", turn=0):
+    return at(x, y, line("M0,-14 V2", INK, 5) + line("M0,-14 V2", "#a8adba", 2) + noir(f"M-7,0 C-22,{l * .3:.0f} -20,{l * .7:.0f} -6,{l} C6,{l + 6} 18,{l * .8:.0f} 16,{l * .5:.0f} C15,{l * .25:.0f} 10,{l * .1:.0f} 7,0 Z", c, 4, 5, line(f"M-10,{l * .4:.0f} q10,-6 18,4 M-10,{l * .6:.0f} q10,-6 18,4 M-8,{l * .8:.0f} q8,-5 14,3", "#c9a890", 3)) + oval(0, l * .16, 5, 4, BONE, 2.4) + line(f"M2,{l + 4} v8", BLOOD, 2.4), turn)
+
+
+def gun(x, y, k=1.0, turn=0, c="#4a4f5c"):
+    return at(x, y, noir("M-34,-5 H46 V2 H14 L12,8 H0 L-4,20 H-12 L-10,6 L-30,12 L-36,10 Z", c, 3.6, 3) + line("M-28,6 L-34,8", "#6a4a32", 5) + line("M14,-3 H44", "#9aa0b0", 1.8), turn, k)
+
+
+def patch_(x, y, w, h, c, t=0):
+    return at(x, y, path(box(0, 0, w, h, 1), c, 2.6) + "".join(line(f"M{i},-4 v7 M{i},{h - 3} v7", INK, 1.8) for i in range(4, w, 7)), t)
+
+
+def standing(c, coat="#4a4a44", hat=True):
+    """Somebody who stands still, about 150 high."""
+    return noir("M-14,0 L-13,-60 H13 L14,0 H4 L0,-46 L-4,0 Z", mix(coat, INK, .3), 4, 5) + noir("M-26,-54 L-24,-104 C-20,-116 20,-116 24,-104 L26,-54 Q0,-46 -26,-54 Z", coat, 4.4, 6) + line("M-24,-100 C-32,-84 -30,-70 -14,-72 M24,-100 C32,-84 30,-70 14,-72", INK, 12) + line("M-24,-100 C-32,-84 -30,-70 -14,-72 M24,-100 C32,-84 30,-70 14,-72", mix(coat, INK, .15), 6) + noir("M-13,-118 C-15,-144 15,-144 13,-118 C12,-106 -12,-106 -13,-118 Z", c, 4.2, 4) + line("M-7,-124 h4 M4,-124 h4 M-4,-114 q4,-3 8,0", INK, 2.6) + (noir("M-18,-130 C-14,-152 14,-152 18,-130 L22,-127 H-22 Z", "#33292a", 4, 4) if hat else "")

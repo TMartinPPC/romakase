@@ -6,9 +6,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import inside_halls
 import inside_side
+import inside_table
 
 out = Path(sys.argv[1])
-for m in (inside_side, inside_halls):
+for m in (inside_side, inside_halls, inside_table):
     m.make(out)
 names = [n for f in sorted(out.glob("*.svg")) for n in re.findall(r'<g id="([A-Za-z0-9_]+)" data-pivot', f.read_text())]
 text = "/// The parts of the sheet `in_inside_halls`. art/sheet_in_inside_halls.py writes this file.\nnamespace game\n\n"

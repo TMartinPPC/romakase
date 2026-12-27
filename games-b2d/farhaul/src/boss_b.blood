@@ -1,4 +1,4 @@
-/// What the later guardians do: Prism, the Night Shift, Captain Pinch, the Thunder Hen, Crusher Bill, Grandfather Toad and the Hush.
+/// What the later guardians do: Seven Cuts, the Night Shift, the Wrecker, the Carrion Queen, the Compactor, the Corpse Eater and the Hush.
 namespace game
 
 /// One, and then seven. A mirror is in front of it, until it shines itself.
@@ -231,7 +231,7 @@ fn Ground.bo_eggs(mut w: Ground, many: u32) {
         if w.fo_open(x, y) && hypot(x - w.hero.x, y - w.hero.y) > 100.0 { w.fo_add(Bad { x, y, z: 0.0, kind: B_EGG, r: 23.0, left: w.random.range(9.0, 13.0) }) }
     }
 }
-/// She is a thunder cloud with feet. Do not touch the eggs.
+/// She brings the thunder with her. Do not touch the eggs.
 fn Ground.bo_hen(mut w: Ground, mut b: Book, mut ears: Ears, mut f: Foe, s: Sense, kind: FoKind) {
     let phase = w.boss.phase
     match f.mood {
@@ -262,7 +262,7 @@ fn Ground.bo_hen(mut w: Ground, mut b: Book, mut ears: Ears, mut f: Foe, s: Sens
                 if q < many && f.t > q.to_f32() * 0.26 { f.n += 1; let (x, y) = w.fo_lead(s, if q % 3 == 2 { 0.7 } else { 0.2 }); w.fo_mark(B_FLASH, x, y, 56.0, 0.68, 99, 0xFFFFFF); if phase > 0 && q % 2 == 0 { w.fo_mark(B_FLASH, x + w.random.range(-190.0, 190.0), y + w.random.range(-190.0, 190.0), 56.0, 0.8, 99, 0xFFFFFF) } }
                 if f.t > many.to_f32() * 0.26 + 0.5 { f.to(FO_REST) }
             }
-            2 => { f.want(0.0, 0.0, 0.0); f.open_to = 1.0; if f.once(0, 0.0) { w.bo_eggs(4 + phase); w.fo_say(mut ears, "fo_pop", f.x, f.y, 1.0, 0.7); w.fo_ring_soft(f.x, f.y, 0xFFF0B0) }; if f.t > 0.7 { f.to(FO_REST) } }
+            2 => { f.want(0.0, 0.0, 0.0); f.open_to = 1.0; if f.once(0, 0.0) { w.bo_eggs(4 + phase); w.fo_say(mut ears, "fo_pop", f.x, f.y, 1.0, 0.7); w.fo_ring_soft(f.x, f.y, 0xD8B878) }; if f.t > 0.7 { f.to(FO_REST) } }
             3 => {
                 f.grip = 0.2
                 f.go = 1.0

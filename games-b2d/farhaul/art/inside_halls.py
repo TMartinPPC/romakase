@@ -1,37 +1,6 @@
 """The halls of the stations: the stalls, the columns, lamps and things of the six looks, one own thing for each of the 12 stations, and the dirt that all of them share. 0, 0 is on the floor."""
 from inside_dark import *
 
-PLANK, PLANK2, HULL, HULL2, OLD = "#6a4a32", "#4a3224", "#555a68", "#3a3e4a", "#8a6a34"
-
-
-def pole(x, y0, y1, c, w=7):
-    return line(f"M{x},{y0} V{y1}", INK, w + 7) + line(f"M{x},{y0} V{y1}", c, w) + line(f"M{x - w * .25:.1f},{y0} V{y1}", lt(c, .3), w * .25)
-
-
-def board(x, y, w, h, c=PLANK, t=0, nails=True):
-    return at(x, y, nbox(0, 0, w, h, c, 1, 4, 3, wr(f"M4,{h * .4:.0f} h{w * .5:.0f} M{w * .3:.0f},{h * .7:.0f} h{w * .5:.0f}", 1.6, op=.6)) + (bolts([(5, h / 2), (w - 5, h / 2)], 1.8, "#8f8a96") if nails else ""), t)
-
-
-def planks(x, y, w, h, n, c=PLANK, seed=1):
-    q = random.Random(seed)
-    return "".join(board(x + i * w / n, y + q.uniform(-3, 3), w / n - 1, h + q.uniform(-2, 4), mix(c, INK, q.uniform(0, .25)), 0) for i in range(n))
-
-
-def jar(x, y, c, what="", h=26, w=20):
-    return at(x, y, path(box(-w / 2, -h, w, h, 4), mix(c, "#1a2420", .35), 3.6) + what + line(f"M{-w / 2 + 4},{-h + 6} v{h * .4:.0f}", "#cfe0d8", 2, 'opacity=".7"') + nbox(-w / 2 - 1, -h - 6, w + 2, 7, "#6a6f7c", 1, 3, 2))
-
-
-def candle(x, y, h=20, on=True):
-    return at(x, y, noir(f"M-5,0 V{-h} H5 V0 Z", "#c9b890", 3, 3) + line(f"M-4,{-h} q-2,6 0,{h * .5:.0f}", "#e8dcb8", 2.4) + line(f"M0,{-h} v-5", INK, 2.4) + (path(f"M0,{-h - 16} q6,7 0,13 q-6,-6 0,-13 Z", "#ffb43a", 2.2) if on else line(f"M0,{-h - 6} q4,-8 -1,-14", "#8a8590", 1.8, 'opacity=".6"')))
-
-
-def meat(x, y, l=60, c="#7a2a2c", turn=0):
-    return at(x, y, line("M0,-14 V2", INK, 5) + line("M0,-14 V2", "#a8adba", 2) + noir(f"M-7,0 C-22,{l * .3:.0f} -20,{l * .7:.0f} -6,{l} C6,{l + 6} 18,{l * .8:.0f} 16,{l * .5:.0f} C15,{l * .25:.0f} 10,{l * .1:.0f} 7,0 Z", c, 4, 5, line(f"M-10,{l * .4:.0f} q10,-6 18,4 M-10,{l * .6:.0f} q10,-6 18,4 M-8,{l * .8:.0f} q8,-5 14,3", "#c9a890", 3)) + oval(0, l * .16, 5, 4, BONE, 2.4) + line(f"M2,{l + 4} v8", BLOOD, 2.4), turn)
-
-
-def gun(x, y, k=1.0, turn=0, c="#4a4f5c"):
-    return at(x, y, noir("M-34,-5 H46 V2 H14 L12,8 H0 L-4,20 H-12 L-10,6 L-30,12 L-36,10 Z", c, 3.6, 3) + line("M-28,6 L-34,8", "#6a4a32", 5) + line("M14,-3 H44", "#9aa0b0", 1.8), turn, k)
-
 
 def stalls(p):
     # the gate to the own ship: an air lock that has seen fights
@@ -69,10 +38,6 @@ def stalls(p):
     p.add("st_barf", noir("M-120,0 L-116,-62 H116 L120,0 Z", PLANK2, 5.5, 9, line("M-80,-60 V-4 M-40,-60 V-4 M0,-60 V-4 M40,-60 V-4 M80,-60 V-4", INK, 3) + grime(-116, -62, 232, 60, 3, 12)) + nbox(-128, -74, 256, 14, "#5a3422", 2, 5.5, 5) + line("M-112,-10 H112", INK, 8) + line("M-112,-10 H112", OLD, 3.6) + whisky(-88, -74, 1.0, "#8a4a1a", .6) + "".join(at(x, -74, path("M-6,0 L-7,-13 H7 L6,0 Z", "#8fa0a0", 2.6, more='fill-opacity=".6"') + path("M-6,0 L-6.4,-6 H6.4 L6,0 Z", "#a85a1a", 0)) for x in (-64, 30, 48)) + whisky(74, -78, .9, "#5a6a2c", .3, 90) + candle(100, -74, 12) + hole(-60, -30, 4.4) + hole(20, -40, 4) + blood(66, -30, 9, 4, BLOOD2, 2) + stool(-78) + stool(6) + at(92, -6, line("M0,-8 L-34,-14 M0,-18 V4", INK, 9) + nbox(-1, -22, 10, 30, "#4a1c20", 2, 4.4, 3)))
     # a hall ends at a lift that nobody repairs
     p.add("st_lift", nbox(-84, -196, 168, 196, HULL2, 2, 5.5, 9, grime(-84, -196, 168, 150, 6, 12, RUST2, .7)) + path(box(-66, -168, 132, 168, 2), "#0c0a10", 5) + nbox(-66, -168, 52, 168, HULL, 0, 4.6, 8) + nbox(28, -168, 38, 168, HULL, 0, 4.6, 8) + cable("M0,-168 C4,-120 -6,-100 2,-60", "#8a6a2c", 3) + hazard(-66, -12, 132, 12, 3.4) + board(-84, -120, 170, 20, PLANK, -9) + board(-84, -66, 170, 20, PLANK2, 8) + nbox(-46, -232, 92, 30, "#141018", 2, 5, 4) + oval(-24, -217, 6, 6, "#e0402a", 3) + line("M-6,-217 H34", "#8e2a24", 5) + smear(-40, -80, 40, 30, BLOOD, .9, -60) + "".join(line(f"M{-22 + i * 6},-112 v{40 + i % 2 * 12}", BLOOD, 4) for i in range(4)))
-
-
-def patch_(x, y, w, h, c, t=0):
-    return at(x, y, path(box(0, 0, w, h, 1), c, 2.6) + "".join(line(f"M{i},-4 v7 M{i},{h - 3} v7", INK, 1.8) for i in range(4, w, 7)), t)
 
 
 def looks(p):
@@ -120,11 +85,6 @@ def looks(p):
     p.add("ne_light3", neon("M-18,-22 H18 L2,0 V18 M-10,20 H14 M-10,-12 H10", "#d93a5a", "M18,-22 L26,-30"))
     p.add("ne_light4", neon("M-24,16 L10,-18 M4,-24 L16,-12", "#5aa8c0", "M-10,-14 L20,16 M-24,-8 a12,12 0 0,1 16,-14"))
     p.add("ne_light5", neon("M-18,-20 H18 V20 H-18 Z M-8,-8 H8", "#8aa83a", "M-8,2 H8 M-8,11 H2"))
-
-
-def standing(c, coat="#4a4a44", hat=True):
-    """Somebody who stands still, about 150 high."""
-    return noir("M-14,0 L-13,-60 H13 L14,0 H4 L0,-46 L-4,0 Z", mix(coat, INK, .3), 4, 5) + noir("M-26,-54 L-24,-104 C-20,-116 20,-116 24,-104 L26,-54 Q0,-46 -26,-54 Z", coat, 4.4, 6) + line("M-24,-100 C-32,-84 -30,-70 -14,-72 M24,-100 C32,-84 30,-70 14,-72", INK, 12) + line("M-24,-100 C-32,-84 -30,-70 -14,-72 M24,-100 C32,-84 30,-70 14,-72", mix(coat, INK, .15), 6) + noir("M-13,-118 C-15,-144 15,-144 13,-118 C12,-106 -12,-106 -13,-118 Z", c, 4.2, 4) + line("M-7,-124 h4 M4,-124 h4 M-4,-114 q4,-3 8,0", INK, 2.6) + (noir("M-18,-130 C-14,-152 14,-152 18,-130 L22,-127 H-22 Z", "#33292a", 4, 4) if hat else "")
 
 
 def stations(p):

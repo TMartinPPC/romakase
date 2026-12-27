@@ -25,11 +25,20 @@ fn in_picture(mut g: b2d.Game, a: Art, b: Book, pic: u32, id: u32, x: f32, y: f3
             draw_sign(mut g, a, if on { SIGN_LAMP } else { SIGN_DARK }, x + 12.0 * size, y + 8.0 * size, 0.0, size * 0.62)
         }
         PIC_ORES => { in_with(mut g, a, X_CRATE0, x, y + 24.0 * size, 0.0, size * 1.15, size * 1.15); draw_item(mut g, a, 0, x - 13.0 * size, y - 14.0 * size, size * 0.6); draw_item(mut g, a, 4, x + 13.0 * size, y - 15.0 * size, size * 0.6); draw_item(mut g, a, 10, x, y - 20.0 * size, size * 0.6) }
+        PIC_DICE => {
+            // The head of the one who plays, and two dice in front of it.
+            g.color(hex(0xFFFFFF))
+            in_hall_with(mut g, a, [Z_TB_BODY0, Z_TB_BODY1, Z_TB_BODY2][(id % 3).to_u64()], x, y + 27.0 * size, 0.0, size * 0.17, size * 0.13)
+            in_hall_with(mut g, a, [Z_TB_HEAD0, Z_TB_HEAD1, Z_TB_HEAD2][(id % 3).to_u64()], x, y - 1.0 * size, 0.04 * sin(t * 1.3), size * 0.26, size * 0.26)
+            dc_die(mut g, a, 1, x + 14.0 * size, y + 18.0 * size, 0.2, size * 0.27)
+            dc_die(mut g, a, 5, x - 15.0 * size, y + 19.0 * size, -0.2, size * 0.27)
+        }
+        PIC_DRINK => { in_drink(mut g, a, id, x, y, size, t) }
         PIC_FACE => { draw_face(mut g, a, id, x, y, size * 0.4, t, false) }
         _ => {
-            g.color(hex(0x4A5480))
+            g.color(hex(0x4E3E38))
             g.circle(x, y, 20.0 * size)
-            g.color(hex(0x8F9AC8))
+            g.color(hex(0x8A7A6E))
             g.font(a.title.sized(30.0 * size))
             g.text("?", x - g.text_width("?") * 0.5, y - g.line_height() * 0.5)
         }
@@ -51,11 +60,11 @@ fn in_planet(mut g: b2d.Game, a: Art, id: u32, x: f32, y: f32, r: f32) needs { b
         g.color(if i % 2 == 0 { hex(p.dark).with_alpha(0.55) } else { hex(p.air).with_alpha(0.5) })
         g.ellipse(x - r * 0.1 + cos(q) * d, y - r * 0.1 + sin(q) * d, r * (0.22 - 0.02 * i.to_f32()), r * 0.12)
     }
-    g.color(hex(0xFFFFFF).with_alpha(0.55))
+    g.color(hex(0xFFFFFF).with_alpha(0.12))
     g.ellipse(x - r * 0.42, y - r * 0.48, r * 0.2, r * 0.12)
 }
 fn in_bowl(mut g: b2d.Game, a: Art, id: u32, x: f32, y: f32, size: f32, t: f32) needs { b2d.Host } {
-    let (soup, bowl) = ([0x8FD96Fu32, 0xFFE08A, 0xFF7A4F][(id % 3).to_u64()], [0x5B8DEFu32, 0xE0483F, 0x7A5AA8][(id % 3).to_u64()])
+    let (soup, bowl) = ([0x5E6A26u32, 0x9A6A2A, 0x6A1E14][(id % 3).to_u64()], [0x5A5F66u32, 0x6A5038, 0x46424A][(id % 3).to_u64()])
     let s = size
     in_steam(mut g, a, x - 4.0 * s, y - 14.0 * s, 0xFFFFFF, t, 22.0 * s, 0.6)
     g.color(hex(INK))
@@ -67,11 +76,62 @@ fn in_bowl(mut g: b2d.Game, a: Art, id: u32, x: f32, y: f32, size: f32, t: f32) 
     g.round_rect(x - 15.0 * s, y + 6.0 * s, 18.0 * s, 3.0 * s, 1.5 * s)
     g.color(hex(soup))
     g.ellipse(x, y - 1.0 * s, 22.0 * s, 7.0 * s)
+    // Something always looks back, or it has bones.
     match id % 3 {
-        1 => { g.color(hex(0xFFF6D0)); g.line_width(2.4 * s); for i in 0..4u32 { let k = i.to_f32() * 9.0 - 14.0; g.arc(x + k * s, y - 1.0 * s, 5.0 * s, 3.3, 6.1) }; draw_item(mut g, a, 22, x + 9.0 * s, y - 7.0 * s, s * 0.45) }
-        0 => { g.color(hex(0xD8FFB0)); g.circle(x - 8.0 * s, y - 2.0 * s, 3.4 * s); g.circle(x + 6.0 * s, y - 1.0 * s, 4.4 * s); g.color(hex(0x3F7A2F)); g.circle(x + 6.0 * s, y - 1.0 * s, 1.6 * s) }
-        _ => { g.color(hex(0xFFD24A)); g.circle(x - 6.0 * s, y - 2.0 * s, 3.0 * s); g.color(hex(0x4F9E54)); g.ellipse(x + 7.0 * s, y - 2.0 * s, 6.0 * s, 2.4 * s) }
+        0 => {
+            g.color(hex(0x3E4818))
+            g.circle(x - 11.0 * s, y - 1.0 * s, 3.0 * s)
+            g.circle(x + 12.0 * s, y + 0.5 * s, 2.2 * s)
+            g.color(hex(INK))
+            g.circle(x + 2.0 * s, y - 4.0 * s, 6.4 * s)
+            g.color(hex(0xD8CFA8))
+            g.circle(x + 2.0 * s, y - 4.0 * s, 5.0 * s)
+            g.color(hex(0x9E1420))
+            g.circle(x + 3.0 * s, y - 4.0 * s, 2.6 * s)
+            g.color(hex(INK))
+            g.circle(x + 3.4 * s, y - 4.0 * s, 1.3 * s)
+        }
+        1 => {
+            // The can stands in it, open.
+            g.color(hex(INK))
+            g.round_rect(x - 9.0 * s, y - 25.0 * s, 18.0 * s, 25.0 * s, 3.0 * s)
+            g.color(hex(0x7A7468))
+            g.rect(x - 7.0 * s, y - 22.0 * s, 14.0 * s, 20.0 * s)
+            g.color(hex(0x6E2024))
+            g.rect(x - 7.0 * s, y - 17.0 * s, 14.0 * s, 9.0 * s)
+            g.color(hex(0xE4D8C8))
+            g.font(a.title.sized(11.0 * s))
+            g.text("?", x - g.text_width("?") * 0.5, y - 12.5 * s - g.line_height() * 0.5)
+        }
+        _ => {
+            g.line_width(6.0 * s)
+            g.color(hex(INK))
+            g.line(x - 8.0 * s, y - 2.0 * s, x + 12.0 * s, y - 19.0 * s)
+            g.circle(x + 13.0 * s, y - 21.0 * s, 4.6 * s)
+            g.line_width(3.0 * s)
+            g.color(hex(0xCFC29A))
+            g.line(x - 8.0 * s, y - 2.0 * s, x + 12.0 * s, y - 19.0 * s)
+            g.circle(x + 13.0 * s, y - 21.0 * s, 3.0 * s)
+            g.circle(x + 10.0 * s, y - 22.0 * s, 2.6 * s)
+        }
     }
+}
+/// A bottle and a full glass. The color tells which one it is.
+fn in_drink(mut g: b2d.Game, a: Art, id: u32, x: f32, y: f32, size: f32, t: f32) needs { b2d.Host } {
+    let s = size
+    let c = hex([0xC8C8A8u32, 0xD08A22, 0x8E2A16][(id % 3).to_u64()])
+    in_glow(mut g, a, x, y, 34.0 * s, [0xB8B890u32, 0xD08A22, 0xB03A1E][(id % 3).to_u64()], 0.45)
+    g.color(hex(0xFFFFFF).mix(c, 0.45))
+    in_hall_with(mut g, a, Z_TB_BOTTLE, x - 7.0 * s, y + 23.0 * s, 0.0, s * 0.42, s * 0.42)
+    // The glass is full, and it moves a little.
+    let (gx, gy) = (x + 13.0 * s, y + 24.0 * s)
+    g.color(hex(INK))
+    g.polygon([gx - 11.0 * s, gy - 22.0 * s, gx + 11.0 * s, gy - 22.0 * s, gx + 8.5 * s, gy + 1.0 * s, gx - 8.5 * s, gy + 1.0 * s])
+    g.color(hex(0x5A6468))
+    g.polygon([gx - 8.6 * s, gy - 20.0 * s, gx + 8.6 * s, gy - 20.0 * s, gx + 6.6 * s, gy - 1.0 * s, gx - 6.6 * s, gy - 1.0 * s])
+    let up = 0.8 * s * sin(t * 2.4)
+    g.color(c)
+    g.polygon([gx - 8.0 * s, gy - 14.0 * s + up, gx + 8.0 * s, gy - 14.0 * s - up, gx + 6.6 * s, gy - 1.0 * s, gx - 6.6 * s, gy - 1.0 * s])
 }
 fn in_disc(mut g: b2d.Game, id: u32, on: bool, x: f32, y: f32, size: f32, t: f32) needs { b2d.Host } {
     g.push()
@@ -79,7 +139,7 @@ fn in_disc(mut g: b2d.Game, id: u32, on: bool, x: f32, y: f32, size: f32, t: f32
     g.scale(size, size)
     g.color(hex(INK))
     g.circle(0.0, 0.0, 25.0)
-    g.color(hex(if on { 0x2C2440 } else { 0x3F476E }))
+    g.color(hex(if on { 0x2C2440 } else { 0x3A3236 }))
     g.circle(0.0, 0.0, 22.5)
     if on {
         g.color(hex(0xFFFFFF).with_alpha(0.16))
@@ -90,7 +150,7 @@ fn in_disc(mut g: b2d.Game, id: u32, on: bool, x: f32, y: f32, size: f32, t: f32
         g.color(hex(0xFFFFFF).with_alpha(0.22))
         g.pie(0.0, 0.0, 21.5, 0.2, 0.75)
         g.pie(0.0, 0.0, 21.5, 0.2 + TURN * 0.5, 0.75 + TURN * 0.5)
-        g.color(hex([0xFF8A3Du32, 0xFFC83B, 0x5CE1FF, 0x8FD96F, 0x9C8CFF, 0xFF9BE0][(id % 6).to_u64()]))
+        g.color(hex([0xA8501Eu32, 0xB08A2A, 0x5A7A80, 0x6A7A3A, 0x8E2024, 0x8A7A6A][(id % 6).to_u64()]))
         g.circle(0.0, 0.0, 11.0)
         g.color(hex(0xFFFFFF))
         g.round_rect(-6.0, -6.5, 12.0, 3.0, 1.5)
@@ -105,10 +165,18 @@ fn in_job(mut g: b2d.Game, a: Art, id: u32, x: f32, y: f32, size: f32, t: f32) n
     if id < 200 { draw_foe_card(mut g, a, id - 100, x, y + 25.0 * size, size * 0.42, t); return }
     if id == 200 {
         in_with(mut g, a, X_CRATE1, x, y + 23.0 * size, 0.04 * sin(t * 2.0), size * 1.25, size * 1.25)
-        g.color(hex(0xE0483F))
-        g.rect(x - 3.0 * size, y - 20.0 * size, 6.0 * size, 42.0 * size)
-        g.ellipse(x - 7.0 * size, y - 22.0 * size, 7.0 * size, 4.0 * size)
-        g.ellipse(x + 7.0 * size, y - 22.0 * size, 7.0 * size, 4.0 * size)
+        // Two straps, a seal, and it is warm.
+        in_glow(mut g, a, x, y + 2.0 * size, 30.0 * size, 0xFF5A1E, 0.24 + 0.08 * sin(t * 1.4))
+        for q in [-11.0f32, 11.0] {
+            g.color(hex(INK))
+            g.rect(x + (q - 3.2) * size, y - 18.0 * size, 6.4 * size, 41.0 * size)
+            g.color(hex(0x5A4A3A))
+            g.rect(x + (q - 1.6) * size, y - 18.0 * size, 3.2 * size, 41.0 * size)
+        }
+        g.color(hex(INK))
+        g.circle(x, y + 1.0 * size, 8.4 * size)
+        g.color(hex(0x9E1420))
+        g.circle(x, y + 1.0 * size, 6.2 * size)
         return
     }
     if id == 201 {
@@ -119,11 +187,11 @@ fn in_job(mut g: b2d.Game, a: Art, id: u32, x: f32, y: f32, size: f32, t: f32) n
         g.turn(-0.3 + 0.06 * sin(t * 2.0))
         g.color(hex(INK))
         g.polygon([-24.0, -17.0, 26.0, 0.0, -24.0, 17.0, -13.0, 0.0])
-        g.color(hex(0xD9365A))
+        g.color(hex(0x7A1E22))
         g.polygon([-18.0, -11.5, 18.0, 0.0, -9.0, 0.0])
-        g.color(hex(0x8E1F40))
+        g.color(hex(0x4A1216))
         g.polygon([-18.0, 11.5, 18.0, 0.0, -9.0, 0.0])
-        g.color(hex(0xFFE08A))
+        g.color(hex(0xE8803A))
         g.circle(4.0, -1.5, 3.4)
         g.pop()
         return
@@ -141,7 +209,7 @@ fn in_mark(mut g: b2d.Game, a: Art, mark: u32, x: f32, y: f32, size: f32) needs 
             let k = 13.0 * size
             g.color(hex(INK))
             g.triangle(x - k * 1.25, y - up * k * 0.85, x + k * 1.25, y - up * k * 0.85, x, y + up * k * 1.25)
-            g.color(hex(if mark == 4 { 0x7BE36A } else { 0xFF7A6B }))
+            g.color(hex(if mark == 4 { 0xA8C860 } else { 0xFF7A6B }))
             g.triangle(x - k * 0.8, y - up * k * 0.6, x + k * 0.8, y - up * k * 0.6, x, y + up * k * 0.85)
         }
         _ => {}
@@ -151,7 +219,7 @@ fn in_mark(mut g: b2d.Game, a: Art, mark: u32, x: f32, y: f32, size: f32) needs 
 fn in_board(mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, title: str, who: u32, color: u32, age: f32, t: f32) -> (f32, f32, f32, f32) needs { b2d.Host } {
     let w = rk.min(v.w - 24.0, 1090.0)
     let (x, y, h) = ((v.w - w) * 0.5, 16.0f32, v.h - 78.0)
-    g.color(hex(0x0B0D22).with_alpha(0.62 * rk.min(1.0, age * 6.0)))
+    g.color(hex(0x080508).with_alpha(0.62 * rk.min(1.0, age * 6.0)))
     g.rect(0.0, 0.0, v.w, v.h)
     // The frame: plates with rivets.
     g.color(hex(INK))
@@ -164,22 +232,22 @@ fn in_board(mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, title: str
     g.round_rect(x + 18.0, y + 5.0, w - 36.0, 4.0, 2.0)
     g.color(hex(INK))
     g.round_rect(x + 10.0, y + 62.0, w - 20.0, h - 80.0, 16.0)
-    rk.sky(mut g, a.white, x + 15.0, y + 72.0, w - 30.0, h - 100.0, hex(0x262C52), hex(0x1A1E3C))
-    g.color(hex(0x262C52))
+    rk.sky(mut g, a.white, x + 15.0, y + 72.0, w - 30.0, h - 100.0, hex(0x241A1E), hex(0x140E12))
+    g.color(hex(0x241A1E))
     g.round_rect(x + 14.0, y + 66.0, w - 28.0, 20.0, 10.0)
-    g.color(hex(0x1A1E3C))
+    g.color(hex(0x140E12))
     g.round_rect(x + 14.0, y + h - 40.0, w - 28.0, 18.0, 9.0)
     for (bx, by) in [(x + 14.0, y + 14.0), (x + w - 14.0, y + 14.0), (x + 14.0, y + h - 12.0), (x + w - 14.0, y + h - 12.0)] {
         g.color(hex(INK))
         g.circle(bx, by, 6.5)
-        g.color(hex(0xE4E9F7))
+        g.color(hex(0x9A8E80))
         g.circle(bx - 0.5, by - 0.5, 4.2)
     }
     let left = x + 34.0
     if who != 99 {
         g.color(hex(INK))
         g.circle(x + 62.0, y + 32.0, 41.0)
-        g.color(tone(PERSON[who.to_u64()].color, 0.8))
+        g.color(tone(PERSON[who.to_u64()].color, 0.42))
         g.circle(x + 62.0, y + 32.0, 36.0)
         draw_face(mut g, a, who, x + 62.0, y + 30.0, 0.56, t, age < 1.2 || sin(t * 0.5) > 0.9)
         left = x + 116.0
@@ -193,6 +261,7 @@ fn in_board(mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, title: str
 
 fn Desk.draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, t: f32) needs { b2d.Host } {
     if d.kind == DK_YARD { d.yard_draw(mut g, v, l, a, b, t); return }
+    if d.dice.mode != DC_OFF { d.dice_draw(mut g, v, l, a, b, t); return }
     let rise = 1.0 - rk.pop(d.age * 4.5)
     g.push()
     g.move_by(0.0, rise * 80.0)
@@ -209,9 +278,9 @@ fn Desk.draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Bo
             let on = i == d.tab
             g.color(hex(INK))
             g.round_rect(tx, y, tw, 40.0, 13.0)
-            g.color(if on { l.main } else { hex(0x4A5480) })
+            g.color(if on { l.main } else { hex(0x4E3E38) })
             g.round_rect(tx + 3.0, y + 3.0, tw - 6.0, 33.0, 10.0)
-            rk.plain(mut g, l, tabs[i], tx + tw * 0.5, y + 18.0, 25.0, if on { l.ink } else { hex(0xDDE3F7) }, .Middle)
+            rk.plain(mut g, l, tabs[i], tx + tw * 0.5, y + 18.0, 25.0, if on { l.ink } else { hex(0xE4D8C8) }, .Middle)
             tx += tw + 6.0
         }
         let _ = in_key(mut g, l, "R", tx + 2.0, y + 20.0)
@@ -223,8 +292,8 @@ fn Desk.draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Bo
     let cw = wide / cols.to_f32()
     let high = y + h - gy
     if list.len() == 0 {
-        rk.words(mut g, l, match d.kind { DK_BOARD => "Nothing here now", DK_HOLD | DK_COUNTER | DK_TRADER => "The hold is empty", _ => "Nothing here yet" }, x + w * 0.5, y + h * 0.42, 40.0, l.paper, .Middle)
-        rk.words(mut g, l, match d.kind { DK_BOARD => if d.tab == 0 { "Come back on another day" } else { "Take one from the list of new work" }, DK_HOLD | DK_COUNTER | DK_TRADER => "Land on a planet and dig", _ => "Look around on the planets" }, x + w * 0.5, y + h * 0.42 + 46.0, 28.0, hex(0xB9C4E6), .Middle)
+        rk.words(mut g, l, match d.kind { DK_BOARD => "Nothing here now", DK_HOLD | DK_COUNTER | DK_TRADER => "The hold is empty", _ => "Nothing. Not even dust" }, x + w * 0.5, y + h * 0.42, 40.0, l.paper, .Middle)
+        rk.words(mut g, l, match d.kind { DK_BOARD => if d.tab == 0 { "Nobody has a job for you today" } else { "Take one. The debt grows" }, DK_HOLD | DK_COUNTER | DK_TRADER => "Land on a planet and dig. Or bury", _ => "Look around on the planets" }, x + w * 0.5, y + h * 0.42 + 46.0, 28.0, hex(0xB8A690), .Middle)
         g.pop()
         if tabs.len() > 1 { rk.help(mut g, l, v, ["L R", "Pages", "B", "Back"]) } else { rk.help(mut g, l, v, ["B", "Back"]) }
         return
@@ -252,7 +321,7 @@ fn Desk.draw(mut d: Desk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Bo
     g.no_clip()
     if total > high / cell {
         let track = high - 12.0
-        g.color(hex(0x3A4270))
+        g.color(hex(0x3A2E2E))
         g.round_rect(x + wide + 2.0, gy, 6.0, track, 3.0)
         g.color(l.main)
         g.round_rect(x + wide + 2.0, gy + track * d.top / total, 6.0, track * rk.min(1.0, high / cell / total), 3.0)
@@ -269,7 +338,7 @@ fn Desk.cell(d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, e: Thing, x:
     let (px, py, pw, ph) = (x + 5.0 - grow, y + 4.0 - grow, w - 10.0 + grow * 2.0, h - 9.0 + grow * 2.0)
     let shut = e.mark == 2 || e.pic == PIC_DARK
     if on { g.color(l.main); g.round_rect(px - 4.0, py - 4.0, pw + 8.0, ph + 8.0, 18.0) } else { g.color(hex(INK)); g.round_rect(px - 3.0, py - 3.0, pw + 6.0, ph + 7.0, 17.0) }
-    let base = hex(e.color).mix(hex(0x39426E), if shut { 0.75 } else { 0.42 })
+    let base = hex(e.color).mix(hex(0x382C2C), if shut { 0.8 } else { 0.58 })
     g.color(base.mix(hex(INK), 0.35))
     g.round_rect(px, py, pw, ph, 14.0)
     g.color(base)
@@ -286,11 +355,11 @@ fn Desk.cell(d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, e: Thing, x:
         if e.gives > 0 || e.coins > 0 {
             draw_coin(mut g, a, px + 94.0, py + ph * 0.5 + 17.0, 0.8)
             rk.words(mut g, l, "${if e.gives > 0 { e.gives } else { e.coins }}", px + 110.0, py + ph * 0.5 + 16.0, 24.0, if e.gives > 0 || b.coins >= e.coins { l.main } else { hex(0xFF8A7A) }, .Left)
-        } else if e.badge != "" { rk.words(mut g, l, e.badge, px + 82.0, py + ph * 0.5 + 16.0, 24.0, hex(0xC9D4F5), .Left) } else if e.many > 0 {
+        } else if e.badge != "" { rk.words(mut g, l, e.badge, px + 82.0, py + ph * 0.5 + 16.0, 24.0, hex(0xD0C0AC), .Left) } else if e.many > 0 {
             draw_item(mut g, a, e.ore, px + 94.0, py + ph * 0.5 + 16.0, 0.5)
-            rk.words(mut g, l, "${e.many}", px + 112.0, py + ph * 0.5 + 16.0, 24.0, if b.have(e.ore) >= e.many { hex(0xC9D4F5) } else { hex(0xFF8A7A) }, .Left)
+            rk.words(mut g, l, "${e.many}", px + 112.0, py + ph * 0.5 + 16.0, 24.0, if b.have(e.ore) >= e.many { hex(0xD0C0AC) } else { hex(0xFF8A7A) }, .Left)
         }
-        if e.badge != "" && (e.coins > 0 || e.gives > 0) { rk.words(mut g, l, e.badge, px + pw - 16.0, py + ph * 0.5 + 16.0, 24.0, hex(0xC9D4F5), .Right) }
+        if e.badge != "" && (e.coins > 0 || e.gives > 0) { rk.words(mut g, l, e.badge, px + pw - 16.0, py + ph * 0.5 + 16.0, 24.0, hex(0xD0C0AC), .Right) }
         in_mark(mut g, a, e.mark, px + pw - 22.0, py + 20.0, 0.72)
         return
     }
@@ -311,21 +380,20 @@ fn Desk.card(mut d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, e: Thing
     let px = x + shake
     g.color(hex(INK))
     g.round_rect(px - 4.0, y - 4.0, w + 8.0, h + 8.0, 20.0)
-    g.color(hex(0x39426E))
+    g.color(hex(0x382C2C))
     g.round_rect(px, y, w, h, 16.0)
     // The tile with the large picture: rays that turn, and a light.
-    let base = hex(e.color).mix(hex(0x39426E), if e.pic == PIC_DARK { 0.7 } else { 0.25 })
+    let base = hex(e.color).mix(hex(0x382C2C), if e.pic == PIC_DARK { 0.7 } else { 0.5 })
     let ph: f32 = 178.0
-    g.color(base.mix(hex(INK), 0.25))
+    g.color(base.mix(hex(INK), 0.5))
     g.round_rect(px + 8.0, y + 8.0, w - 16.0, ph, 12.0)
     let (mx, my) = (px + w * 0.5, y + 8.0 + ph * 0.5)
-    g.color(base.mix(hex(0xFFFFFF), 0.12))
-    for i in 0..7u32 {
-        let q = i.to_f32() * TURN / 7.0 + t * 0.12
-        // The rays stay inside of the tile.
-        let far = rk.min(ph * 0.5 / rk.max(0.05, abs(sin(q))), (w * 0.5 - 10.0) / rk.max(0.05, abs(cos(q)))) * 0.92
-        g.triangle(mx, my, mx + cos(q - 0.17) * far, my + sin(q - 0.17) * far, mx + cos(q + 0.17) * far, my + sin(q + 0.17) * far)
-    }
+    // One lamp hangs over it, and the light falls down in a cone.
+    let hot = hex(0xFFC27A).with_alpha(0.3 + 0.02 * sin(t * 9.0))
+    let cold = hex(0xFFC27A).with_alpha(0.02)
+    g.quad(a.white, b2d.Corner { x: mx - 14.0, y: y + 10.0, color: hot }, b2d.Corner { x: mx + 14.0, y: y + 10.0, color: hot }, b2d.Corner { x: mx + w * 0.4, y: y + ph + 6.0, color: cold }, b2d.Corner { x: mx - w * 0.4, y: y + ph + 6.0, color: cold })
+    g.color(hex(0x0A0710).with_alpha(0.5))
+    g.ellipse(mx, y + ph - 6.0, 92.0, 12.0)
     in_glow(mut g, a, mx, my, 96.0, e.color, 0.55)
     let pop = 1.0 + (if d.glad < 0.5 { 0.35 * sin(d.glad * 6.283) * (1.0 - d.glad * 2.0) } else { 0.0 }) + 0.02 * sin(t * 2.0)
     in_picture(mut g, a, b, e.pic, e.id, mx, my + 3.0 * sin(t * 1.7), (if e.pic == PIC_FOE && e.id >= BOSS { 2.3 } else { 2.7 }) * pop, t)
@@ -335,19 +403,19 @@ fn Desk.card(mut d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, e: Thing
     let size = 34.0 * rk.min(1.0, (w - 24.0) / rk.max(1.0, g.text_width(e.name)))
     rk.words(mut g, l, e.name, px + w * 0.5, y + ph + 34.0, size, l.paper, .Middle)
     g.font(l.font.sized(25.0))
-    g.color(hex(0xDDE3F7))
+    g.color(hex(0xE4D8C8))
     let th = g.text_height(e.what, w - 36.0)
     g.text_in(e.what, px + 18.0, y + ph + 58.0, w - 36.0, .Center)
     let fy = y + ph + 58.0 + th + 22.0
     let step: f32 = if e.facts.len() > 2 { 32.0 } else { 36.0 }
     for (word, now, later) in e.facts {
-        rk.plain(mut g, l, word, px + 22.0, fy, 24.0, hex(0xAEBBE3), .Left)
+        rk.plain(mut g, l, word, px + 22.0, fy, 24.0, hex(0xB8A690), .Left)
         if later != "" {
             g.font(l.font.sized(26.0))
             let lw = g.text_width(later)
-            rk.words(mut g, l, later, px + w - 22.0, fy, 26.0, hex(0x9BF08A), .Right)
+            rk.words(mut g, l, later, px + w - 22.0, fy, 26.0, hex(0xA8C860), .Right)
             let ax = px + w - 44.0 - lw
-            g.color(hex(0x9BF08A))
+            g.color(hex(0xA8C860))
             g.triangle(ax - 8.0, fy - 8.0, ax + 6.0, fy, ax - 8.0, fy + 8.0)
             rk.words(mut g, l, now, ax - 20.0, fy, 26.0, l.paper, .Right)
         } else { rk.words(mut g, l, now, px + w - 22.0, fy, 25.0, l.paper, .Right) }
@@ -359,7 +427,7 @@ fn Desk.card(mut d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, e: Thing
     let button = if e.a == "" && e.why == "" { bottom } else { bottom - 52.0 - (if two { 46.0 } else { 0.0 }) }
     if e.coins > 0 || e.many > 0 || e.gives > 0 { in_price(mut g, l, a, b, e.coins, if e.many > 0 { e.ore } else { 99 }, e.many, e.gives, px + w * 0.5, button - 30.0) }
     if e.why != "" {
-        let red = if d.sad < 0.5 { hex(0xE0483F) } else { hex(0x5A3A55) }
+        let red = if d.sad < 0.5 { hex(0xE0483F) } else { hex(0x4A1E22) }
         g.color(hex(INK))
         g.round_rect(px + 12.0, button - 2.0, w - 24.0, 52.0, 15.0)
         g.color(red)
@@ -382,7 +450,7 @@ fn in_button(mut g: b2d.Game, l: rk.Look, key: str, what: str, x: f32, y: f32, w
     let k = if main { 1.0 + 1.0 * sin(t * 5.0) } else { 0.0 }
     g.color(hex(INK))
     g.round_rect(x - k, y - 2.0 - k, w + k * 2.0, h + k * 2.0, 15.0)
-    let c = if main { l.main } else { hex(0x55619A) }
+    let c = if main { l.main } else { hex(0x5C4A40) }
     g.color(c.mix(hex(INK), 0.3))
     g.round_rect(x + 3.0 - k, y + 1.0 - k, w - 6.0 + k * 2.0, h - 6.0 + k * 2.0, 12.0)
     g.color(c)

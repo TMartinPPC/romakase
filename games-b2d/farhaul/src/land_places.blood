@@ -7,10 +7,10 @@ fn LaPlaceArt.load(mut g: b2d.Game, s: rk.Sheet) -> LaPlaceArt needs { b2d.Host 
     let nests: Vec<rk.Part> = []
     for i in 0..LANDS { nests.push(s.part("nest${i}")?) }
     LaPlaceArt {
-        lamp: la_parts(s, ["lamp_foot", "lamp_runes", "lamp_dark", "lamp_lit", "lamp_head", "lamp_cap"])?, nests: move nests
-        bits: la_parts(s, ["box", "box_open", "gate", "gate_on", "gate_cap", "lost", "lost_arm", "sign", "sign_on", "vein", "vein_front", "nest_off"])?
+        lamp: la_parts(s, ["lamp_foot", "lamp_glow1", "lamp_dark", "lamp_glow2", "lamp_head", "lamp_cap"])?, nests: move nests
+        bits: la_parts(s, ["box", "box_open", "gate", "gate_glow", "gate_cap", "lost", "lost_arm", "term", "term_glow", "vein", "vein_front", "nest_off"])?
         wind: la_parts(s, ["w_dot", "w_flake", "w_leaf", "w_petal", "w_streak", "w_ring", "w_star", "w_feather", "w_note", "w_paper", "w_gear"])?
-        alive: la_parts(s, ["bird", "bird_wing", "moth", "moth_wing", "beetle", "fish", "jelly", "drone", "drone_blade"])?
+        alive: la_parts(s, ["bird", "bird_wing", "moth", "moth_wing", "beetle", "fish", "jelly", "drone", "drone_blade", "worm"])?
         live: g.load_image("la_live.png")?
     }
 }
@@ -64,7 +64,7 @@ fn la_beam(mut g: b2d.Game, a: Art, x: f32, y: f32, angle: f32, long: f32, k: f3
     let n = rk.max(1.0, hypot(nx, ny))
     let (ux, uy) = (nx / n, ny / n)
     let open = 0.5 + 0.5 * abs(c)
-    let gold = hex(0xFFD070)
+    let gold = hex(0xFF9440)
     // Along the beam: how far, half as wide, how bright.
     let cut = [(0.0f32, 20.0f32, 0.9f32), (0.3, 44.0, 0.62), (0.68, 78.0, 0.3), (1.0, 104.0, 0.0)]
     for i in 0..3u64 {
@@ -75,7 +75,7 @@ fn la_beam(mut g: b2d.Game, a: Art, x: f32, y: f32, angle: f32, long: f32, k: f3
         for way in [-1.0f32, 1.0] { g.quad(a.white, b2d.Corner { x: ax + ux * w0 * way, y: ay + uy * w0 * way, color: none }, b2d.Corner { x: bx + ux * w1 * way, y: by + uy * w1 * way, color: none }, b2d.Corner { x: bx, y: by, color: c1 }, b2d.Corner { x: ax, y: ay, color: c0 }) }
     }
 }
-/// The lamp of a planet: a tower of the old builders. `lit` goes from 0 to 1, so that it can wake slowly. Its light is 290 units above (x, y).
+/// The lamp of a planet: a furnace of the Company, with a mouth for its crates. `lit` goes from 0 to 1, so that it can wake slowly. Its light is 290 units above (x, y).
 fn draw_lamp(mut g: b2d.Game, a: Art, l: LaLook, x: f32, y: f32, size: f32, lit: f32, t: f32) needs { b2d.Host } {
     let p = a.land.places.lamp
     let top = y - 290.0 * size
@@ -83,13 +83,13 @@ fn draw_lamp(mut g: b2d.Game, a: Art, l: LaLook, x: f32, y: f32, size: f32, lit:
     g.ellipse(x + 10.0 * size, y + 4.0 * size, 128.0 * size, 38.0 * size)
     if lit > 0.0 {
         // Light on the ground, and behind the tower.
-        la_glow(mut g, a, x, y - 10.0, 330.0 * size, hex(0xFFB84A), 0.3 * lit)
-        la_glow(mut g, a, x, top, (250.0 + 14.0 * sin(t * 1.9)) * size, hex(0xFFC860), 0.62 * lit)
+        la_glow(mut g, a, x, y - 10.0, 330.0 * size, hex(0xFF7A28), 0.3 * lit)
+        la_glow(mut g, a, x, top, (240.0 + 30.0 * b2d.noise(t * 4.0, 1.0, 9)) * size, hex(0xFF8A34), 0.62 * lit)
         g.blend(.Add)
-        for i in 0..2u32 { let k = t * 0.55 + i.to_f32() * 3.1416; if sin(k) < 0.0 { la_beam(mut g, a, x, top, k, 520.0 * size, 0.5 * lit) } }
+        for i in 0..2u32 { let k = t * 0.55 + i.to_f32() * 3.1416; if sin(k) < 0.0 { la_beam(mut g, a, x, top, k, 520.0 * size, 0.34 * lit) } }
         g.blend(.Alpha)
     }
-    g.color(hex(0xFFFFFF).mix(hex(0xA8A8D8), 0.55 * (1.0 - lit)))
+    g.color(hex(0xFFFFFF).mix(hex(0x9898B0), 0.4 * (1.0 - lit)))
     rk.put_with(mut g, p[0], x, y, 0.0, size, size)
     // It sleeps: from time to time a small light shows that it still waits.
     let dream = rk.max(0.0, sin(t * 0.8) - 0.72) * 1.4
@@ -97,23 +97,23 @@ fn draw_lamp(mut g: b2d.Game, a: Art, l: LaLook, x: f32, y: f32, size: f32, lit:
     if runes > 0.01 { g.color(hex(0xFFFFFF).with_alpha(runes)); rk.put_with(mut g, p[1], x, y, 0.0, size, size) }
     g.color(hex(0xFFFFFF))
     rk.put_with(mut g, p[2], x, y, 0.0, size, size)
-    if dream > 0.0 && lit <= 0.0 { la_glow(mut g, a, x, top + 24.0 * size, 40.0 * size, hex(0xFF9D3B), dream) }
-    if lit > 0.0 { g.color(hex(0xFFFFFF).with_alpha(lit)); rk.put_with(mut g, p[3], x, y, 0.0, size, size) }
-    g.color(hex(0xFFFFFF).mix(hex(0xA8A8D8), 0.5 * (1.0 - lit)))
+    if dream > 0.0 && lit <= 0.0 { la_glow(mut g, a, x, top + 24.0 * size, 40.0 * size, hex(0xFF5A1E), dream) }
+    if lit > 0.0 { let k = 0.02 * sin(t * 7.0); g.color(hex(0xFFFFFF).with_alpha(lit * (0.86 + 0.14 * sin(t * 11.0) * sin(t * 3.1)))); rk.put_with(mut g, p[3], x, y, 0.0, size * (1.0 + k), size) }
+    g.color(hex(0xFFFFFF).mix(hex(0x9898B0), 0.4 * (1.0 - lit)))
     rk.put_with(mut g, p[4], x, y, 0.0, size, size)
     // Moss, snow or sand of the planet lies on it.
     g.color(hex(l.cap).mix(hex(l.night), 0.12 * (1.0 - lit)))
     rk.put_with(mut g, p[5], x, y, 0.0, size, size)
     if lit > 0.0 {
-        la_glow(mut g, a, x, top, 96.0 * size, hex(0xFFF2C0), 0.6 * lit)
+        la_glow(mut g, a, x, top, 96.0 * size, hex(0xFFC070), 0.5 * lit)
         g.blend(.Add)
-        for i in 0..2u32 { let k = t * 0.55 + i.to_f32() * 3.1416; if sin(k) >= 0.0 { la_beam(mut g, a, x, top, k, 520.0 * size, 0.55 * lit) } }
-        // Small lights that rise around it.
+        for i in 0..2u32 { let k = t * 0.55 + i.to_f32() * 3.1416; if sin(k) >= 0.0 { la_beam(mut g, a, x, top, k, 520.0 * size, 0.4 * lit) } }
+        // Ash that still burns goes up from it.
         for i in 0..9u32 {
             let k = t * (0.16 + 0.03 * (i % 4).to_f32()) + i.to_f32() * 0.37
             let f = k - floor(k)
-            g.color(hex(0xFFE9A0).with_alpha(lit * sin(f * 3.1416) * 0.9))
-            rk.glow_at(mut g, a.glow, x + (cos(i.to_f32() * 2.4 + t * 0.3) * 96.0) * size, y - f * 330.0 * size, 9.0)
+            g.color(hex(0xFF8A3A).with_alpha(lit * sin(f * 3.1416)))
+            rk.glow_at(mut g, a.glow, x + (cos(i.to_f32() * 2.4 + t * 0.3) * (20.0 + 90.0 * f)) * size, top + (60.0 - f * 250.0) * size, 7.0)
         }
         g.blend(.Alpha)
     }
@@ -131,22 +131,21 @@ fn draw_place(mut g: b2d.Game, a: Art, m: Map, p: Place, t: f32) needs { b2d.Hos
             la_shadow(mut g, l, x, y, 46.0)
             g.color(hex(0xFFFFFF))
             if p.done { rk.put(mut g, b[1], x, y); return }
-            // A closed box jumps a little: something is in it.
+            // Something in the closed crate still knocks.
             let k = t * 0.5 + phase - floor(t * 0.5 + phase)
             let hop = if k < 0.16 { abs(sin(k / 0.16 * 6.2832)) } else { 0.0 }
-            la_glow(mut g, a, x, y - 30.0, 70.0, hex(0xFFD24A), 0.22 + 0.08 * sin(t * 3.0))
+            la_glow(mut g, a, x + 24.0, y - 46.0, 46.0, hex(0xFF3A24), 0.3 + 0.3 * sin(t * 4.0))
             g.color(hex(0xFFFFFF))
             rk.put_with(mut g, b[0], x, y - hop * 5.0, sin(k * 60.0) * 0.05 * hop, 1.0 - 0.03 * hop, 1.0 + 0.05 * hop)
-            if k > 0.3 && k < 0.5 { let s = sin((k - 0.3) / 0.2 * 3.1416); rk.put_with(mut g, a.land.places.wind[6], x + 20.0, y - 46.0, k * 3.0, s * 1.3, s * 1.3) }
         }
         1 => {
             la_shadow(mut g, l, x, y, 74.0)
             let c = [l.a, l.rock.0, l.foam, l.ground.0, l.b, l.c, l.a, l.rock.0, l.a, l.b, l.rock.0, l.other.0][m.land.to_u64()]
-            g.color(hex(c).mix(hex(0xFFFFFF), 0.1))
+            g.color(hex(c).mix(hex(0xFFFFFF), 0.66))
             if p.done { rk.put(mut g, b[11], x, y); g.color(hex(0xFFFFFF)); return }
             la_glow(mut g, a, x, y - 34.0, 104.0, hex(l.c), 0.26 + 0.14 * sin(t * 2.6 + phase))
             let k = sin(t * 2.6 + phase) * 0.026
-            g.color(hex(c).mix(hex(0xFFFFFF), 0.1))
+            g.color(hex(c).mix(hex(0xFFFFFF), 0.66))
             rk.put_with(mut g, a.land.places.nests[m.land.to_u64()], x, y, 0.0, 1.0 + k, 1.0 - k)
         }
         2 => {
@@ -158,17 +157,20 @@ fn draw_place(mut g: b2d.Game, a: Art, m: Map, p: Place, t: f32) needs { b2d.Hos
             rk.put(mut g, b[3], x, y)
             g.color(hex(l.cap))
             rk.put(mut g, b[4], x, y)
-            if !p.done { la_glow(mut g, a, x, y - 40.0, 90.0, hex(0x74F2D6), 0.22 * on) }
+            if !p.done { la_glow(mut g, a, x, y - 40.0, 90.0, hex(0xFF9040), 0.2 * on) }
         }
         3 => { draw_lamp(mut g, a, l, x, y, 1.0, if p.done { 1.0 } else { 0.0 }, t) }
         4 => {
             if p.done { return }
             la_shadow(mut g, l, x, y, 30.0)
-            let hop = abs(sin(t * 3.2)) * 6.0
+            // Hurt, with the back against a stone. One arm holds the last flare.
+            let breath = 1.0 + 0.015 * sin(t * 2.2)
+            let flick = 0.7 + 0.3 * b2d.noise(t * 9.0, phase, 4)
             g.color(hex(0xFFFFFF))
-            rk.put_with(mut g, b[6], x - 17.0, y - 42.0 - hop, -0.5 + 0.2 * sin(t * 6.4), 1.0, 1.0)
-            rk.put_with(mut g, b[5], x, y - hop, 0.03 * sin(t * 3.2), 1.0, 1.0 + 0.02 * sin(t * 6.4))
-            rk.put_with(mut g, b[6], x + 19.0, y - 42.0 - hop, 0.6 + 0.5 * sin(t * 8.0), -1.0, 1.0)
+            rk.put_with(mut g, b[5], x, y, 0.0, 1.0, breath)
+            let sway = -0.2 + 0.24 * sin(t * 1.6)
+            rk.put_with(mut g, b[6], x - 18.0, y - 48.0 * breath, sway, 1.0, 1.0)
+            la_glow(mut g, a, x - 18.0 + sin(sway) * 58.0 + 9.0, y - 48.0 - cos(sway) * 58.0, 80.0, hex(0xFF4A28), 0.55 * flick)
         }
         _ => {
             la_shadow(mut g, l, x, y, 40.0)
@@ -179,9 +181,9 @@ fn draw_place(mut g: b2d.Game, a: Art, m: Map, p: Place, t: f32) needs { b2d.Hos
             if p.done || k > 0.34 {
                 g.color(hex(0xFFFFFF).with_alpha(if p.done { 1.0 } else { 0.7 + 0.3 * sin(t * 24.0) * sin(t * 1.7) }))
                 rk.put_with(mut g, b[8], x + 1.5 * sin(t * 1.3), y, 0.0, 1.0, 1.0)
-                la_glow(mut g, a, x, y - 72.0, 74.0, hex(0x5CE1C8), 0.3)
+                la_glow(mut g, a, x, y - 72.0, 74.0, hex(0xFFA030), 0.26)
             }
-            if !p.done { la_glow(mut g, a, x + 34.0, y - 134.0, 34.0, hex(0xFF6B5C), 0.5 + 0.5 * sin(t * 4.0)) }
+            if !p.done { la_glow(mut g, a, x + 20.0, y - 134.0, 34.0, hex(0xFF6B5C), 0.5 + 0.5 * sin(t * 4.0)) }
         }
     }
     g.color(hex(0xFFFFFF))

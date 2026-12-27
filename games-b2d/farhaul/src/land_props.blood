@@ -72,7 +72,7 @@ fn la_thing(mut g: b2d.Game, a: Art, l: LaLook, p: Prop, x: f32, y: f32, t: f32,
     let q = LA_PROP[n]
     let phase = p.x * 0.013 + p.y * 0.021
     let s = p.size
-    let side = if p.flip { -1.0 } else { 1.0 }
+    let side: f32 = if p.flip && !q.text { -1.0 } else { 1.0 }
     if q.wide > 0.0 && q.sort != LA_IN {
         g.color(hex(l.night).mix(hex(INK), 0.5).with_alpha(0.3 * see))
         g.ellipse(x + 5.0 * s, y + 3.0 * s, q.wide * s, q.wide * s * 0.3)
@@ -131,7 +131,7 @@ fn land_shine(mut g: b2d.Game, a: Art, m: Map, t: f32, x0: f32, y0: f32, x1: f32
         let n = p.kind.to_u64() % LA_PROPS
         let q = LA_PROP[n]
         let phase = p.x * 0.013 + p.y * 0.021
-        let (s, side) = (p.size, if p.flip { -1.0f32 } else { 1.0f32 })
+        let (s, side) = (p.size, if p.flip && !q.text { -1.0f32 } else { 1.0f32 })
         for i in 0..a.land.things[n].parts.len() {
             let e = a.land.things[n].parts[i]
             if e.moves != 3 && e.moves != 6 && e.moves != 8 && e.moves != 10 { continue }
@@ -155,6 +155,29 @@ fn land_shine(mut g: b2d.Game, a: Art, m: Map, t: f32, x0: f32, y0: f32, x1: f32
             rk.glow_at(mut g, a.glow, (i.to_f32() + 0.5) * TILE, (j.to_f32() + 0.5) * TILE * Q, 120.0)
         } }
     }
+    // Eyes at the edge of the light. They look at the hauler, and are gone when the light comes near.
+    let (cx, cy) = ((x0 + x1) * 0.5, (y0 + y1) * 0.5)
+    let cell = 290.0f32
+    let pale = hex(l.c).mix(hex(0xFFF0D0), 0.4)
+    for j in floor(y0 / cell).to_i32()..floor(y1 / cell).to_i32() + 1 { for i in floor(x0 / cell).to_i32()..floor(x1 / cell).to_i32() + 1 {
+        let h = la_hash(i, j, 95)
+        if h > 0.34 { continue }
+        let (x, y) = ((i.to_f32() + 0.1 + 0.8 * la_hash(i, j, 96)) * cell, (j.to_f32() + 0.1 + 0.8 * la_hash(i, j, 97)) * cell)
+        let see = rk.clamp((hypot(x - cx, y - cy) - 250.0) / 60.0, 0.0, 1.0)
+        // Each pair opens for some seconds, and closes again.
+        let w = t * (0.09 + 0.1 * h) + h * 40.0
+        let f = w - floor(w)
+        if see <= 0.0 || f > 0.62 { continue }
+        let s = m.tile(x, y)
+        if s == T_ROCK || s == T_DEEP { continue }
+        let open_ = see * rk.min(1.0, rk.min(f, 0.62 - f) * 14.0) * (if sin(t * 2.3 + h * 90.0) > 0.96 { 0.1 } else { 1.0 })
+        let wide = 5.0 + 9.0 * h
+        for n in 0..(if h < 0.05 { 3u32 } else { 2u32 }) {
+            let (ex, ey) = (x + (n.to_f32() - 0.5) * wide * 1.6, y * Q - 14.0 - 30.0 * h - (if n == 2 { 7.0 } else { 0.0 }))
+            g.color(pale.with_alpha(0.95 * open_))
+            rk.glow_at(mut g, a.glow, ex, ey, 4.0 + 7.0 * h)
+        }
+    } }
     g.blend(.Alpha)
     g.color(hex(0xFFFFFF))
 }

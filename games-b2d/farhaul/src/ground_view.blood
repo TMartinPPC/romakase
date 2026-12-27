@@ -229,6 +229,7 @@ fn Ground.draw_flat(mut w: Ground, mut g: b2d.Game, a: Art, b: Book, x0: f32, x1
     if !(w.scene == GR_S_LAND && w.scene_t < 2.7 || w.scene == GR_S_HOME && w.scene_t > 0.42) { g.ellipse(q.x + 2.0, q.y * Q + 1.0, 25.0, 10.0); g.ellipse(w.pal_x, w.pal_y * Q + 2.0, 14.0, 6.0) }
     if w.friend { g.ellipse(w.friend_x, w.friend_y * Q + 1.0, 25.0, 10.0) }
     if !w.map.cave { let up = w.ship_up(); let k = 1.0 - rk.min(0.6, up / 1400.0); g.color(ink.with_alpha(0.3 * k)); g.ellipse(w.map.ship_x + 10.0, w.map.ship_y * Q + 2.0, w.map.ship_w * 0.54 * k, 46.0 * k) }
+    w.draw_remains(mut g, a)
     // The hauler stands in a thin ring, with a mark where they aim.
     if w.scene == GR_S_PLAY && q.life > 0 {
         let c = hex(HERO_COLORS[b.who.to_u64()]).mix(hex(0xFFFFFF), 0.35)

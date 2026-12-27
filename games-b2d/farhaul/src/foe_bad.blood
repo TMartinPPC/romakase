@@ -225,6 +225,7 @@ fn Ground.fo_splat(mut w: Ground, mut ears: Ears, e: Bad) {
 /// `draw_zones` draws the flat ones alone, so that they can lie under all figures. Then `FO_APART` must be true.
 const FO_APART: bool = false
 fn draw_bads(mut g: b2d.Game, a: Art, w: Ground) needs { b2d.Host } {
+    if !w.boss.laid && w.boss.dead.len() > 0 && fo_first(w) == 9999 { fo_remains(mut g, a, w, true) }
     if !FO_APART { fo_zones(mut g, a, w, 2) }
     if w.boss.zoo == 3 { fo_page(mut g, a, w); return }
     let white = hex(0xFFFFFF)

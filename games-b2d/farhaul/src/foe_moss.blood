@@ -29,7 +29,7 @@ fn Ground.fo_moss(mut w: Ground, mut b: Book, mut ears: Ears, i: u64, mut f: Foe
                     f.vy = 0.0
                     f.kick(-0.22)
                     let _ = w.fo_bite(b, mut ears, f, f.r + 22.0, 200.0, 1)
-                    w.fo_zone(B_CLOUD, f.x, f.y, 66.0 * f.size, 2.8, 0xE88AD0)
+                    w.fo_zone(B_CLOUD, f.x, f.y, 66.0 * f.size, 2.8, 0x98A83A)
                     w.fo_say(mut ears, "fo_soft", f.x, f.y, 0.7, 0.8)
                     f.to(FO_REST)
                 }

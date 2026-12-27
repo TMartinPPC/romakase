@@ -224,7 +224,7 @@ def stencil(text, x, y, h, c="#e0d4b0", w=3.0):
             if part_:
                 pts = [p.split(",") for p in part_.split(" ")]
                 out += line("M" + " L".join(f"{f(x0 + i * step + float(a) * k)},{f(y - h + float(b) * h / 10)}" for a, b in pts), c, w)
-    return out
+    return f'<g class="text">{out}</g>'
 
 
 def claws(x, y, s=1.0, turn=0, c="#d8d4cc"):

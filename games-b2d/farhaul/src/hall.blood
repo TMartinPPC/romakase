@@ -91,61 +91,61 @@ fn Dock.goal(d: Dock, b: Book) -> u32 {
 
 /// The number of a person, and one friendly line.
 const IN_HELLO: [str; 46] = [
-    "0 The dock is old, but the soup is fresh."
-    "0 A good ship is never done. Look at the yard, Captain."
-    "0 The lamps make the lanes safe. We all sleep better now."
-    "12 WE DIG. WE SING. THEN WE DIG AGAIN."
-    "12 I am not small. The hall is large."
-    "12 IF IT SHINES, BRING IT TO ME."
-    "1 I repaired your door. Now it is a window."
-    "1 Every bolt has a home. I only forget where."
-    "1 More engines. The answer is always more engines."
-    "13 Listen to that hull. It hums in the right key."
-    "13 Bring me metal, and I give you a palace with wings."
-    "13 A ship with a pool? I built two. Both still leak."
-    "2 Do not feed the blue one. It had breakfast already."
-    "2 Seeds want time, water and a kind word."
-    "2 My medicine tastes bad, so that it works."
-    "14 We say hello. Hello. We said that already."
-    "14 One of us looks left. The other one forgot."
-    "14 The water is blue. So is the soup. Do not mix them."
-    "15 This is a real antique. I made it this morning."
-    "15 Nobody asks here. So do not ask."
-    "15 I never lie, friend. I only round up."
-    "3 There are thirty lamps. I count them each night."
-    "3 The fog is thin today. I can see my own hand."
-    "3 A light is a promise."
-    "16 Brrr. Come in, and close the door. Which door? All doors."
-    "16 One more coat, and I am ready for summer."
-    "16 The best ships sleep in the cold."
-    "17 The fern says that you walk too loud."
-    "17 Everything here has a name. That one is Gerald."
-    "17 A garden in a ship is a very good idea."
-    "18 It is dark out there. Here is a little warm light for you."
-    "18 I keep the fire for the day when all is bright."
-    "18 The morning takes its time. We wait together."
-    "19 Say something. The echo answers on Tuesday."
-    "19 I went down as a child. It was a deep summer."
-    "19 The stone below us sings. Put your ear on it."
-    "4 Best prices, warm heart, cold coins."
-    "4 For you a special price. The same as for all."
-    "8 It goes boom. Then it is quiet. I like both."
-    "8 Aim with the round end away from you."
-    "5 Four arms, four spoons, one secret."
-    "5 Eat first. Fly later."
-    "10 Come near. I heard something, and it is true."
-    "10 The walls have ears. Mine are larger."
-    "7 I count seven new smells, Captain."
-    "7 Your bag is heavy. Shall we sell something?"
+    "0 I lost a crew and kept the hat. The hat was cheaper."
+    "0 The yard can make your ship larger. Your debt also."
+    "0 Ten nights without lamps. The bodies come home by themselves now."
+    "12 FORTY DEAD THIS YEAR. GO DOWN BEFORE IT IS FORTY ONE."
+    "12 WE DIG. WE COUGH. WE DIG AGAIN."
+    "12 IF IT SHINES, IT IS MINE. IF IT BLEEDS, IT IS YOURS."
+    "1 I fixed your door. It is a window now."
+    "1 Need papers? I have nine names left. Two are clean."
+    "1 That noise in your engine is not the engine."
+    "13 I weld hulls and coffins. The price is the same."
+    "13 Bring me metal. I do not ask who was in it."
+    "13 I built a ship with a hot tub once. They found it full, and red."
+    "2 They struck me off twice. The second time was for the first time."
+    "2 It hurts? Good. The nerve still works."
+    "2 I can sew that. I cannot say what else is in there."
+    "14 We share one liver. It is my turn tonight."
+    "14 One of us says hello. The other one counts your fingers."
+    "14 Do not drink the water. It is what is left of the harbour."
+    "15 This is a real antique. I shot the owner this morning."
+    "15 Nobody asks here. The last one who asked is a rug."
+    "15 I never lie, friend. I bury the difference."
+    "3 Thirty lamps. I count the dead now. It takes longer."
+    "3 The fog is thin today. One can see the ropes."
+    "3 Do not ask me what burned in them. Not yet."
+    "16 Brrr. Nine coats. Eight of them did not need theirs any more."
+    "16 Close the door. The cold is not the worst thing out there."
+    "16 The best ships sleep here. The crews also. Do not wake them."
+    "17 The fern says that you smell of blood. It means it kindly."
+    "17 They ate my crew. We talked it over. We are fine now."
+    "17 Do not lean on that. It leans back."
+    "18 I put the coal in the last lamp. It was not coal."
+    "18 Sit by the fire. It is the last honest one."
+    "18 The night asks for names. I only know mine."
+    "19 Say something. The echo says it better."
+    "19 Forty went down. I came up. Do not do the sum aloud."
+    "19 The stone sings below us. I know the voices."
+    "4 Best prices. The last owner has no complaints."
+    "4 For you a special price. It is higher."
+    "8 It goes boom. Then it is quiet. I like the second part."
+    "8 I sell to both sides. Both sides are thinner now."
+    "5 Four arms. I had to give one back."
+    "5 Eat first. Then ask what it was. Then do not come back."
+    "10 I pour, they talk. Sit down, I have had a talkative week."
+    "10 A secret costs less than a drink. That should worry you."
+    "7 I was built to clean up bodies. Business is good, Captain."
+    "7 Your bag drips. Shall we sell something?"
 ]
-/// One friendly line of a person. `n` goes through all of them.
+/// One line of a person. `n` goes through all of them.
 fn in_hello(who: u32, n: u32) -> str {
     let list: Vec<str> = []
     for s in IN_HELLO {
         let f = s.split(" ")
         if whole(f[0], 99) == who { let skip = f[0].len() + 1; list.push("${s[skip..s.len()]}") }
     }
-    if list.len() == 0 { return "Hello, hauler." }
+    if list.len() == 0 { return "Not now, hauler." }
     list[(n.to_u64()) % list.len()].clone()
 }
 
@@ -260,6 +260,8 @@ fn Dock.stage(mut d: Dock, mut b: Book, mut ears: Ears, scene: str) {
             "size" => { b.ship = Ship.new(); for _ in 0..n { b.ship.grow() } }
             "paint" => { b.ship.paint = n % 8 }
             "grow" => { d.desk.yard.old = b.ship.frame; b.ship.grow(); d.desk.yard.mode = YD_GROW }
+            // The table of the dice game, with somebody at it. `coins` before it gives the stake.
+            "dice" => { d.desk.tab = 1; let _ = d.desk.dice_start(mut b, mut ears, n) }
             "cast" => { d.cast = n + 1 }
             "walk" => { d.x = n.to_f32() }
             _ => {}

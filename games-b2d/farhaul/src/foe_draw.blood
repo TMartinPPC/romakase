@@ -6,7 +6,24 @@ namespace game
 struct FoBit { part: rk.Part, role: u32, up: u32, x: f32, y: f32, a: f32, b: f32, sx: f32, sy: f32, c: b2d.Color, c2: b2d.Color, clear: bool, keep: bool }
 /// A figure: its parts from `from` to `to`, how large it is, and where a crown sits.
 @derive(Copy)
-struct FoRig { from: u64, to: u64, size: f32, top_x: f32, top_y: f32, skin: u32, there: bool, back: u64 }
+struct FoRig {
+    from: u64
+    to: u64
+    size: f32
+    top_x: f32
+    top_y: f32
+    skin: u32
+    there: bool
+    back: u64
+    /// Its largest part: which one, its middle in the figure, its width, how large a wound on it is, and its two halves for a cut.
+    main: u64 = 0
+    mid_x: f32 = 0.0
+    mid_y: f32 = -60.0
+    wide: f32 = 60.0
+    wound: f32 = 0.6
+    up_half: b2d.Image
+    low_half: b2d.Image
+}
 
 /// How a figure stands now. All numbers are smooth, so that nothing jumps.
 @derive(Copy)
@@ -33,6 +50,8 @@ struct FoPose {
     hide: f32 = 0.0
     /// How many of its masks or other counted parts it still has.
     many: f32 = 9.0
+    /// It has lost much blood: it limps, and one sees the wound.
+    weak: bool = false
 }
 @derive(Copy)
 struct FoJoint { x: f32 = 0.0, y: f32 = 0.0, k: f32 = 0.0, sx: f32 = 1.0, sy: f32 = 1.0, on: bool = true, kept: bool = false, alpha: f32 = 1.0 }
@@ -44,7 +63,7 @@ struct FoeArt {
     lid: rk.Part
     wince: rk.Part
     dizzy: rk.Part
-    /// Signs: wow, what, zed, star, note, crown, scar.
+    /// Signs: wow, what, zed, star, note, crown, scar, and three wounds.
     signs: Vec<rk.Part>
     /// Ice, bubble, flame, glue.
     more: Vec<rk.Part>
@@ -58,13 +77,14 @@ struct FoeArt {
 fn FoeArt.load(mut g: b2d.Game) -> FoeArt needs { b2d.Host } fails { b2d.Error } {
     let s = rk.Sheet.open(mut g, "foes")?
     let bits: Vec<FoBit> = []
-    let none = FoRig { from: 0, to: 0, size: 0.5, top_x: 0.0, top_y: -110.0, skin: 0x8EDB5C, there: false, back: 0 }
+    let blank = s.part("fo_ball")?.image
+    let none = FoRig { from: 0, to: 0, size: 0.5, top_x: 0.0, top_y: -110.0, skin: 0x8EDB5C, there: false, back: 0, up_half: blank, low_half: blank }
     let rigs = Vec.filled<FoRig>(FOES, none)
-    fo_rig(s, s, "fo_rig.txt", mut bits, mut rigs)?
+    fo_rig(s, s, "foes.txt", "fo_rig.txt", mut bits, mut rigs)?
     let big = rk.Sheet.open(mut g, "fo_boss")?
-    fo_rig(big, s, "fo_rig2.txt", mut bits, mut rigs)?
+    fo_rig(big, s, "fo_boss.txt", "fo_rig2.txt", mut bits, mut rigs)?
     let signs: Vec<rk.Part> = []
-    for n in ["wow", "what", "zed", "star", "note", "crown", "scar"] { signs.push(s.part("fo_${n}")?) }
+    for n in ["wow", "what", "zed", "star", "note", "crown", "scar", "wound0", "wound1", "wound2"] { signs.push(s.part("fo_${n}")?) }
     let more: Vec<rk.Part> = []
     for n in ["ice", "bubble", "flame", "glue"] { more.push(s.part("fo_${n}")?) }
     let bads: Vec<rk.Part> = []
@@ -74,34 +94,58 @@ fn FoeArt.load(mut g: b2d.Game) -> FoeArt needs { b2d.Host } fails { b2d.Error }
         signs: move signs, more: move more, bads: move bads, mound: s.part("fo_mound")?, hole: s.part("fo_hole")?, dark: big.part("eater_dark")?
     }
 }
+@derive(Copy)
+struct FoPin { x: f32, y: f32 }
 /// Read the joints of a sheet. The eyes of the guardians are in the first sheet too, so `fo_` parts that a sheet does not have come from there.
-fn fo_rig(s: rk.Sheet, eyes: rk.Sheet, file: str, mut bits: Vec<FoBit>, mut rigs: Vec<FoRig>) needs { b2d.Host } fails { b2d.Error } {
+fn fo_rig(s: rk.Sheet, eyes: rk.Sheet, places: str, file: str, mut bits: Vec<FoBit>, mut rigs: Vec<FoRig>) needs { b2d.Host } fails { b2d.Error } {
+    // Where the pivot of each part is, in pixels.
+    let list = b2d.read_file(places)?
+    let names: Vec<str> = []
+    let pins: Vec<FoPin> = []
+    for line in (std.text.from_utf8(list) ?? "").lines() { let f = line.split(" "); if f.len() >= 8 { names.push(f[0].clone()); pins.push(FoPin { x: number(f[5]), y: number(f[6]) }) } }
     let bytes = b2d.read_file(file)?
     let text = std.text.from_utf8(bytes) ?? ""
     let at: u64 = 0
+    let best: f32 = 0.0
     for line in text.lines() {
         let f = line.split(" ")
         if f.len() < 6 { continue }
         if f[0] == "foe" {
             at = number(f[1]).to_u64()
-            rigs[at] = FoRig { from: bits.len(), to: bits.len(), size: number(f[2]), top_x: number(f[3]), top_y: number(f[4]), skin: number(f[5]).to_u32(), there: true, back: number(f[6]).to_u64() }
+            rigs[at] = FoRig { from: bits.len(), to: bits.len(), size: number(f[2]), top_x: number(f[3]), top_y: number(f[4]), skin: number(f[5]).to_u32(), there: true, back: number(f[6]).to_u64(), ..rigs[at] }
+            best = 0.0
             continue
         }
         let color = number(f[9]).to_u32()
         bits.push(FoBit { part: if f[0].starts_with("fo_") { eyes.part(f[0])? } else { s.part(f[0])? }, role: number(f[1]).to_u32(), up: number(f[2]).to_u32(), x: number(f[3]), y: number(f[4]), a: number(f[5]), b: number(f[6]), sx: number(f[7]), sy: number(f[8]), c: hex(color), c2: hex(number(f[10]).to_u32()), clear: color == 0xFFFFFF, keep: f[10] == "1" })
         rigs[at].to = bits.len()
+        let e = bits[bits.len() - 1]
+        let room = e.part.w * e.part.h * (if e.role == 13 { 3.0 } else if e.role == 3 { 1.2 } else { 1.0 })
+        if e.role != 13 && e.role != 3 && e.role != 5 && e.role != 7 && e.role != 0 || e.keep || f[0].starts_with("fo_") || room <= best { continue }
+        for i in 0..names.len() {
+            if names[i] != f[0] { continue }
+            let q = pins[i]
+            best = room
+            let (wide, high) = (e.part.w / e.part.k, e.part.h / e.part.k)
+            let r = rigs[at]
+            r.main = bits.len() - 1 - r.from
+            r.mid_x = e.x + (wide * 0.5 - q.x) * e.part.k
+            r.mid_y = e.y + (high * 0.5 - q.y) * e.part.k
+            r.wide = e.part.w
+            r.wound = rk.clamp(rk.min(e.part.w, e.part.h) / 105.0, 0.45, 1.7)
+            r.up_half = e.part.image.part(0.0, 0.0, wide, high * 0.5).anchored(q.x / wide, q.y / (high * 0.5))
+            r.low_half = e.part.image.part(0.0, high * 0.5, wide, high * 0.5).anchored(q.x / wide, (q.y - high * 0.5) / (high * 0.5))
+            rigs[at] = r
+        }
     }
 }
 /// A colour through a coloured glass.
 fn fo_mul(a: b2d.Color, b: b2d.Color) -> b2d.Color { b2d.Color { r: a.r * b.r, g: a.g * b.g, b: a.b * b.b, a: a.a } }
 
-/// Draw a figure with its feet at 0, 0, in the units of the drawing. `flash` adds light to all parts, for a hit.
-fn fo_figure(mut g: b2d.Game, a: Art, kind: u32, o: FoPose, tint: b2d.Color, flash: f32) needs { b2d.Host } {
-    let rig = a.foes.rigs[kind.to_u64()]
-    if !rig.there { return }
+/// Where each part of a figure is now.
+fn fo_solve(a: Art, rig: FoRig, many: u64, o: FoPose) -> [FoJoint; 48] {
     let at: [FoJoint; 48] = [FoJoint {}; 48]
     let w = o.walk
-    let many = std.num.min(48, rig.to - rig.from)
     // First where each part is: a part follows the one that holds it.
     for n in 0..many {
         let e = a.foes.bits[rig.from + n]
@@ -144,6 +188,14 @@ fn fo_figure(mut g: b2d.Game, a: Art, kind: u32, o: FoPose, tint: b2d.Color, fla
         j.sy = sy * up.sy
         at[n] = j
     }
+    at
+}
+/// Draw a figure with its feet at 0, 0, in the units of the drawing. `flash` adds light to all parts, for a hit.
+fn fo_figure(mut g: b2d.Game, a: Art, kind: u32, o: FoPose, tint: b2d.Color, flash: f32) needs { b2d.Host } {
+    let rig = a.foes.rigs[kind.to_u64()]
+    if !rig.there { return }
+    let many = std.num.min(48, rig.to - rig.from)
+    let at = fo_solve(a, rig, many, o)
     // Then the pictures.
     if flash > 0.0 { g.blend(.Add); g.color(hex(0xFFFFFF).with_alpha(flash)) }
     for i in 0..many {
@@ -162,6 +214,8 @@ fn fo_figure(mut g: b2d.Game, a: Art, kind: u32, o: FoPose, tint: b2d.Color, fla
         }
         if flash <= 0.0 { g.color((if e.clear { tint } else { fo_mul(tint, e.c) }).with_alpha(tint.a * j.alpha)) }
         rk.put_with(mut g, e.part, j.x, j.y, j.k, j.sx * e.sx, j.sy * e.sy)
+        // An open wound in the side of one that is nearly dead.
+        if n == rig.main && o.weak && flash <= 0.0 { g.color(hex(0xFFFFFF).with_alpha(tint.a)); rk.put_with(mut g, a.foes.signs[(7 + kind % 3).to_u64()], j.x + rig.mid_x - e.x - rig.wide * 0.16, j.y + rig.mid_y - e.y + 4.0, j.k + 0.3, rig.wound, rig.wound) }
     }
     if flash > 0.0 { g.blend(.Alpha) }
 }
@@ -183,9 +237,9 @@ fn fo_eye(mut g: b2d.Game, a: Art, e: FoBit, j: FoJoint, o: FoPose, tint: b2d.Co
     if plain { g.color(e.c.with_alpha(tint.a)) }
     rk.put_with(mut g, a.foes.ball, j.x, j.y, j.k, big, big)
     if plain { g.color(white) }
-    if o.mood == 3 { rk.put_with(mut g, a.foes.dizzy, j.x, j.y, o.t * 6.0, big, big); return }
+    if o.mood == 3 { rk.put_with(mut g, a.foes.dizzy, j.x, j.y - 2.0 * big, 0.25 * sin(o.t * 9.0), big, big); return }
     let pup = big * (1.0 - 0.3 * o.wide)
-    rk.put_with(mut g, e.part, j.x + o.look_x * 6.5 * big, j.y + o.look_y * 6.5 * big, j.k, pup, pup)
+    rk.put_with(mut g, e.part, j.x + o.look_x * 4.0 * big, j.y + o.look_y * 4.0 * big, j.k, pup, pup)
     // The lid comes down from above, and a grumpy one is turned to the nose.
     let lid = rk.clamp(rk.max(o.shut, e.b * (1.0 - o.wide)), 0.0, 1.0)
     if lid > 0.05 {
@@ -212,15 +266,15 @@ fn fo_tint(planet: u32, elder: bool) -> b2d.Color {
     if elder { c = c.mix(hex(0xFFA898), 0.4) }
     c
 }
-/// The seven colours of the Prism.
-const RAIN: [u32; 7] = [0xFF6B6B, 0xFF9F4A, 0xFFD84A, 0x7FE07A, 0x5CD8FF, 0x7F8CFF, 0xD88AFF]
+/// The colours of the seven pieces of Seven Cuts: blood, bone, glass, bruise, fat, bile and ash.
+const RAIN: [u32; 7] = [0xE0484A, 0xD8C090, 0x9CC8D8, 0xA8609A, 0xD8A050, 0x8AA050, 0xA8A0A0]
 fn fo_pose(f: Foe) -> FoPose {
     let blink = b2d.noise(f.age * 0.9 + f.seed, 3.0, 5)
     let wink: f32 = if blink > 0.735 && blink < 0.76 { 1.0 } else { 0.0 }
     FoPose {
         t: f.age + f.seed, walk: f.walk, go: f.go, open: f.open, sign: f.sign, act: f.act, p: f.p, q: f.q, look_x: f.look_x * f.face, look_y: f.look_y
         shut: rk.max(wink, f.shut), wide: f.wide, sway: f.sway * f.face, spin: f.spin
-        hide: f.hide, many: f.many
+        hide: f.hide, many: f.many, weak: f.life < f.full * FO_WEAK && f.life > 0.0 && f.awake
         mood: if f.mood == FO_IDLE && f.play == 0 || f.mood == FO_END && f.how == 77 { 1 } else if f.hit > 0.4 { 2 } else if f.dizzy > 0.0 || f.lift > 0.0 { 3 } else { 0 }
     }
 }
@@ -237,6 +291,8 @@ fn draw_foe(mut g: b2d.Game, a: Art, w: Ground, i: u64) needs { b2d.Host } {
     let f = w.foes[i]
     let kind = FO[f.kind.to_u64()]
     let (x, y) = (f.x, f.y * Q)
+    // The remains lie under all. The ground scene can also draw them itself with `draw_remains`.
+    if !w.boss.laid && w.boss.dead.len() > 0 && fo_first(w) == i { fo_remains(mut g, a, w, w.hero.y < w.foes[i].y) }
     // Zones lie under the figures, and eggs stand behind the guardian.
     if w.bads.len() > 0 {
         if !FO_APART && fo_first(w) == i { fo_zones(mut g, a, w, 1) }
@@ -264,6 +320,8 @@ fn draw_foe(mut g: b2d.Game, a: Art, w: Ground, i: u64) needs { b2d.Host } {
     g.scale(size * f.face * (1.0 - f.squash * 0.55), size * (1.0 + f.squash))
     if f.spin != 0.0 && kind.rolls { let mid = kind.high / rig.size * 0.5; g.move_by(0.0, -mid); g.turn(f.spin); g.move_by(0.0, mid) }
     g.turn(f.lean)
+    // One leg does not work any more.
+    if o.weak && f.z <= 0.0 { let q = sin(f.walk * 0.5); g.move_by(0.0, 5.0 * rk.max(0.0, q) * f.go); g.turn((0.05 + 0.1 * rk.max(0.0, q)) * (0.4 + 0.6 * f.go)) }
     fo_figure(mut g, a, f.kind, o, tint, 0.0)
     // Small shots hit a guardian all the time, so it gets only a soft light.
     if f.kind >= BOSS { if f.hit > 0.3 { fo_figure(mut g, a, f.kind, o, tint, 0.38 * f.hit) } } else if f.hit > 0.3 { fo_figure(mut g, a, f.kind, o, tint, 0.9); if f.hit > 0.6 { fo_figure(mut g, a, f.kind, o, tint, 0.9) } }
@@ -306,7 +364,7 @@ fn fo_signs(mut g: b2d.Game, a: Art, f: Foe, x: f32, y: f32, r: f32, high: f32) 
     }
     if f.dizzy > 0.0 && f.ice <= 0.0 {
         g.color(white)
-        for i in 0..3u32 { let k = f.age * 5.0 + i.to_f32() * 2.094; rk.put_with(mut g, a.foes.signs[3], x + cos(k) * r * 0.9, y - high - 8.0 + sin(k) * 7.0, k, 0.55, 0.55) }
+        for i in 0..3u32 { let k = f.age * 5.0 + i.to_f32() * 2.094; rk.put_with(mut g, a.foes.signs[3], x + cos(k) * r * 0.9, y - high - 8.0 + sin(k * 1.7) * 9.0, 0.4 * sin(k * 3.0), 0.5, 0.5 * (0.7 + 0.3 * sin(f.age * 60.0))) }
     }
     if f.mood == FO_IDLE && f.play == 0 || f.mood == FO_END && f.how == 77 {
         for i in 0..2u32 {
@@ -323,7 +381,7 @@ fn fo_signs(mut g: b2d.Game, a: Art, f: Foe, x: f32, y: f32, r: f32, high: f32) 
         let up = y - high - 12.0 - (if f.elder { 16.0 } else { 0.0 })
         g.color(hex(INK).with_alpha(0.85 * k))
         g.round_rect(x - wide * 0.5 - 3.0, up - 5.0, wide + 6.0, 10.0, 5.0)
-        g.color(hex(if f.elder { 0xFFC83B } else { 0xFF6B5A }).with_alpha(k))
+        g.color(hex(if f.elder { 0xD89A2A } else { 0xC8282A }).with_alpha(k))
         g.round_rect(x - wide * 0.5, up - 2.0, rk.max(4.0, wide * f.life / f.full), 4.0, 2.0)
     }
     g.color(white)

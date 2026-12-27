@@ -23,7 +23,7 @@ fn Ground.darken(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, b: Book, cx
     let (left, tint) = land_dark(w.map)
     // Before the lamp burns, the land is nearly black. After it, there is a dirty orange morning.
     let morning = hex(0xF4B47C).mix(hex(tint), left * 0.55)
-    let base = hex(0xE8E4F0).mix(hex(if w.map.cave { 0x0A0710 } else { tint }).mix(hex(0x1A1C30), 0.4), night).mix(morning, if w.map.cave { 0.0 } else { w.bright })
+    let base = hex(0xE8E4F0).mix(hex(if w.map.cave { 0x0A0710 } else { tint }).mix(hex(0x4A4C60), 0.45), night * 0.86).mix(morning, if w.map.cave { 0.0 } else { w.bright })
     let c = a.fight.dark
     let (kx, ky) = (c.image.w / (hw * 2.0), c.image.h / (hh * 2.0))
     let q = w.hero
@@ -46,7 +46,7 @@ fn Ground.darken(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, b: Book, cx
     let much = rk.clamp(night * 1.5, 0.0, 1.0)
     let lamp = w.lamp_now()
     // A soft light around the hauler, so that one always finds them.
-    if night > 0.05 { gr_lamp(mut g, a, q.x, q.y * Q - 24.0, 178.0 + 22.0 * w.lamp, 0xFFE2B8, 0.74 * much) }
+    if night > 0.05 { gr_lamp(mut g, a, q.x, q.y * Q - 24.0, 250.0 + 30.0 * w.lamp, 0xFFE2B8, 0.8 * much) }
     // The hauler is always the clearest thing in the picture.
     if night > 0.05 && w.scene != GR_S_FALL { gr_lamp(mut g, a, q.x, q.y * Q - 30.0, 82.0, 0xFFF4E4, 0.8 * much) }
     if night > 0.3 {
@@ -106,7 +106,7 @@ fn Ground.darken(mut w: Ground, mut g: b2d.Game, v: rk.View, a: Art, b: Book, cx
     g.blend(.Alpha)
     // The edge of the picture is dark. It gets narrow when the hauler is nearly dead.
     let close = if q.life <= 2 && q.life > 0 && w.scene == GR_S_PLAY { 1.25 + 0.12 * sin(w.time * 6.0) } else { 1.0 }
-    let (none, ink) = (hex(0x040206).with_alpha(0.0), hex(0x040206).with_alpha(rk.mix(0.46, 0.8, night)))
+    let (none, ink) = (hex(0x040206).with_alpha(0.0), hex(0x040206).with_alpha(rk.mix(0.36, 0.58, night)))
     let (ex, ey) = (hw * 0.62 * close, hh * 0.56 * close)
     let (xa, xb, ya, yb) = (cx - hw - 4.0, cx + hw + 4.0, cy - hh - 4.0, cy + hh + 4.0)
     g.quad(a.white, b2d.Corner { x: xa, y: ya, color: ink }, b2d.Corner { x: xa + ex, y: ya, color: none }, b2d.Corner { x: xa + ex, y: yb, color: none }, b2d.Corner { x: xa, y: yb, color: ink })

@@ -2,7 +2,7 @@ fo_wake0 0.5 0.12 fo_wake0 fo_wake0b
 fo_bite0 0.5 0.08 fo_bite0
 fo_hit0 0.35 0.09 fo_hit0
 fo_end0 0.6 0.06 fo_end0
-fo_wake1 0.5 0.15 fo_wake1 fo_wake1b
+fo_wake1 0.5 0.15 fo_wake1
 fo_bite1 0.6 0.1 fo_bite1
 fo_hit1 0.35 0.12 fo_hit1
 fo_end1 0.6 0.06 fo_end1
@@ -58,3 +58,11 @@ fo_honk 0.5 0.15 fo_honk
 fo_door 0.6 0.15 fo_door
 loop fo_buzz 0.22 fo_buzz
 loop fo_wind 0.35 fo_wind
+fo_tear 0.7 0.06 fo_tear fo_tear2
+fo_crush 0.7 0.06 fo_crush
+fo_shatter 0.65 0.06 fo_shatter
+fo_slice 0.6 0.06 fo_slice
+fo_melt 0.6 0.1 fo_melt
+fo_scream 0.6 0.12 fo_scream fo_scream2
+fo_drag 0.7 0.2 fo_drag
+fo_whisper 0.6 0.2 fo_whisper
