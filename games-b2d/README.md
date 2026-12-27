@@ -12,6 +12,7 @@ These games are for RomakaseOS. They use [b2d](https://github.com/bjarneo/b2d), 
 | `golf` | Nine Holes: mini golf on four courses with 36 holes | 1-4 |
 | `graveyard` | Graveyard Shift: hold the zombies back, wave after wave | 1-2 |
 | `grudge` | Grudge Monsters: two teams, silly weapons, and ground that breaks, on 20 maps | 1-2 |
+| `hardpack` | Hardpack: race a snowboard down twelve mountains in 3D, with jumps, spins, grabs and rails. In work | 1 |
 | `pinball` | Midnight Pinball: three haunted tables with missions | 1-4 |
 | `powder` | Powder Panic: ski down for ever, before the snow monster eats you | 1-2 |
 | `sumo` | Sumo Slimes: push the others off the ice | 1-2 |
@@ -78,6 +79,7 @@ The compiler is in `~/.cache/romakase-b2d/blood`, and the Python tools are in `~
 
 - The handheld has a Mali-G31 and four slow cores. Keep `g.stats().work` below 3 ms on a PC. Use `g.many` for crowds, `g.layer` or a canvas for backgrounds that do not change, and few large transparent images.
 - Use at most one shader over the whole screen, without loops.
+- A game with the empty file `art/engine_3d` uses the 3D part of `b2d`. No release has it yet, so `tools/build.sh` takes it from a local clone with the branch `3d`. The clone is in `~/.cache/romakase-b2d/b2d-3d`.
 
 ### Tests
 

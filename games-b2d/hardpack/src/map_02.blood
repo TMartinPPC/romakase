@@ -200,17 +200,17 @@ fn peak_2(seed: u64, stone: b2d.Color, snow: b2d.Color, line: f32) -> b2d.Shape3
     let dice = b2d.Random.new(seed)
     let s = b2d.Shape3 {}
     let n: u64 = 11
-    let rows = [(0.0f32, 1.0f32), (0.3f32, 0.66f32), (0.62f32, 0.33f32), (0.85f32, 0.12f32)]
+    let rows = [(-0.7f32, 1.3f32), (0.0f32, 1.0f32), (0.3f32, 0.66f32), (0.62f32, 0.33f32), (0.85f32, 0.12f32)]
     let spots: Vec<b2d.V3> = []
     for (y, r) in rows { for i in 0..n {
         let ridge = if i % 2 == 0 { 1.18f32 } else { 0.78f32 }
         spots.push(way((i.to_f32() + dice.range(-0.2, 0.2)) / n.to_f32() * 2.0 * PI).mul(r * ridge * dice.range(0.85, 1.15)).add(b2d.v3(0.0, y * dice.range(0.93, 1.07), 0.0)))
     } }
-    for j in 0..3u64 { for i in 0..n {
+    for j in 0..rows.len() - 1 { for i in 0..n {
         let (p, q) = (j * n + i, j * n + (i + 1) % n)
         pane_2(mut s, b2d.v3(0.0, spots[p].y - 0.3, 0.0), spots[p], spots[q], spots[q + n], spots[p + n], stone.mix(snow, rk.clamp((rows[j].0 + dice.range(-0.1, 0.1) - line) * 5.0, 0.0, 1.0)), stone.mix(snow, rk.clamp((rows[j + 1].0 + dice.range(-0.1, 0.1) - line) * 5.0, 0.0, 1.0)))
     } }
-    for i in 0..n { s.triangle(spots[3 * n + i], spots[3 * n + (i + 1) % n], b2d.v3(0.02, 1.0, 0.0), snow.bits()) }
+    for i in 0..n { s.triangle(spots[4 * n + i], spots[4 * n + (i + 1) % n], b2d.v3(0.02, 1.0, 0.0), snow.bits()) }
     s
 }
 /// A sea of clouds around (0, 0, 0). It is 900 metres wide, and round at its edge.
@@ -224,6 +224,14 @@ fn clouds_2(low: b2d.Color, high: b2d.Color) -> b2d.Shape3 {
         s.points[i].color = low.mix(high, rk.clamp((k - 0.25) * 2.0, 0.0, 1.0)).bits()
     }
     s.smooth()
+    s
+}
+/// Five peaks that belong together.
+fn range_2(seed: u64, stone: b2d.Color, snow: b2d.Color, line: f32) -> b2d.Shape3 {
+    let s = peak_2(seed, stone, snow, line)
+    for (i, x, z, wide, high) in [(1u64, 0.75f32, 0.2f32, 0.75f32, 0.7f32), (2u64, -0.8f32, -0.15f32, 0.8f32, 0.62f32), (3u64, 1.45f32, -0.2f32, 0.7f32, 0.42f32), (4u64, -1.5f32, 0.25f32, 0.65f32, 0.45f32)] {
+        s.add(peak_2(seed + i, stone, snow, line + 0.15), b2d.Place3 { at: b2d.v3(x, 0.0, z), stretch: b2d.v3(wide, high, wide) })
+    }
     s
 }
 /// A mesh that the game fills when the mountain is ready. It is very small until then.
@@ -344,7 +352,7 @@ fn map_2() -> Map {
             Model { near: line_2(), end: 360.0 }
             Model { glow: 0.22, near: gate_2(27.0, 31.0, 5.4, 77), end: 1500.0 }
             Model { near: later_2(), end: 1500.0 }
-            Model { near: peak_2(3, b2d.hex(0x3A78B4), WHITE_2, 0.25), end: 3000.0 }
+            Model { near: range_2(3, b2d.hex(0x3A78B4), WHITE_2, 0.25), end: 3000.0 }
             Model { near: mast_2(18.0, ROPE_2, WHITE_2), end: 500.0 }
             Model { near: clouds_2(PALE_2, WHITE_2), end: 3000.0 }
         ]
