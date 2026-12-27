@@ -1,4 +1,5 @@
 """The ship from the side. One room is 90 by 69 units, and 0, 0 is the middle of the room. White parts get the paint of the ship in the code."""
+import inside_wreck  # noqa: F401  it fills the tables of inside_grim first
 from inside_grim import *
 
 W, H = 90, 69
@@ -34,6 +35,8 @@ def make(out):
     p.add("sd_tail", sh("M0,-36 C-26,-34 -34,-16 -34,0 C-34,18 -26,34 0,36 Z", WHITE, 5, -4, -6, k=.22) + line("M-14,-30 V31", "#b9b4c4", 2.4), "0,0")
     p.add("sd_nozzle", sh("M0,-13 L-14,-15 L-38,-25 V25 L-14,15 L0,13 Z", COPPER, 4.6, -3, -6) + line("M-14,-15 V15 M-26,-20 V20", INK, 3.4) + sh(ring(-38, 0, 7, 24), "#4a2b2a", 4) + oval(-39, 0, 3.4, 15, ORANGE), "0,0")
     p.add("sd_leg", line("M0,-6 L-9,20 M0,-6 L10,20", INK, 11) + line("M0,-6 L-9,20 M0,-6 L10,20", STEEL, 5) + blk(-9, -14, 20, 16, STEEL2, 4, 4) + sh("M-24,34 Q-22,20 0,20 Q22,20 26,34 Z", YELLOW, 4) + line("M-10,24 l-5,9 M4,22 l-2,11 M16,25 l1,8", INK, 3.4), "0,0")
+    p.add("sd_hook", "", "0,0")
+    p.add("sd_bag", "", "0,0")
     p.add("sd_door", blk(-17, -30, 38, 62, STEEL, 8, 4) + path(box(-11, -24, 26, 56, 6), "#ffd98a", 3.4) + path(box(-11, -24, 26, 14, 6), "#fff4cf", 0) + oval(2, -37, 5, 5, RED, 3.4) + line("M-3,-37 a5,5 0 0,1 5,-5", "#fff", 1.6), "0,0")
     p.add("sd_ramp", sh("M-12,-2 L6,-4 L62,30 V35 H44 Z", STEEL, 4.4) + line("M8,4 l-6,5 M20,11 l-6,6 M32,18 l-6,6 M44,25 l-6,6", INK, 3) + line("M4,-6 V-22 L56,10 V26", INK, 6) + line("M4,-6 V-22 L56,10 V26", YELLOW, 2.6), "0,0")
     p.add("sd_cap", sh("M-46,2 L-40,-9 H40 L46,2 Z", WHITE, 4, -3, -3, k=.25) + bolts([(-28, -3), (0, -3), (28, -3)], 1.6), "0,0")

@@ -5,7 +5,7 @@ These games are for RomakaseOS. They use [b2d](https://github.com/bjarneo/b2d), 
 | Folder | Game | Players |
 |---|---|---|
 | `curling` | Curling Night: slide, sweep and win the cup of a village at night | 1-2 |
-| `farhaul` | Far Haul: fly between 30 planets, dig, trade, and build a ship larger and larger | 1 |
+| `farhaul` | Far Haul, a horror game for adults (18+): fly between 30 planets, dig, fight, trade, and build a ship larger and larger | 1 |
 | `firefly` | Firefly Jar: light up ten dark forests, for small children | 1-2 |
 | `fishing` | Ice Fishing: drop a hook into five depths of a living lake | 1-2 |
 | `goats` | Goat Football: two goats against two goats, and one huge ball | 1-2 |

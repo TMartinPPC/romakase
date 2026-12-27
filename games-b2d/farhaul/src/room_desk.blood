@@ -698,7 +698,7 @@ fn Desk.bot(d: Desk, b: Book, beat: bool) -> rk.Hand {
         DK_LAB => b.have(e.ore) > 30
         DK_GRUB => d.did < 1 && !in_saves(b)
         // It drinks when it did not eat, and it plays when it can lose the stake.
-        DK_RUMOUR => d.did < 2 && !in_saves(b) && (d.tab == 0 && b.meal == 0 && d.did < 1 || d.tab == 1 && b.coins > e.coins * 5 && d.at.to_u32() == b.day % 3)
+        DK_RUMOUR => d.did < 2 && !in_saves(b) && (d.tab == 0 && b.meal == 0 && d.did < 1 || d.tab == 1 && b.coins > e.coins * 5 && d.at.to_u32() == b.day / 3 % 3)
         DK_COOK | DK_GROW | DK_PETS | DK_SONGS => d.did < 1
         _ => false
     }

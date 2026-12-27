@@ -8,7 +8,7 @@ struct Book {
     /// Which of the three journeys this is.
     slot: u32 = 0
     begun: bool = false
-    /// Which hauler, and the calm mode for small children: monsters hurt half as much.
+    /// Which hauler, and the easy mode: monsters hurt half as much.
     who: u32 = 0
     calm: bool = false
     coins: u32 = 120

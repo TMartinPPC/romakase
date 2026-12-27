@@ -147,7 +147,7 @@ fn in_dream_crate(mut g: b2d.Game, a: Art, x: f32, y: f32, size: f32, open: f32,
 
 // ---------------------------------------------------------------------------------------------- tests
 
-/// The words of a scene behind its two numbers: "whole" shows the whole ship, "room N" goes to a kind of room, "use N" uses it too, "all" builds a ship with all rooms, and "alarm" calls raiders.
+/// The words of a scene behind its two numbers: "whole" shows the whole ship, "room N" goes to a kind of room, "use N" uses it too, "all" builds a ship with all rooms, "alarm" calls raiders, and "dream N" shows a nightmare.
 fn Inside.stage(mut i: Inside, mut b: Book, scene: str) {
     let words = scene.split(" ")
     for k in 3..words.len() {
@@ -166,6 +166,7 @@ fn Inside.stage(mut i: Inside, mut b: Book, scene: str) {
             "room" | "use" => { i.run_to(b, n); if words[k] == "use" { i.uses = 90 } }
             "whole" => { i.whole = 1.0; i.uses = 91 }
             "alarm" => { i.uses = 92 }
+            "dream" => { i.sleep = 3.6; i.dream = n }
             "at" => { i.pick = n.to_u64() }
             _ => {}
         }

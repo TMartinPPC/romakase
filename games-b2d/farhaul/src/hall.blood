@@ -89,7 +89,7 @@ fn Dock.goal(d: Dock, b: Book) -> u32 {
     }
 }
 
-/// The number of a person, and one friendly line.
+/// The number of a person, and one line.
 const IN_HELLO: [str; 46] = [
     "0 I lost a crew and kept the hat. The hat was cheaper."
     "0 The yard can make your ship larger. Your debt also."
@@ -175,7 +175,12 @@ fn Dock.update(mut d: Dock, mut b: Book, mut talk: Talk, mut ears: Ears, h: rk.H
         }
         d.goers[i] = e
     }
-    ears.hum("in_hall", if d.desk.on() { 0.5 } else { 0.9 }, 1.0)
+    // The bar is louder than the other stalls.
+    ears.hum("in_hall", if d.desk.on() && d.desk.kind == DK_RUMOUR { 1.0 } else if d.desk.on() { 0.5 } else { 0.9 }, 1.0)
+    // Somebody coughs, a glass breaks, and a door falls shut far away.
+    if d.r.chance(dt * 0.12) { ears.play_with("in_cough", d.r.range(0.3, 0.8), d.r.range(0.8, 1.05), d.r.range(-0.8, 0.8)) }
+    if d.r.chance(dt * 0.07) { ears.play_with("in_glass", d.r.range(0.3, 0.6), d.r.range(0.85, 1.1), d.r.range(-0.8, 0.8)) }
+    if d.r.chance(dt * 0.035) { ears.play_with("in_door", 0.35, d.r.range(0.6, 0.8), d.r.range(-0.8, 0.8)) }
     if d.desk.on() {
         let _ = d.desk.update(mut b, mut ears, h, dt)
         d.speed = 0.0

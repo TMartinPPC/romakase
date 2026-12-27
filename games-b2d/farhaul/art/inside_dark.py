@@ -137,7 +137,7 @@ def skull(x, y, k=1.0, c=BONE, turn=0, jaw=True):
 
 def lampcage(x, y, k=1.0, c="#ffb45a"):
     """A bulb in a cage. 0, 0 is where it hangs."""
-    return at(x, y, nbox(-9, 0, 18, 9, SOOT, 2, 3.6, 2) + path("M-8,9 C-13,22 -6,32 0,32 C6,32 13,22 8,9 Z", c, 3) + oval(-2, 18, 3.4, 6, "#fff2c8") + line("M-10,10 V26 Q0,40 10,26 V10 M-11,19 H11 M0,9 V35", INK, 2.4), 0, k)
+    return at(x, y, nbox(-9, 0, 18, 9, SOOT, 2, 3.6, 2) + path("M-8,9 C-13,22 -6,32 0,32 C6,32 13,22 8,9 Z", c, 3) + oval(-2, 18, 3.4, 6, "#fff2c8") + line("M-10,10 V26 Q0,40 10,26 V10 M-11,16 H11 M-10,25 H10 M-4,10 V34 M4,10 V34", INK, 2.4), 0, k)
 
 
 def web(x, y, k=1.0, turn=0):
