@@ -5,6 +5,8 @@ that the part turns around, in the units of the SVG. Without it, the pivot is th
 write more SVG files: it gets the name of an empty folder. The result is data/art.png and data/art.txt, with
 one line for each part: name x y w h pivot_x pivot_y, in pixels of the sheet. The first line is the scale.
 
+A part with the name `fill` is ground that repeats at all four edges.
+
 With art/grit.py, each finished part goes through its function `grit(name, picture, scale)` first.
 
 A large game can have more than one sheet: each art/sheet_NAME.py works like art/make.py, and makes data/NAME.png and
@@ -111,6 +113,12 @@ def make(game, scale, script, files, sheet_name):
     sheet = Image.new("RGBA", (wide, high))
     lines = [f"scale {scale:g}"]
     for (name, im, px, py, k), at in zip(parts, places):
+        if name == "fill":
+            # The ground repeats, so it goes on into the gap. Without this, thin lines show between its tiles on a small screen.
+            big = Image.new("RGBA", (im.width + 12, im.height + 12))
+            for n in range(9):
+                big.paste(im, (6 + (n % 3 - 1) * im.width, 6 + (n // 3 - 1) * im.height))
+            sheet.paste(big, (at[0] - 6, at[1] - 6))
         sheet.paste(im, at)
         lines.append(f"{name} {at[0]} {at[1]} {im.width} {im.height} {px:.1f} {py:.1f} {k:g}")
     out = game / "data"
