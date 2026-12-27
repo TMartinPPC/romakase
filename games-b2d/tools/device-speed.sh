@@ -7,7 +7,7 @@
 #
 # A scene for this test ends alone and saves the file speed.txt, such as "speed 3" of hardpack.
 # On the device it runs from a new folder in /tmp with its own saves, so the installed games and the saves stay as they are.
-# It uses the screen of the device. Close the game there first.
+# It uses the screen of the device. Close the game there first. When somebody starts a game later, the test stops before its next scene.
 #
 # Files in OUT (default: out/speed/SLUG/<date>): speed.txt with one line for each scene, and heat.txt with the time, the temperatures,
 # the clock of the processor, and the clock of the graphics chip every 2 seconds.
@@ -60,6 +60,8 @@ heat >"$dir/out/heat.txt" 2>/dev/null & watch=$!
 trap 'kill $watch 2>/dev/null' EXIT
 bad=0
 for scene in "$@"; do
+  # Somebody can start a game between two scenes. The test gives the screen to them then.
+  if [[ -n "$ui" ]] && pgrep -f '^romakase-play|^love |^(/[^ ]*/|\./)?[^ /]+\.b2d$' >/dev/null; then echo "a game runs now, so the test stops before \"$scene\"" | tee -a "$dir/out/speed.txt"; exit 4; fi
   rm -rf "${dir:?}/save"; mkdir "$dir/save"
   XDG_DATA_HOME="$dir/save" RK_SAVE=1 RK_SCENE="$scene" timeout 400 "$dir/game" >"$dir/out/log.txt" 2>&1 &
   echo $! >"$dir/pid"
