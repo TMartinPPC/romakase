@@ -7,7 +7,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 rng = np.random.default_rng(5)
-N = 256
+N = 512
 
 
 def soft(size, seed):
@@ -27,11 +27,17 @@ def ripples():
     return w * (0.5 + 0.5 * np.tanh(soft(34, 4)))
 
 
-snow = 0.93 + 0.022 * soft(14, 1) + 0.018 * soft(3, 2) + 0.022 * ripples()
+# Snow: drifts and small waves with light from one side, soft blue hollows, and grains that shine.
+h = 1.5 * soft(20, 1) + 0.9 * ripples() + 0.5 * soft(7, 2) + 0.16 * soft(2.2, 9)
+gx, gy = np.roll(h, -1, 1) - np.roll(h, 1, 1), np.roll(h, -1, 0) - np.roll(h, 1, 0)
+light = np.clip(-(gx * 0.7 + gy * 0.7), -0.5, 0.5)
+hollow = np.clip(-soft(20, 1) * 0.5 - 0.5 * ripples(), 0, 1)
+snow = 0.945 + 0.2 * light - 0.035 * hollow
 grain = rng.random((N, N))
-snow += np.where(grain > 0.992, 0.09, 0) + (grain - 0.5) * 0.028
+snow += np.where(grain > 0.993, 0.1, 0) + (grain - 0.5) * 0.03
 snow = np.clip(snow, 0, 1)
-rgb = np.stack([snow * 0.985, snow * 0.993, np.clip(snow * 1.012, 0, 1)], -1)
+cool = np.clip(0.5 * hollow - light, 0, 1)
+rgb = np.clip(np.stack([snow * (1 - 0.075 * cool), snow * (1 - 0.03 * cool), snow * (1.01 + 0.03 * cool)], -1), 0, 1)
 Image.fromarray((rgb * 255).astype(np.uint8)).save(f"{HERE}/../data/snow.png", optimize=True)
 
 # A ball of powder with soft, uneven edges.

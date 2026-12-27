@@ -126,7 +126,7 @@ fn Run.tell(mut r: Run, i: u64) {
     for (bit, what) in [(SAID_JUMP, What.Jump), (SAID_LAND, What.Land), (SAID_FALL, What.Fall), (SAID_TREE, What.Tree), (SAID_GRAB, What.Grab), (SAID_TRICK, What.Trick), (SAID_RUSH, What.Rush), (SAID_DONE, What.Finish), (SAID_RAIL, What.Rail)] {
         if said & bit != 0 { r.evs.push(Event { what, who: q.who, hard: q.hard, at: q.at }) }
     }
-    if said & SAID_DONE != 0 { r.order.push(q.who) }
+    if said & SAID_DONE != 0 { r.order.push(q.who); r.riders[i].place = r.order.len().to_u32() }
 }
 
 /// Riders push each other.

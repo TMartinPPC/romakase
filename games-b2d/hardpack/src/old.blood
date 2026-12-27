@@ -1,0 +1,171 @@
+/// Parts of the first version that more than one mountain used. A mountain of the second version does not use this file, and it goes away with the last old one.
+namespace game
+
+const WOOD_1: b2d.Color = b2d.hex(0x5A3628)
+const NIGHT_1: b2d.Color = b2d.hex(0x1C1A38)
+/// Put a box into a shape: its middle, its size and its colour.
+fn box_1(mut s: b2d.Shape3, x: f32, y: f32, z: f32, w: f32, h: f32, d: f32, c: b2d.Color) { s.add(b2d.Shape3.box(w, h, d).painted(c), b2d.Place3 { at: b2d.v3(x, y, z) }) }
+/// A beam with four sides from one point to another.
+fn beam_1(mut s: b2d.Shape3, a: b2d.V3, b: b2d.V3, thick: f32, c: b2d.Color) {
+    let line = b.sub(a)
+    s.add(b2d.Shape3.box(thick, line.len(), thick).painted(c), b2d.Place3 { at: a.mix(b, 0.5), turn: b2d.Turn.between(b2d.v3(0.0, 1.0, 0.0), line.unit()) })
+}
+/// Pull a flat outline from `z0` to `z1`. Its points go against the clock, seen from the front, and it has no dents.
+fn pull_1(mut s: b2d.Shape3, line: Vec<(f32, f32)>, z0: f32, z1: f32, side: b2d.Color, end: b2d.Color) {
+    let n = line.len()
+    for i in 0..n {
+        let (a, b) = (line[i], line[(i + 1) % n])
+        s.quad(b2d.v3(a.0, a.1, z1), b2d.v3(a.0, a.1, z0), b2d.v3(b.0, b.1, z0), b2d.v3(b.0, b.1, z1), side.bits())
+    }
+    let o = line[0]
+    for i in 1..n - 1 {
+        let (a, b) = (line[i], line[i + 1])
+        s.triangle(b2d.v3(o.0, o.1, z1), b2d.v3(a.0, a.1, z1), b2d.v3(b.0, b.1, z1), end.bits())
+        s.triangle(b2d.v3(o.0, o.1, z0), b2d.v3(b.0, b.1, z0), b2d.v3(a.0, a.1, z0), end.bits())
+    }
+}
+/// Let a long shape follow the slope: metres down for each metre to z.
+fn slope_1(mut s: b2d.Shape3, drop: f32) { for i in 0..s.points.len() { s.points[i].y -= s.points[i].z * drop } }
+/// Two sides of a roof along z, with thick snow on them. `half` is half of the width of the house.
+fn roof_1(mut s: b2d.Shape3, half: f32, high: f32, rise: f32, z0: f32, z1: f32, wood: b2d.Color, snow: b2d.Color) {
+    let e = half + 0.9
+    let (r, y) = (high + rise, high - 0.9 * rise / half)
+    if wood.a > 0.0 {
+        pull_1(mut s, [(0.0, r), (e, y), (e, y + 0.2), (0.0, r + 0.2)], z0, z1, wood, wood)
+        pull_1(mut s, [(-e, y), (0.0, r), (0.0, r + 0.2), (-e, y + 0.2)], z0, z1, wood, wood)
+    }
+    let f = e + 0.12
+    let edge = snow.mix(b2d.hex(0x6078C0), 0.25)
+    pull_1(mut s, [(0.0, r + 0.2), (f, y + 0.18), (f - 0.15, y + 0.6), (0.0, r + 0.8)], z0 - 0.1, z1 + 0.1, snow, edge)
+    pull_1(mut s, [(-f, y + 0.18), (0.0, r + 0.2), (0.0, r + 0.8), (-f + 0.15, y + 0.6)], z0 - 0.1, z1 + 0.1, snow, edge)
+}
+/// One window: a dark frame and two warm panes.
+fn window_1(mut s: b2d.Shape3, at: b2d.V3, side: b2d.V3, w: f32, h: f32, c: b2d.Color) {
+    let out = side.cross(b2d.v3(0.0, 1.0, 0.0))
+    for (mid, half, k, more, tone) in [(0.0f32, w * 0.5 + 0.12, 1.16f32, 0.05f32, NIGHT_1), (-w * 0.26, w * 0.21, 1.0f32, 0.09f32, c), (w * 0.26, w * 0.21, 1.0f32, 0.09f32, c)] {
+        let p = at.plus(side, mid).plus(out, more)
+        let (l, u) = (side.mul(half), b2d.v3(0.0, h * 0.5 * k, 0.0))
+        s.quad(p.sub(l).sub(u), p.add(l).sub(u), p.add(l).add(u), p.sub(l).add(u), tone.bits())
+    }
+}
+/// A box of this size at a place, in one colour.
+fn box_2(mut s: b2d.Shape3, w: f32, h: f32, d: f32, at: b2d.V3, turn: b2d.Turn, c: b2d.Color) { s.add(b2d.Shape3.box(w, h, d).painted(c), b2d.Place3 { at, turn }) }
+/// A beam between two points.
+fn beam_2(mut s: b2d.Shape3, a: b2d.V3, b: b2d.V3, thick: f32, c: b2d.Color) {
+    let line = b.sub(a)
+    let up = if std.f32.abs(line.unit().y) > 0.9 { b2d.v3(1.0, 0.0, 0.0) } else { b2d.v3(0.0, 1.0, 0.0) }
+    s.add(b2d.Shape3.box(thick, thick, line.len()).painted(c), b2d.Place3 { at: a.mix(b, 0.5), turn: b2d.Turn.facing(line, up) })
+}
+/// A flat side that looks away from `middle`. The first two points get the colour `low`, and the others `high`.
+fn pane_2(mut s: b2d.Shape3, middle: b2d.V3, a: b2d.V3, b: b2d.V3, c: b2d.V3, d: b2d.V3, low: b2d.Color, high: b2d.Color) {
+    let n = c.sub(a).cross(d.sub(b))
+    let k = s.points.len()
+    if n.dot(a.mix(c, 0.5).sub(middle)) >= 0.0 { s.quad(a, b, c, d, low.bits()); s.points[k + 2].color = high.bits(); s.points[k + 3].color = high.bits() } else { s.quad(b, a, d, c, low.bits()); s.points[k + 2].color = high.bits(); s.points[k + 3].color = high.bits() }
+}
+/// A long flag on a bamboo pole. It shows the edge of the way.
+fn marker_2(c: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    beam_2(mut s, b2d.v3(0.0, -0.4, 0.0), b2d.v3(0.1, 3.3, 0.0), 0.08, b2d.hex(0x5A3A22))
+    for way in [1.0f32, -1.0] {
+        let (a, b, d) = (b2d.v3(0.1, 3.25, 0.01 * way), b2d.v3(0.08, 2.3, 0.01 * way), b2d.v3(1.65, 2.62, 0.25))
+        if way > 0.0 { s.triangle(a, b, d, c.bits()) } else { s.triangle(a, d, b, c.mix(INKY, 0.12).bits()) }
+    }
+    Model { near: s, end: 330.0, shade: 0.7, shade_long: 1.6, glow: 0.25 }
+}
+/// A mast of thin steel, `high` metres long.
+fn mast_2(high: f32, a: b2d.Color, b: b2d.Color) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let n = (high / 2.0).to_u32()
+    for i in 0..n {
+        let (y, z) = (i.to_f32() * 2.0, (i + 1).to_f32() * 2.0)
+        let c = if i % 2 == 0 { a } else { b }
+        for k in 0..3u32 {
+            let (p, q) = (way(k.to_f32() * 2.094).mul(0.42), way((k + 1).to_f32() * 2.094).mul(0.42))
+            beam_2(mut s, p.add(b2d.v3(0.0, y, 0.0)), p.add(b2d.v3(0.0, z, 0.0)), 0.1, c)
+            beam_2(mut s, p.add(b2d.v3(0.0, y, 0.0)), q.add(b2d.v3(0.0, z, 0.0)), 0.06, c)
+        }
+    }
+    s
+}
+/// A far peak: a cone with broken sides and snow on it. Its size is 1.
+fn peak_2(seed: u64, stone: b2d.Color, snow: b2d.Color, line: f32) -> b2d.Shape3 {
+    let dice = b2d.Random.new(seed)
+    let s = b2d.Shape3 {}
+    let n: u64 = 11
+    let rows = [(-0.7f32, 1.3f32), (0.0f32, 1.0f32), (0.3f32, 0.66f32), (0.62f32, 0.33f32), (0.85f32, 0.12f32)]
+    let spots: Vec<b2d.V3> = []
+    for (y, r) in rows { for i in 0..n {
+        let ridge = if i % 2 == 0 { 1.18f32 } else { 0.78f32 }
+        spots.push(way((i.to_f32() + dice.range(-0.2, 0.2)) / n.to_f32() * 2.0 * PI).mul(r * ridge * dice.range(0.85, 1.15)).add(b2d.v3(0.0, y * dice.range(0.93, 1.07), 0.0)))
+    } }
+    for j in 0..rows.len() - 1 { for i in 0..n {
+        let (p, q) = (j * n + i, j * n + (i + 1) % n)
+        pane_2(mut s, b2d.v3(0.0, spots[p].y - 0.3, 0.0), spots[p], spots[q], spots[q + n], spots[p + n], stone.mix(snow, rk.clamp((rows[j].0 + dice.range(-0.1, 0.1) - line) * 5.0, 0.0, 1.0)), stone.mix(snow, rk.clamp((rows[j + 1].0 + dice.range(-0.1, 0.1) - line) * 5.0, 0.0, 1.0)))
+    } }
+    for i in 0..n { s.triangle(spots[4 * n + i], spots[4 * n + (i + 1) % n], b2d.v3(0.02, 1.0, 0.0), snow.bits()) }
+    s
+}
+/// A sea of clouds around (0, 0, 0). It is 900 metres wide, and round at its edge.
+fn clouds_2(low: b2d.Color, high: b2d.Color) -> b2d.Shape3 {
+    let s = b2d.Shape3.plane(900.0, 900.0, 26)
+    for i in 0..s.points.len() {
+        let p = s.points[i]
+        let k = 0.6 * b2d.noise(p.x * 0.013 + 50.0, p.z * 0.013 + 50.0, 6) + 0.4 * b2d.noise(p.x * 0.031 + 50.0, p.z * 0.031 + 90.0, 7)
+        let r = std.f32.hypot(p.x, p.z)
+        s.points[i].y = (k - 0.4) * 46.0 - rk.max(0.0, r - 380.0) * 0.6
+        s.points[i].color = low.mix(high, rk.clamp((k - 0.25) * 2.0, 0.0, 1.0)).bits()
+    }
+    s.smooth()
+    s
+}
+/// Five peaks that belong together.
+fn range_2(seed: u64, stone: b2d.Color, snow: b2d.Color, line: f32) -> b2d.Shape3 {
+    let s = peak_2(seed, stone, snow, line)
+    for (i, x, z, wide, high) in [(1u64, 0.75f32, 0.2f32, 0.75f32, 0.7f32), (2u64, -0.8f32, -0.15f32, 0.8f32, 0.62f32), (3u64, 1.45f32, -0.2f32, 0.7f32, 0.42f32), (4u64, -1.5f32, 0.25f32, 0.65f32, 0.45f32)] {
+        s.add(peak_2(seed + i, stone, snow, line + 0.15), b2d.Place3 { at: b2d.v3(x, 0.0, z), stretch: b2d.v3(wide, high, wide) })
+    }
+    s
+}
+/// A mesh that the game fills when the mountain is ready. It is very small until then.
+fn later_2() -> b2d.Shape3 { b2d.Shape3.box(0.001, 0.001, 0.001) }
+fn is_later_2(g: b2d.Game, m: b2d.Mesh) -> bool { g.mesh_box(m).half.x < 0.01 }
+/// A crack that lies on the snow as a mark. It goes from `a` to `b` in a line that is not straight.
+fn crack_2(mut s: b2d.Shape3, c: Course, a: b2d.V3, b: b2d.V3, wide: f32, seed: u64, deep: b2d.Color, edge: b2d.Color) {
+    let dice = b2d.Random.new(seed)
+    let line = b.sub(a)
+    let l = b2d.v3(line.z, 0.0, -line.x).unit()
+    let n = std.num.max((line.len() / 2.6).to_u32(), 3)
+    let last: [b2d.V3; 4] = [b2d.V3 {}; 4]
+    for i in 0..n + 1 {
+        let k = i.to_f32() / n.to_f32()
+        let half = wide * 0.5 * std.f32.sqrt(rk.max(4.0 * k * (1.0 - k), 0.0)) * dice.range(0.6, 1.3)
+        let p = a.mix(b, k).plus(l, dice.range(-0.5, 0.5) * rk.min(2.2, line.len() * 0.1))
+        let now = [p.plus(l, half * 1.35 + 0.03), p.plus(l, half * 0.6), p.plus(l, -half * 0.6), p.plus(l, -half * 1.35 - 0.03)]
+        for q in 0..4u64 { now[q].y = c.ground.height(now[q].x, now[q].z) + 0.04 }
+        if i > 0 {
+            for q in 0..3u64 {
+                let tone = if q == 1 { deep } else { edge }
+                let first = s.points.len()
+                s.quad(last[q + 1], now[q + 1], now[q], last[q], tone.bits())
+                if q == 0 { s.points[first].color = deep.bits(); s.points[first + 1].color = deep.bits() }
+                if q == 2 { s.points[first + 2].color = deep.bits(); s.points[first + 3].color = deep.bits() }
+            }
+        }
+        last = now
+    }
+}
+const NIGHT_5: b2d.Color = b2d.hex(0x2A2640)
+/// A post with a red lantern. It shows the way over the ice.
+fn lantern_5(c: b2d.Color) -> Model {
+    let s = b2d.Shape3 {}
+    box_2(mut s, 0.14, 2.6, 0.14, b2d.v3(0.0, 1.1, 0.0), b2d.Turn {}, NIGHT_5)
+    s.add(b2d.Shape3.cylinder(0.24, 0.24, 0.55, 6).painted(c.mix(PAPER, 0.35)), b2d.Place3 { at: b2d.v3(0.0, 2.6, 0.0) })
+    s.add(b2d.Shape3.cylinder(0.34, 0.05, 0.25, 6).painted(NIGHT_5), b2d.Place3 { at: b2d.v3(0.0, 3.0, 0.0) })
+    Model { near: s, end: 420.0, glow: 0.5, lamp: c, lamp_high: 2.5, lamp_reach: 12.0 }
+}
+fn wheels_6(mut s: b2d.Shape3, z: f32, r: f32, c: b2d.Color) {
+    for q in [1.0f32, -1.0] {
+        s.add(b2d.Shape3.cylinder(r, r, 0.18, 10).painted(c), b2d.Place3 { at: b2d.v3(q * 0.85, r + 0.2, z), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), PI * 0.5) })
+        s.add(b2d.Shape3.cylinder(r * 0.35, r * 0.35, 0.24, 6).painted(b2d.hex(0xE0B048)), b2d.Place3 { at: b2d.v3(q * 0.87, r + 0.2, z), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), PI * 0.5) })
+    }
+}

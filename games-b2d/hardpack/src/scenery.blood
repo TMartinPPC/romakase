@@ -5,13 +5,14 @@ namespace game
 @derive(Copy)
 struct Light { at: b2d.V3, color: b2d.Color, reach: f32 }
 /// `kinds` has the mesh of each model of the map, in the same order.
-struct Scenery { kinds: Vec<b2d.Mesh>, hill: b2d.Ground, solid: b2d.Mesh, roofs: Option<b2d.Mesh>, flocks: Vec<b2d.Copies>, meshes: Vec<b2d.Mesh>, sky: b2d.Mesh, blob: b2d.Mesh, puff: b2d.Image, lights: Vec<Light> }
+struct Scenery { kinds: Vec<b2d.Mesh>, bodies: Vec<b2d.Mesh>, hill: b2d.Ground, solid: b2d.Mesh, roofs: Option<b2d.Mesh>, flocks: Vec<b2d.Copies>, meshes: Vec<b2d.Mesh>, sky: b2d.Mesh, blob: b2d.Mesh, puff: b2d.Image, lights: Vec<Light> }
 
 /// Whether there is time for real shadows and for snow that sparkles: on a screen larger than the one of the handheld.
 fn rich(g: b2d.Game) -> bool { g.height() * g.pixels() > 620.0 }
-fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host } fails { b2d.Error } {
+fn Scenery.new(mut g: b2d.Game, c: Course, m: Map, nth: u32) -> Scenery needs { b2d.Host } fails { b2d.Error } {
     let snow = g.load_texture("snow.png", b2d.Coat { slant: 4.0 })?
-    let hill = g.make_ground(c.ground, b2d.Look { image: .Some(snow), glitter: if rich(g) { 0.6 } else { 0.0 }, shadow: false }, b2d.Tiles { fine: 90.0, piece: 32, tile: 7.0 })
+    let hill = g.make_ground(c.ground, b2d.Look { image: .Some(snow), glitter: if rich(g) { 0.6 } else { 0.0 }, shadow: false }, b2d.Tiles { fine: 90.0, piece: 32, tile: 13.0 })
+    let heaven = g.load_texture("sky${if nth < 10 { "0" } else { "" }}${nth}.webp", b2d.Coat { repeat: true })?
     let (meshes, kinds): (Vec<b2d.Mesh>, Vec<b2d.Mesh>) = ([], [])
     let flocks: Vec<b2d.Copies> = []
     let lights: Vec<Light> = []
@@ -29,10 +30,16 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host }
     for k in 0..m.models.len() {
         let o = m.models[k]
         let look = b2d.Look { glow: o.glow, both_sides: o.both_sides }
-        let near = g.make_mesh(o.near, look)
+        let near = if o.file.len() > 0 { let s = carved(o.file, m, o.image.len() > 0)?; g.make_mesh(s, if o.image.len() > 0 { b2d.Look { image: .Some(g.load_texture("skin_${o.image}.webp", b2d.Coat { slant: 4.0 })?), ..look } } else { look }) } else { g.make_mesh(o.near, look) }
         meshes.push(near)
         kinds.push(near)
         if o.far is .Some(s) {
+            let low = g.make_mesh(s, look)
+            meshes.push(low)
+            g.far(low, b2d.Far { end: o.end })
+            g.far(near, b2d.Far { mesh: .Some(low), from: o.from })
+        } else if o.file.len() > 0 && o.simple {
+            let s = carved("${o.file}_far", m, o.image.len() > 0)?
             let low = g.make_mesh(s, look)
             meshes.push(low)
             g.far(low, b2d.Far { end: o.end })
@@ -60,10 +67,19 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host }
     for r in c.rails { solid.add(pipe(r), b2d.Place3 {}) }
     if solid.order.len() == 0 { solid.triangle(b2d.V3 {}, b2d.V3 {}, b2d.V3 {}, 0) }
     let cave = vault(c, m)
+    // What hangs below the tracks in the air.
+    let under_it: Vec<b2d.Mesh> = []
+    for s in bodies(c, m) {
+        let (skin, _, _, _) = s.body.cover()
+        let b = g.make_mesh(s.form, b2d.Look { image: .Some(g.load_texture("skin_${skin}.webp", b2d.Coat { slant: 4.0 })?), shadow: false })
+        g.far(b, b2d.Far { end: 1400.0 })
+        meshes.push(b)
+        under_it.push(b)
+    }
     let roofs: Option<b2d.Mesh> = if cave.order.len() > 0 { .Some(g.make_mesh(cave, b2d.Look { image: .Some(snow), shadow: false, both_sides: true })) } else { .None }
     meshes.push(blob)
     meshes.push(under)
-    Scenery { kinds: move kinds, hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?.anchored(0.5, 0.5), lights: move lights }
+    Scenery { kinds: move kinds, bodies: move under_it, hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(), b2d.Look { image: .Some(heaven), glow: 1.0, shadow: false, both_sides: true }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?.anchored(0.5, 0.5), lights: move lights }
 }
 /// Give the memory of a mountain back.
 fn Scenery.free(move s: Scenery, mut g: b2d.Game) needs { b2d.Host } {
@@ -93,6 +109,7 @@ fn pipe(r: Rail) -> b2d.Shape3 {
 /// The roofs over the parts of the way that are caves or tunnels, seen from below, with a wall over each mouth.
 fn vault(c: Course, m: Map) -> b2d.Shape3 {
     let s = b2d.Shape3 {}
+    if !m.vaults { return s }
     let n: u32 = 10
     for k in 0..c.line.len() - 1 {
         let (a, b) = (c.line[k], c.line[k + 1])
@@ -149,8 +166,9 @@ fn Ramp.spot(r: Ramp, k: f32, q: f32, up: bool) -> b2d.V3 {
 fn block(r: Ramp, m: Map) -> b2d.Shape3 {
     let s = b2d.Shape3 {}
     let top = m.snow.mix(m.shade, 0.35).bits()
-    let side = m.shade.mix(m.rock, 0.25).bits()
-    let mark = b2d.hex(0xF0483C).bits()
+    // The sides have the colour of the gates, so that one sees a jump from far away.
+    let side = m.main.mix(m.dark, 0.25).bits()
+    let mark = m.main.bits()
     let n: u32 = 8
     for i in 0..n {
         let (a, b) = (i.to_f32() / n.to_f32(), (i + 1).to_f32() / n.to_f32())
@@ -161,74 +179,5 @@ fn block(r: Ramp, m: Map) -> b2d.Shape3 {
         s.quad(r.spot(a, -1.0, false), r.spot(b, -1.0, false), r.spot(b, -1.0, true), r.spot(a, -1.0, true), side)
     }
     s.quad(r.spot(1.0, -1.0, false), r.spot(1.0, 1.0, false), r.spot(1.0, 1.0, true), r.spot(1.0, -1.0, true), side)
-    s
-}
-
-/// The sky as a dome, with far mountains at its edge.
-fn dome(m: Map) -> b2d.Shape3 {
-    let s = b2d.Shape3 {}
-    let n: u32 = 48
-    let rows = [(-0.35f32, m.low), (0.0f32, m.low), (0.16f32, m.low.mix(m.top, 0.35)), (0.5f32, m.top.mix(m.low, 0.2)), (1.45f32, m.top)]
-    for row in rows { for i in 0..n + 1 {
-        let (sin, cos) = std.f32.sin_cos(i.to_f32() / n.to_f32() * PI * 2.0)
-        let (y, wide) = std.f32.sin_cos(row.0)
-        let _ = s.point(b2d.Vertex { x: sin * wide, y, z: cos * wide, color: row.1.bits() })
-    } }
-    for j in 0..4u32 { for i in 0..n { let a = j * (n + 1) + i; s.face(a, a + n + 1, a + n + 2); s.face(a, a + n + 2, a + 1) } }
-    if m.disc > 0.0 {
-        // A disc with a soft ring around it.
-        let to = m.sun.unit().mul(0.992)
-        let l = b2d.v3(0.0, 1.0, 0.0).cross(to).unit()
-        let u = to.cross(l)
-        for (r0, r1, a, b) in [(1.0f32, 2.6f32, 0.45f32, 0.0f32), (0.0f32, 1.0f32, 1.0f32, 1.0f32)] {
-            for i in 0..28u32 {
-                let (s0, c0) = std.f32.sin_cos(i.to_f32() / 28.0 * PI * 2.0)
-                let (s1, c1) = std.f32.sin_cos((i + 1).to_f32() / 28.0 * PI * 2.0)
-                let sky = m.top.mix(m.low, rk.clamp(1.0 - to.y * 2.0, 0.0, 1.0))
-                let first = s.points.len().to_u32()
-                for (x, y, r, k) in [(c0, s0, r0, a), (c1, s1, r0, a), (c1, s1, r1, b), (c0, s0, r1, b)] {
-                    let p = to.plus(l, x * r * m.disc).plus(u, y * r * m.disc).mul(if r1 > 1.0 { 1.002 } else { 1.0 })
-                    let _ = s.point(b2d.Vertex { x: p.x, y: p.y, z: p.z, color: sky.mix(m.disc_color, k).bits() })
-                }
-                s.face(first, first + 2, first + 1)
-                s.face(first, first + 3, first + 2)
-            }
-        }
-    }
-    if m.stars {
-        let dice = b2d.Random.new(m.seed.to_u64() + 5)
-        for _ in 0..260u32 {
-            let (a, y) = (dice.range(0.0, 6.28), dice.range(0.12, 1.2))
-            let (sin, wide) = std.f32.sin_cos(y)
-            let p = way(a).mul(wide * 0.99).add(b2d.v3(0.0, sin * 0.99, 0.0))
-            let r = dice.range(0.0008, 0.0024)
-            let (x, u) = (left_of(a).mul(r), b2d.v3(0.0, r, 0.0))
-            s.quad(p.add(x).sub(u), p.sub(x).sub(u), p.sub(x).add(u), p.add(x).add(u), b2d.hex(0xFFFFFF).mix(m.top, dice.range(0.0, 0.6)).bits())
-        }
-    }
-    // Two rows of mountains. The far one is paler.
-    for row in 0..2u32 {
-        let k = row.to_f32()
-        let far = 0.985 - 0.02 * k
-        let steps: u32 = 120
-        let tone = m.low.mix(m.rock.mix(m.top, 0.35), 0.28 + 0.22 * k)
-        let snow = m.low.mix(m.snow, 0.75)
-        let last: (b2d.V3, b2d.V3) = (b2d.V3 {}, b2d.V3 {})
-        for i in 0..steps + 1 {
-            let q = (i % steps).to_f32()
-            let (sin, cos) = std.f32.sin_cos(q / steps.to_f32() * PI * 2.0)
-            let jag = b2d.noise(q * 0.35 + 40.0 * k, 3.0, m.seed + 9) * 0.6 + b2d.noise(q * 0.9, 8.0 + k, m.seed + 9) * 0.3 + (if i % 2 == 0 { 0.1 } else { 0.0 })
-            let high = 0.02 + 0.19 * jag * (1.0 - 0.35 * k)
-            let foot = b2d.v3(sin * far, -0.3, cos * far)
-            let peak = b2d.v3(sin * far, high, cos * far)
-            if i > 0 {
-                let a = last.0.mix(last.1, 0.88)
-                let b = foot.mix(peak, 0.88)
-                s.quad(foot, last.0, a, b, tone.bits())
-                s.quad(b, a, last.1, peak, snow.mix(tone, 0.25 * k).bits())
-            }
-            last = (foot, peak)
-        }
-    }
     s
 }

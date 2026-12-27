@@ -2,7 +2,7 @@
 namespace game
 
 /// The camera behind a rider.
-struct Eye { at: b2d.V3, yaw: f32, look: b2d.V3, fov: f32, near: f32 = 99.0 }
+struct Eye { at: b2d.V3, yaw: f32, look: b2d.V3, fov: f32, near: f32 = 99.0, roll: f32 = 0.0, shake: f32 = 0.0, down: f32 = 0.0 }
 
 fn Eye.follow(mut e: Eye, r: Rider, c: Course, dt: f32) {
     let speed = r.speed()
@@ -33,10 +33,20 @@ fn Eye.follow(mut e: Eye, r: Rider, c: Course, dt: f32) {
     e.at = b2d.v3(want.x, e.at.y + r.v.y * dt, want.z)
     e.at.y += (want.y - e.at.y) * rk.ease(9.0, dt)
     e.at.y = rk.max(e.at.y, y + 0.7)
+    // In the air, look down to the place where the board comes back.
+    let (floor, _, _) = c.under(r.at.x, r.at.z)
+    let high = rk.clamp(r.at.y - floor, 0.0, 30.0)
+    e.down += ((if r.air { high * 0.075 } else { 0.0 }) - e.down) * rk.ease(3.0, dt)
     let to = r.at.plus(way(e.yaw), 5.0)
+    to.y -= e.down
     to.y += 0.9 + (if r.air { 0.0 } else { -1.1 })
     e.look = to
-    e.fov += (1.0 + rk.clamp(speed - 12.0, 0.0, 22.0) * 0.016 - e.fov) * rk.ease(3.0, dt)
+    e.fov += (1.0 + rk.clamp(speed - 10.0, 0.0, 32.0) * 0.0155 - e.fov) * rk.ease(3.0, dt)
+    // The picture leans into a turn, and a hard landing shakes it.
+    e.roll += ((if r.air { r.lean * 0.05 } else { r.lean * rk.min(1.0, speed / 20.0) * 0.13 }) - e.roll) * rk.ease(4.0, dt)
+    if r.said & SAID_LAND != 0 { e.shake = rk.max(e.shake, rk.clamp(r.hard - 0.25, 0.0, 1.0)) }
+    e.shake = rk.max(0.0, e.shake - dt * 2.6)
+    if e.shake > 0.0 { let k = e.shake * e.shake * 0.35; e.look.y += k * std.f32.sin(r.clock * 61.0); e.look.x += k * std.f32.sin(r.clock * 47.0) }
 }
 
 fn tenth(x: f32) -> str { "${x.to_i32()}.${((x * 10.0).to_i32() % 10)}" }
@@ -73,9 +83,9 @@ struct World { map: Map, c: Course, view: Scenery, tracks: Vec<Track>, spray: Sp
 fn World.new(mut g: b2d.Game, n: u32, mode: Mode, who: u32, move best: Vec<f32>) -> World needs { b2d.Host } fails { b2d.Error } {
     let map = map_of(n)
     let c = Course.new(map)
-    let view = Scenery.new(mut g, c, map)?
+    let view = Scenery.new(mut g, c, map, n)?
     let tracks: Vec<Track> = []
-    for _ in 0..4u32 { tracks.push(Track.new(mut g)) }
+    for _ in 0..4u32 { tracks.push(Track.new(mut g, map)) }
     let run = Run.new(c, mode, n, who, move best)
     let r = run.riders[0]
     let eye = Eye { at: r.at.plus(way(r.yaw), -5.0).add(b2d.v3(0.0, 2.2, 0.0)), yaw: r.yaw, look: r.at, fov: 1.0 }
@@ -122,7 +132,8 @@ fn World.lamps(w: World, mut g: b2d.Game) {
     }
 }
 fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { b2d.Host } {
-    let lens = b2d.Camera3 { eye: w.eye.at, target: w.eye.look, fov: w.eye.fov, near: 0.3, far: 1600.0 }
+    let side = left_of(w.eye.yaw)
+    let lens = b2d.Camera3 { eye: w.eye.at, target: w.eye.look, up: b2d.v3(0.0, 1.0, 0.0).plus(side, std.f32.tan(w.eye.roll)).unit(), fov: w.eye.fov, near: 0.3, far: 1600.0 }
     // The sky comes first, without fog.
     g.begin_3d(lens)
     g.mesh(w.view.sky, b2d.Place3 { at: w.eye.at, size: 1500.0 })
@@ -141,12 +152,13 @@ fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { 
     g.ground(w.view.hill)
     g.mesh(w.view.solid, b2d.Place3 {})
     if w.view.roofs is .Some(m) { g.mesh(m, b2d.Place3 {}) }
+    for m in w.view.bodies { g.mesh(m, b2d.Place3 {}) }
     for f in w.view.flocks { g.copies(f) }
     for i in 0..w.run.riders.len() {
         let r = w.run.riders[i]
         w.tracks[i].draw(mut g)
         shade_under(mut g, w.view.blob, r, w.c)
-        dolls[r.figure.to_u64()].draw(mut g, r, time)
+        dolls[r.figure.to_u64()].draw(mut g, r, time, w.eye.at)
     }
     w.spray.draw(mut g, w.view.puff, w.map)
     w.air.draw(mut g, w.map, w.eye.at, w.view.puff, time)
@@ -211,7 +223,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         if start == "measure" { g.save("log.txt", measure(pick))?; return }
         let ui = Ui { big: g.load_font("title.ttf", 48.0)?, small: g.load_font("font.ttf", 32.0)? }
         let dolls: Vec<Figure> = []
-        for d in DRESSES { dolls.push(Figure.new(mut g, d)) }
+        for i in 0..6u32 { dolls.push(Figure.new(mut g, i)?) }
         let keeps = scene == "" || rk.env("RK_SAVE") != ""
         let rec = Records.new()
         if keeps { if g.load("records.txt")? is .Some(text) { rec = Records.read(text) } }

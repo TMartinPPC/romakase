@@ -5,6 +5,31 @@ namespace game
 fn pine_model(snow: b2d.Color) -> Model { Model { near: pine(snow, 4, 8), far: .Some(pine(snow, 2, 5)), r: 0.38, high: 5.0, shade: 2.9, shade_long: 3.2 } }
 fn rock_model(snow: b2d.Color, stone: b2d.Color) -> Model { Model { near: flat(rock(snow, stone)), end: 260.0, r: 0.9, high: 0.8, shade: 2.6, shade_long: 1.2 } }
 
+/// The same things from art/common.py. n is 1, 2 or 3.
+fn fir(n: u32) -> Model { Model { file: "pine${n}", simple: true, r: 0.38, high: 5.0, shade: 3.4, shade_long: 3.6 } }
+/// The soft arch of the start and of the finish, and a pole for the edge of the track.
+fn gate() -> Model { Model { file: "gate", end: 900.0 } }
+fn pole() -> Model { Model { file: "pole", end: 220.0, shade: 0.35, shade_long: 1.0 } }
+fn stone(n: u32) -> Model { Model { file: "rock${n}", simple: true, from: 45.0, end: 320.0, r: if n == 3 { 2.0 } else { 1.1 }, high: if n == 2 { 2.6 } else { 0.9 }, shade: 3.0, shade_long: 1.5 } }
+/// Read a model of art/kit.py. The texture coordinates say how much snow lies on a corner and how light it is, so the snow gets the colour of the mountain.
+fn carved(name: str, m: Map, ready: bool) -> b2d.Shape3 needs { b2d.Host } fails { b2d.Error } {
+    let s = b2d.load_shape("${name}.glb")?
+    if ready { return s }
+    let (white, dim) = (m.snow, m.shade)
+    for i in 0..s.points.len() {
+        let p = s.points[i]
+        let own = b2d.Color { r: (p.color & 255).to_f32() / 255.0, g: ((p.color >> 8) & 255).to_f32() / 255.0, b: ((p.color >> 16) & 255).to_f32() / 255.0 }
+        if own.b > 0.97 && own.r + own.g > 0.97 && own.r + own.g < 1.06 && (own.r < 0.05 || own.g < 0.05) { own = if own.r > 0.5 { m.main } else { m.other } }
+        // Snow in a fold gets the colour of the shade, and the thing itself gets dark there.
+        let snowy = dim.mix(white, p.v)
+        let c = b2d.Color { r: own.r * p.v, g: own.g * p.v, b: own.b * p.v }.mix(snowy, p.u)
+        s.points[i].color = c.bits()
+        s.points[i].u = 0.0
+        s.points[i].v = 0.0
+    }
+    s
+}
+
 /// The gate of the start and of the finish: two posts and a banner over the track.
 fn arch_model(c: b2d.Color) -> Model {
     let s = b2d.Shape3 {}
@@ -97,3 +122,6 @@ fn flat(s: b2d.Shape3) -> b2d.Shape3 {
     to
 }
 
+/// A shape without a size, for models that are only a lamp, or that the map draws by itself later.
+fn nothing() -> b2d.Shape3 { b2d.Shape3.box(0.001, 0.001, 0.001) }
+fn is_nothing(g: b2d.Game, m: b2d.Mesh) -> bool { g.mesh_box(m).half.x < 0.01 }

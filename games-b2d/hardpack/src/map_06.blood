@@ -84,12 +84,6 @@ fn pier_6() -> Model {
 
 // The train.
 
-fn wheels_6(mut s: b2d.Shape3, z: f32, r: f32, c: b2d.Color) {
-    for q in [1.0f32, -1.0] {
-        s.add(b2d.Shape3.cylinder(r, r, 0.18, 10).painted(c), b2d.Place3 { at: b2d.v3(q * 0.85, r + 0.2, z), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), PI * 0.5) })
-        s.add(b2d.Shape3.cylinder(r * 0.35, r * 0.35, 0.24, 6).painted(b2d.hex(0xE0B048)), b2d.Place3 { at: b2d.v3(q * 0.87, r + 0.2, z), turn: b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), PI * 0.5) })
-    }
-}
 fn engine_6(lit: bool) -> Model {
     let s = b2d.Shape3 {}
     if lit {

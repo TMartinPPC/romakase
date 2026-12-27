@@ -65,6 +65,11 @@ struct Rider {
     /// The number of the rail under the board and 1, or 0. And the seconds on rails in this jump.
     rail: u32 = 0
     rail_t: f32 = 0.0
+    /// Seconds since the last landing, and the place in the race behind the finish. The figure needs both.
+    down_t: f32 = 99.0
+    /// What is left of a turn that the board makes under the figure, after a landing with the tail in front or after a fall.
+    turned: f32 = 0.0
+    place: u32 = 0
 }
 const SAID_JUMP: u32 = 1
 const SAID_LAND: u32 = 2
@@ -87,6 +92,8 @@ fn Rider.speed(r: Rider) -> f32 { r.v.len() }
 fn Rider.step(mut r: Rider, c: Course, h: Steer, dt: f32) {
     r.t += dt
     r.trick_t += dt
+    r.down_t += dt
+    r.turned += (0.0 - r.turned) * rk.ease(9.0, dt)
     r.node = c.beside(r.at, r.node)
     if r.state == .Ride { r.clock += dt }
     match r.state {
@@ -324,13 +331,14 @@ fn Rider.land(mut r: Rider, c: Course, y: f32, n: b2d.V3) {
     r.at.y = y
     let hard = -r.v.dot(n)
     r.air = false
+    r.down_t = 0.0
     r.said |= SAID_LAND
     r.hard = rk.clamp(hard / 9.0, 0.1, 1.5)
     let go = std.f32.atan2(r.v.x, r.v.z)
     let off = std.f32.abs(rk.turn_to(r.yaw + r.spin, go))
     let off = if off > PI * 0.5 { PI - off } else { off }
     let over = std.f32.abs(rk.turn_to(r.flip, 0.0))
-    if r.speed() > 5.0 && (off > 0.95 || over > 0.85 || hard > 17.0 || r.grab > 0.75) { r.fall(); return }
+    if r.speed() > 5.0 && (off > 0.95 || over > 0.85 || hard > 21.0 || r.grab > 0.75) { r.fall(); return }
     let turns = std.f32.round(std.f32.abs(r.spin) / PI)
     let flips = std.f32.round(std.f32.abs(r.flip) / (2.0 * PI))
     if turns + flips + r.grab_t + r.rail_t > 0.35 && r.air_t > 0.45 {
@@ -345,11 +353,14 @@ fn Rider.land(mut r: Rider, c: Course, y: f32, n: b2d.V3) {
         r.said |= SAID_TRICK
     }
     r.yaw = rk.turn_to(0.0, r.yaw + r.spin)
+    // Riding on with the other end in front counts the same as the normal way. The figure slides around in the direction of the spin.
+    if std.f32.abs(rk.turn_to(r.yaw, go)) > PI * 0.5 {
+        r.yaw = rk.turn_to(0.0, r.yaw + PI)
+        r.turned = if r.spin > 0.0 { -PI } else { PI }
+    }
     r.spin = 0.0
     r.flip = 0.0
     r.bend = 1.0
-    // Riding on with the other end in front counts the same as the normal way.
-    if std.f32.abs(rk.turn_to(r.yaw, go)) > PI * 0.5 { r.yaw = rk.turn_to(0.0, r.yaw + PI) }
     r.v = r.v.plus(n, hard)
 }
 
@@ -389,6 +400,7 @@ fn Rider.tumble(mut r: Rider, c: Course, dt: f32) {
         r.t = 0.0
         r.air = false
         r.flip = 0.0
+        r.turned = rk.turn_to(n.yaw, r.yaw)
         r.yaw = n.yaw
         r.bend = 1.0
         r.v = way(n.yaw).mul(rk.max(5.0, r.v.len() * 0.7))

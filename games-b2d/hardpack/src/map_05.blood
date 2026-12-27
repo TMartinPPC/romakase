@@ -8,7 +8,6 @@ const DARK_5: b2d.Color = b2d.hex(0x5C5878)
 const WOOD_5: b2d.Color = b2d.hex(0x8A3A34)
 const SNOW_5: b2d.Color = b2d.hex(0xEAE2F8)
 const WARM_5: b2d.Color = b2d.hex(0xFFC46A)
-const NIGHT_5: b2d.Color = b2d.hex(0x2A2640)
 
 /// The metres of the way where the wall of the dam starts and ends, and where the lake starts.
 const DAM_5: f32 = 300.0
@@ -216,14 +215,6 @@ fn pylon_5() -> b2d.Shape3 {
     }
     for y in [15.0f32, 19.0] { beam_2(mut s, b2d.v3(-4.6, y, 0.0), b2d.v3(4.6, y, 0.0), 0.3, steel) }
     s
-}
-/// A post with a red lantern. It shows the way over the ice.
-fn lantern_5(c: b2d.Color) -> Model {
-    let s = b2d.Shape3 {}
-    box_2(mut s, 0.14, 2.6, 0.14, b2d.v3(0.0, 1.1, 0.0), b2d.Turn {}, NIGHT_5)
-    s.add(b2d.Shape3.cylinder(0.24, 0.24, 0.55, 6).painted(c.mix(PAPER, 0.35)), b2d.Place3 { at: b2d.v3(0.0, 2.6, 0.0) })
-    s.add(b2d.Shape3.cylinder(0.34, 0.05, 0.25, 6).painted(NIGHT_5), b2d.Place3 { at: b2d.v3(0.0, 3.0, 0.0) })
-    Model { near: s, end: 420.0, glow: 0.5, lamp: c, lamp_high: 2.5, lamp_reach: 12.0 }
 }
 /// Dry reeds that stand out of the snow.
 fn reeds_5() -> b2d.Shape3 {
