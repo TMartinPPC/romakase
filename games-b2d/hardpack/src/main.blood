@@ -1,23 +1,101 @@
 /// Hardpack: snowboard runs down twelve mountains.
 namespace game
 
+/// The camera behind a rider.
+struct Eye { at: b2d.V3, yaw: f32, look: b2d.V3, fov: f32 }
+
+fn Eye.follow(mut e: Eye, r: Rider, c: Course, dt: f32) {
+    let speed = r.speed()
+    let go = if speed > 2.0 { std.f32.atan2(r.v.x, r.v.z) } else { r.yaw }
+    e.yaw += rk.turn_to(e.yaw, go) * rk.ease(if r.air { 2.0 } else { 4.2 }, dt)
+    let back = 4.3 + speed * 0.045 + (if r.air { 1.2 } else { 0.0 })
+    let want = r.at.plus(way(e.yaw), -back)
+    want.y += 1.9 + (if r.air { 0.5 } else { 0.0 })
+    let (y, _, _) = c.under(want.x, want.z)
+    want.y = rk.max(want.y, y + 1.1)
+    e.at = b2d.v3(want.x, e.at.y + r.v.y * dt, want.z)
+    e.at.y += (want.y - e.at.y) * rk.ease(9.0, dt)
+    e.at.y = rk.max(e.at.y, y + 0.7)
+    let to = r.at.plus(way(e.yaw), 5.0)
+    to.y += 0.9 + (if r.air { 0.0 } else { -1.1 })
+    e.look = to
+    e.fov += (1.0 + rk.clamp(speed - 12.0, 0.0, 22.0) * 0.016 - e.fov) * rk.ease(3.0, dt)
+}
+
+fn start(c: Course, n: u32) -> Vec<Rider> {
+    let all: Vec<Rider> = []
+    for i in 0..n {
+        let k = c.line[3]
+        let lane = (i.to_f32() - (n - 1).to_f32() * 0.5) * 2.4
+        let r = Rider { at: k.at.plus(left_of(k.yaw), lane), yaw: k.yaw, node: 3, who: i, skill: 0.35 + 0.2 * i.to_f32(), lane: (i.to_f32() - 1.5) * 0.5 }
+        r.settle(c)
+        all.push(r)
+    }
+    all
+}
+
+fn tenth(x: f32) -> str { "${x.to_i32()}.${((x * 10.0).to_i32() % 10)}" }
+
+/// Four runs of the computer without a picture, as lines of numbers.
+fn measure(c: Course) -> str {
+    let out = ""
+    for q in 0..4u32 {
+        let r = start(c, 4)[q.to_u64()]
+        r.state = .Ride
+        let (best, sum, air, n): (f32, f32, f32, u32) = (0.0, 0.0, 0.0, 0)
+        while r.state != .Done && r.clock < 400.0 {
+            r.step(c, r.mind(c), 1.0 / 60.0)
+            best = rk.max(best, r.speed())
+            sum += r.speed()
+            n += 1
+            if r.air { air += 1.0 / 60.0 }
+        }
+        out = "${out}rider ${q}: ${tenth(r.clock)} s, top ${(best * 3.6).to_i32()} km/h, middle ${(sum / n.to_f32() * 3.6).to_i32()} km/h, ${tenth(air)} s in the air, ${r.falls} falls, ${r.points.to_i32()} points, course ${c.long().to_i32()} m\n"
+    }
+    out
+}
+
 pub fn main() needs { std.sys.Env } fails { b2d.Error } {
+    let scene = rk.scene()
+    let map = map_of(0)
+    let c = Course.new(map)
     provide { b2d.Host } {
-        let g = b2d.open(b2d.Setup { title: "Hardpack", width: 1280, height: 720, depth: true, samples: 4, background: b2d.hex(0x9CC4E4) })?
+        let g = b2d.open(b2d.Setup { title: "Hardpack", width: 1280, height: 720, depth: true, samples: 4, background: map.low })?
         defer g.close()
-        let h = b2d.Heights.new(101, 401, 3.0)
-        h.fill { x, z => z * -0.28 + b2d.noise(x * 0.02, z * 0.02, 7) * 9.0 + x * x * 0.0016 }
-        h.paint { p, n => if n.y > 0.9 { b2d.hex(0xF4F8FF) } else { b2d.hex(0x6E7488) } }
-        let hill = g.make_ground(h, b2d.Look {}, b2d.Tiles {})
+        if scene == "measure" { g.save("log.txt", measure(c))?; return }
+        let view = Scenery.new(mut g, c, map)
+        let dolls: Vec<Figure> = []
+        for i in 0..4u64 { dolls.push(Figure.new(mut g, DRESSES[i])) }
+        let riders = start(c, 4)
+        let hands = rk.Hands.new()
+        let eye = Eye { at: riders[0].at.add(b2d.v3(0.0, 3.0, -6.0)), yaw: riders[0].yaw, look: riders[0].at, fov: 1.0 }
+        let bot = scene != ""
+        let time: f32 = 0.0
         while g.next() {
             if g.pressed(.Escape) { g.quit() }
-            let z = -560.0 + g.time().to_f32() * 20.0
-            let y = h.height(0.0, z)
-            g.begin_3d(b2d.Camera3 { eye: b2d.v3(0.0, y + 5.0, z), target: b2d.v3(0.0, h.height(0.0, z + 30.0), z + 30.0), far: 900.0 })
-            g.fog(b2d.Fog { color: b2d.hex(0x9CC4E4), start: 120.0, end: 800.0 })
-            g.ground(hill)
+            hands.read(g)
+            let dt = rk.min(g.dt(), 0.05)
+            time += dt
+            if time > 1.0 { for i in 0..riders.len() { if riders[i].state == .Wait { riders[i].state = .Ride; riders[i].v = way(riders[i].yaw).mul(5.0) } } }
+            let h = hands.all
+            let steer = Steer { x: -h.x, y: h.y, jump: h.a, slow: h.b, grab: if h.c { if h.y < 0.0 { 3 } else if h.y > 0.0 { 2 } else { 1 } } else { 0 } }
+            for i in 0..riders.len() {
+                let s = if i == 0 && !bot { steer } else { riders[i].mind(c) }
+                for _ in 0..2u32 { riders[i].step(c, s, dt * 0.5) }
+            }
+            let r = riders[0]
+            eye.follow(r, c, dt)
+            if scene == "look" { eye.at = r.at.add(way(r.yaw + 2.4).mul(2.6)).add(b2d.v3(0.0, 1.1, 0.0)); eye.look = r.at.add(b2d.v3(0.0, 0.7, 0.0)); eye.fov = 0.9 }
+            g.begin_3d(b2d.Camera3 { eye: eye.at, target: eye.look, fov: eye.fov, near: 0.3, far: 1600.0 })
+            g.sun(b2d.Sun { way: map.sun.unit(), color: map.light, sky: map.air, ground: map.air.mix(map.shade, 0.3).with_alpha(1.0), soft: 0.25 })
+            g.mesh(view.sky, b2d.Place3 { at: eye.at, size: 1500.0 })
+            g.fog(b2d.Fog { color: map.low, start: 60.0, end: map.fog_end })
+            g.ground(view.hill)
+            g.mesh(view.ramps, b2d.Place3 {})
+            for m in view.groups { g.mesh(m, b2d.Place3 {}) }
+            for i in 0..riders.len() { dolls[i].draw(mut g, riders[i], time) }
             g.end_3d()
-            g.text("${g.stats().triangles}", 20.0, 20.0)
+            g.text("${(r.speed() * 3.6).to_i32()} km/h   ${r.points.to_i32()}   ${g.stats().triangles} triangles, ${g.stats().draws_3d} draws", 20.0, 20.0)
         }
     }
 }

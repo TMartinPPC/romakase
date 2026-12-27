@@ -1,0 +1,46 @@
+/// The mountains: their ways down, and their colours.
+namespace game
+
+struct Map {
+    name: str
+    place: str
+    seed: u32
+    legs: Vec<Leg>
+    /// The size of a cell of the ground.
+    cell: f32 = 3.0
+    /// The height of small bumps on the track, and how wild the hills beside it are.
+    bumps: f32 = 0.7
+    rough: f32 = 1.0
+    /// How many of the things beside the track are rocks.
+    stones: f32 = 0.06
+    snow: b2d.Color = b2d.hex(0xF2F6FF)
+    shade: b2d.Color = b2d.hex(0xC2D2EE)
+    rock: b2d.Color = b2d.hex(0x5D6074)
+    top: b2d.Color = b2d.hex(0x3D7CC9)
+    low: b2d.Color = b2d.hex(0xCFE3F5)
+    sun: b2d.V3 = b2d.V3 { x: 0.55, y: 0.5, z: 0.35 }
+    light: b2d.Color = b2d.hex(0xB89A78)
+    air: b2d.Color = b2d.hex(0x62789E)
+    fog_end: f32 = 620.0
+}
+
+fn map_of(n: u32) -> Map {
+    Map {
+        name: "Resin Run", place: "The pine forest in the morning", seed: 11
+        legs: [
+            Leg { long: 60.0, drop: 0.2, wide: 16.0 }
+            Leg { long: 150.0, turn: 28.0, drop: 0.3 }
+            Leg { long: 60.0, drop: 0.3, ramp: 2.0 }
+            Leg { long: 170.0, turn: -62.0, drop: 0.25, left: WALL, trees: 2.6 }
+            Leg { long: 110.0, turn: 12.0, drop: 0.34, wide: 11.0, trees: 3.4 }
+            Leg { long: 150.0, turn: 66.0, drop: 0.24, right: WALL }
+            Leg { long: 70.0, drop: 0.32, ramp: 2.6 }
+            Leg { long: 170.0, turn: -30.0, drop: 0.28, wide: 18.0, left: OPEN, right: DROP }
+            Leg { long: 120.0, turn: -36.0, drop: 0.26, left: CLIFF }
+            Leg { long: 130.0, turn: 58.0, drop: 0.3, wide: 12.0, trees: 3.0 }
+            Leg { long: 80.0, drop: 0.34, ramp: 3.2, wide: 16.0 }
+            Leg { long: 160.0, turn: -20.0, drop: 0.22, wide: 17.0 }
+            Leg { long: 90.0, drop: 0.08, wide: 20.0, trees: 0.8 }
+        ]
+    }
+}

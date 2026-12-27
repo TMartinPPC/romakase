@@ -1,0 +1,168 @@
+/// The riders as figures: parts on bones that a pose moves.
+namespace game
+
+/// The clothes of a rider.
+@derive(Copy)
+struct Dress { coat: b2d.Color, trim: b2d.Color, legs: b2d.Color, hat: b2d.Color, glass: b2d.Color, board: b2d.Color, base: b2d.Color }
+const DRESSES: [Dress; 6] = [
+    Dress { coat: b2d.hex(0xE8412E), trim: b2d.hex(0xFFE0A0), legs: b2d.hex(0x2A2E42), hat: b2d.hex(0x20222E), glass: b2d.hex(0xFFB020), board: b2d.hex(0xFFC52E), base: b2d.hex(0xE8412E) }
+    Dress { coat: b2d.hex(0x18A999), trim: b2d.hex(0xF2F2E0), legs: b2d.hex(0x4A3A6A), hat: b2d.hex(0xF2F2E0), glass: b2d.hex(0xE23A8C), board: b2d.hex(0xE23A8C), base: b2d.hex(0x18A999) }
+    Dress { coat: b2d.hex(0x3A62D8), trim: b2d.hex(0xFFD23C), legs: b2d.hex(0x8A8F9C), hat: b2d.hex(0xFFD23C), glass: b2d.hex(0x40E0FF), board: b2d.hex(0x30343E), base: b2d.hex(0x40E0FF) }
+    Dress { coat: b2d.hex(0xF08A24), trim: b2d.hex(0x40301E), legs: b2d.hex(0x40301E), hat: b2d.hex(0x7A2E1C), glass: b2d.hex(0x90F060), board: b2d.hex(0x58B848), base: b2d.hex(0xF08A24) }
+    Dress { coat: b2d.hex(0x8C44C8), trim: b2d.hex(0xB8F04A), legs: b2d.hex(0x1E2028), hat: b2d.hex(0xB8F04A), glass: b2d.hex(0xFF7030), board: b2d.hex(0xF4F4F4), base: b2d.hex(0x8C44C8) }
+    Dress { coat: b2d.hex(0xF4F0E4), trim: b2d.hex(0xD8342E), legs: b2d.hex(0xB02A28), hat: b2d.hex(0xD8342E), glass: b2d.hex(0x3AA0FF), board: b2d.hex(0x3AA0FF), base: b2d.hex(0xF4F0E4) }
+]
+
+const THIGH: f32 = 0.42
+const SHIN: f32 = 0.42
+const ARM: f32 = 0.29
+const FORE: f32 = 0.27
+
+struct Figure { board: b2d.Mesh, foot: b2d.Mesh, thigh: b2d.Mesh, shin: b2d.Mesh, hips: b2d.Mesh, chest: b2d.Mesh, arm: b2d.Mesh, fore: b2d.Mesh, hand: b2d.Mesh, head: b2d.Mesh }
+
+/// A bone from (0, 0, 0) up to its length, with round ends.
+fn bone(low: f32, high: f32, long: f32, c: b2d.Color) -> b2d.Shape3 {
+    let s = b2d.Shape3.cylinder(low, high, long, 9)
+    for i in 0..s.points.len() { s.points[i].y += long * 0.5 }
+    s.add(b2d.Shape3.ball(low, 9), b2d.Place3 {})
+    s.add(b2d.Shape3.ball(high, 9), b2d.Place3 { at: b2d.v3(0.0, long, 0.0) })
+    s.painted(c)
+}
+
+/// A board with a nose and a tail that point up.
+fn plank(d: Dress) -> b2d.Shape3 {
+    let s = b2d.Shape3 {}
+    let n: u32 = 14
+    for side in 0..2u32 {
+        let y: f32 = if side == 0 { 0.022 } else { 0.0 }
+        let c = (if side == 0 { d.board } else { d.base }).bits()
+        let trim = d.trim.bits()
+        for i in 0..n + 1 {
+            let k = i.to_f32() / n.to_f32() * 2.0 - 1.0
+            let far = std.f32.abs(k)
+            let z = k * 0.80
+            let round = if far > 0.74 { std.f32.sqrt(rk.max(1.0 - (far - 0.74) * (far - 0.74) / 0.0676, 0.0)) } else { 1.0 }
+            let w = (0.125 + 0.022 * far * far) * round + 0.004
+            let up = if far > 0.70 { (far - 0.70) * (far - 0.70) * 1.7 } else { 0.0 }
+            let ny: f32 = if side == 0 { 1.0 } else { -1.0 }
+            for q in [-1.0f32, 0.0, 1.0] {
+                let _ = s.point(b2d.Vertex { x: q * w, y: y + up, z, nx: 0.0, ny, nz: 0.0, color: if side == 0 && (i % 7 == 3 || i % 7 == 4) { trim } else { c } })
+            }
+        }
+        let first = side * (n + 1) * 3
+        for i in 0..n { for q in 0..2u32 {
+            let a = first + i * 3 + q
+            if side == 0 { s.face(a, a + 3, a + 4); s.face(a, a + 4, a + 1) } else { s.face(a, a + 4, a + 3); s.face(a, a + 1, a + 4) }
+        } }
+    }
+    // The edge between the two sides.
+    let n3 = (n + 1) * 3
+    for i in 0..n {
+        let a = i * 3
+        s.face(a, a + n3 + 3, a + 3)
+        s.face(a, a + n3, a + n3 + 3)
+        s.face(a + 2, a + 5, a + n3 + 5)
+        s.face(a + 2, a + n3 + 5, a + n3 + 2)
+    }
+    s
+}
+
+fn Figure.new(mut g: b2d.Game, d: Dress) -> Figure needs { b2d.Host } {
+    let look = b2d.Look { rim: 0.35 }
+    let dark = b2d.hex(0x1C1E28)
+    let foot = b2d.Shape3.box(0.27, 0.12, 0.13).painted(dark)
+    foot.add(b2d.Shape3.cylinder(0.082, 0.078, 0.16, 9).painted(d.legs.mix(dark, 0.6)), b2d.Place3 { at: b2d.v3(0.05, 0.1, 0.0) })
+    foot.add(b2d.Shape3.box(0.12, 0.03, 0.15).painted(d.trim), b2d.Place3 { at: b2d.v3(-0.03, 0.065, 0.0) })
+    let hips = b2d.Shape3.ball(0.17, 12).painted(d.legs)
+    // The coat: wide at the shoulders, with a stripe, a collar and a hem.
+    let chest = b2d.Shape3 {}
+    chest.add(b2d.Shape3.cylinder(0.185, 0.20, 0.34, 14).painted(d.coat), b2d.Place3 { at: b2d.v3(0.0, 0.16, 0.0), stretch: b2d.v3(0.82, 1.0, 1.05) })
+    chest.add(b2d.Shape3.ball(0.20, 14).painted(d.coat), b2d.Place3 { at: b2d.v3(0.0, 0.33, 0.0), stretch: b2d.v3(0.82, 0.62, 1.12) })
+    chest.add(b2d.Shape3.cylinder(0.198, 0.196, 0.055, 14).painted(d.trim), b2d.Place3 { at: b2d.v3(0.0, 0.2, 0.0), stretch: b2d.v3(0.83, 1.0, 1.06) })
+    chest.add(b2d.Shape3.cylinder(0.205, 0.19, 0.08, 14).painted(d.coat.mix(dark, 0.35)), b2d.Place3 { at: b2d.v3(0.0, -0.02, 0.0), stretch: b2d.v3(0.86, 1.0, 1.06) })
+    chest.add(b2d.Shape3.cylinder(0.105, 0.095, 0.1, 10).painted(d.trim), b2d.Place3 { at: b2d.v3(0.0, 0.47, 0.0) })
+    // The head looks to z.
+    let head = b2d.Shape3.ball(0.125, 14).painted(b2d.hex(0xD9A07A))
+    head.add(b2d.Shape3.ball(0.15, 16).painted(d.hat), b2d.Place3 { at: b2d.v3(0.0, 0.045, -0.022), stretch: b2d.v3(1.0, 0.96, 1.06) })
+    head.add(b2d.Shape3.ball(0.1, 12).painted(d.glass), b2d.Place3 { at: b2d.v3(0.0, 0.02, 0.07), stretch: b2d.v3(1.12, 0.56, 0.85) })
+    head.add(b2d.Shape3.cylinder(0.153, 0.153, 0.035, 16).painted(dark), b2d.Place3 { at: b2d.v3(0.0, 0.03, -0.022), stretch: b2d.v3(1.0, 1.0, 1.06) })
+    head.add(b2d.Shape3.ball(0.085, 10).painted(d.trim), b2d.Place3 { at: b2d.v3(0.0, -0.085, 0.045), stretch: b2d.v3(1.05, 0.7, 0.9) })
+    Figure {
+        board: g.make_mesh(plank(d), b2d.Look { rim: 0.2, both_sides: true })
+        foot: g.make_mesh(foot, look), thigh: g.make_mesh(bone(0.105, 0.088, THIGH, d.legs), look), shin: g.make_mesh(bone(0.09, 0.098, SHIN, d.legs), look)
+        hips: g.make_mesh(hips, look), chest: g.make_mesh(chest, look)
+        arm: g.make_mesh(bone(0.085, 0.07, ARM, d.coat), look), fore: g.make_mesh(bone(0.07, 0.062, FORE, d.coat.mix(d.trim, 0.12)), look)
+        hand: g.make_mesh(b2d.Shape3.ball(0.068, 9).painted(dark), look), head: g.make_mesh(head, look)
+    }
+}
+
+/// The joint between two bones that go from `a` to `b`, on the side of `out`.
+fn joint(a: b2d.V3, b: b2d.V3, one: f32, two: f32, out: b2d.V3) -> b2d.V3 {
+    let line = b.sub(a)
+    let far = rk.clamp(line.len(), 0.02, one + two - 0.002)
+    let along = (one * one - two * two + far * far) / (2.0 * far)
+    let high = std.f32.sqrt(rk.max(one * one - along * along, 0.0))
+    let d = line.unit()
+    a.plus(d, along).plus(out.plus(d, -out.dot(d)).unit(), high)
+}
+
+/// Draws the parts of a figure at a place in the world.
+struct Doll { base: b2d.Place3 }
+fn Doll.world(p: Doll, v: b2d.V3) -> b2d.V3 { p.base.at.add(p.base.turn.apply(v)) }
+fn Doll.part(p: Doll, mut g: b2d.Game, m: b2d.Mesh, at: b2d.V3, turn: b2d.Turn) { g.mesh(m, b2d.Place3 { at: p.world(at), turn: turn.then(p.base.turn) }) }
+fn Doll.bone(p: Doll, mut g: b2d.Game, m: b2d.Mesh, a: b2d.V3, b: b2d.V3) { p.part(mut g, m, a, b2d.Turn.between(b2d.v3(0.0, 1.0, 0.0), b.sub(a).unit())) }
+
+/// Draw a rider. The board points to z, and the chest looks to the right, which is where x goes down.
+fn Figure.draw(f: Figure, mut g: b2d.Game, r: Rider, time: f32) {
+    let face = way(r.yaw + r.spin)
+    let ride = b2d.Turn.facing(face.plus(r.up, -face.dot(r.up)).unit(), r.up)
+    // A flip turns around the middle of the body.
+    let flip = b2d.Turn.around(b2d.v3(1.0, 0.0, 0.0), r.flip)
+    let mid = b2d.v3(0.0, 0.72 - 0.2 * r.bend, 0.0)
+    let turn = flip.then(ride)
+    let at = r.at.add(ride.apply(mid)).sub(turn.apply(mid))
+    let low = Doll { base: b2d.Place3 { at, turn: b2d.Turn.angles(0.0, 0.0, -r.lean * 0.42).then(turn) } }
+    let b = r.bend
+    let l = r.lean
+    let sway = 0.012 * std.f32.sin(time * 2.4 + r.who.to_f32())
+    // Hips and chest go to the inner side of the turn.
+    let hips = b2d.v3(0.09 * b + 0.05 * l, 0.90 - 0.40 * b + sway - 0.05 * std.f32.abs(l), -0.02)
+    let bow = 0.22 + 0.62 * b - 0.18 * l
+    let (sin, cos) = std.f32.sin_cos(bow)
+    let neck = hips.add(b2d.v3(-sin * 0.42, cos * 0.42, 0.05))
+    low.part(mut g, f.board, b2d.v3(0.0, 0.02, 0.0), b2d.Turn {})
+    for way in [1.0f32, -1.0] {
+        let foot = b2d.v3(0.0, 0.1, 0.27 * way)
+        low.part(mut g, f.foot, foot, b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), -0.24 * way))
+        let ankle = foot.add(b2d.v3(0.05, 0.1, 0.0))
+        let hip = hips.add(b2d.v3(0.0, -0.05, 0.085 * way))
+        let knee = joint(hip, ankle, THIGH, SHIN, b2d.v3(-1.0, 0.25, 0.42 * way))
+        low.bone(mut g, f.thigh, hip, knee)
+        low.bone(mut g, f.shin, knee, ankle)
+    }
+    low.part(mut g, f.hips, hips, b2d.Turn {})
+    // The chest turns to the front, so that the rider sees the way.
+    let twist = 0.55 + 0.35 * l
+    let chest = b2d.Turn.around(b2d.v3(0.0, 1.0, 0.0), twist).then(b2d.Turn.around(b2d.v3(0.0, 0.0, 1.0), bow))
+    let root = hips.add(b2d.v3(-sin * 0.06, cos * 0.06, 0.0))
+    low.part(mut g, f.chest, root, chest)
+    let k = r.grab
+    for way in [1.0f32, -1.0] {
+        let shoulder = root.add(chest.apply(b2d.v3(0.0, 0.35, 0.215 * way)))
+        let fly: f32 = if r.air { 0.16 } else { 0.0 }
+        let free = b2d.v3(-0.16 - 0.12 * b + 0.1 * way * l, hips.y + 0.24 + fly + 0.1 * l * way + 0.03 * std.f32.sin(time * 3.1 + way), (0.56 + fly * 0.6) * way)
+        // One hand holds the board, and the other one goes up.
+        let holds = (r.grab_kind % 2 == 1) == (way > 0.0)
+        let spot = match r.grab_kind { 1 => b2d.v3(-0.15, 0.06, 0.05), 2 => b2d.v3(-0.12, 0.08, -0.42), 3 => b2d.v3(-0.1, 0.16, 0.66), _ => b2d.v3(0.15, 0.06, 0.0) }
+        let up = shoulder.add(b2d.v3(0.18, 0.42, 0.3 * way))
+        let hand = free.mix(if holds { spot } else { up }, k)
+        let reach = hand.sub(shoulder)
+        let hand = if reach.len() > ARM + FORE { shoulder.plus(reach.unit(), ARM + FORE - 0.004) } else { hand }
+        let elbow = joint(shoulder, hand, ARM, FORE, b2d.v3(0.4, -0.7, 0.35 * way))
+        low.bone(mut g, f.arm, shoulder, elbow)
+        low.bone(mut g, f.fore, elbow, hand)
+        low.part(mut g, f.hand, hand, b2d.Turn {})
+    }
+    let look = b2d.Turn.angles(0.35 * l - 0.12, 0.12 + 0.2 * b, -0.25 * l)
+    low.part(mut g, f.head, neck.add(b2d.v3(-0.03, 0.2, 0.03)), look)
+}
