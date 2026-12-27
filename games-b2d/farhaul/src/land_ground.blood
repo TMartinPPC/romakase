@@ -4,6 +4,8 @@ namespace game
 
 /// The size of one box of the net, and how many units one pattern covers. Both divide each other.
 const LA_NET: f32 = 16.0
+/// The ink of the ground is nearly black.
+const LA_BLACK: u32 = 0x0C080C
 const LA_WIDE: f32 = 384.0
 const LA_PX: f32 = 320.0
 const LA_EDGE: f32 = 8.0
@@ -43,14 +45,20 @@ vec4 raw_pixel(vec4 image, vec4 brush, vec2 uv) {
     float w = max(0.06, fwidth(t.g));
     c = mix(c, value(4).rgb, smoothstep(0.5 - w, 0.5 + w, t.g - (1.0 - brush.b) * 0.45) * value(4).a);
     c = mix(c, value(5).rgb, smoothstep(0.42, 0.58, t.b - (1.0 - brush.b) * 0.2) * value(5).a);
-    vec3 big = mix(value(6).rgb, vec3(1.0), smoothstep(0.1, 0.9, brush.g));
-    c = c * big + value(7).rgb * smoothstep(0.55, 1.0, brush.g) * value(7).a;
+    vec3 big = mix(value(6).rgb, vec3(1.0), smoothstep(0.08, 0.72, brush.g));
+    c = c * big + value(7).rgb * smoothstep(0.62, 1.0, brush.g) * value(7).a;
+    // Ink strokes where the ground is dark, as in a print.
+    float gone = 1.0 - smoothstep(0.1, 0.46, brush.g + (n.r - 0.5) * 0.3);
+    float ph = abs(fract((uv.x * value(1).z + uv.y * value(1).w) * 26.0 + (n.r - 0.5) * 0.9) - 0.5) * 2.0;
+    float pa = fwidth(ph) + 0.05;
+    c = mix(c, value(9).rgb, (1.0 - smoothstep(gone * 0.5 - pa, gone * 0.5 + pa, ph)) * step(0.02, gone) * 0.62);
     if (info.w < 0.5) return vec4(c, 1.0);
     float f = brush.r + (n.r - 0.5) * info.z;
     float aa = max(0.004, fwidth(f) * 0.8);
     float a = smoothstep(0.5 - aa, 0.5 + aa, f) * info.w;
-    float line = 1.0 - smoothstep(0.57 - aa, 0.57 + aa, f);
-    float lit = (1.0 - smoothstep(0.65 - aa, 0.65 + aa, f)) * (1.0 - line);
+    float thick = 0.575 + (n.b - 0.5) * 0.12;
+    float line = 1.0 - smoothstep(thick - aa, thick + aa, f);
+    float lit = (1.0 - smoothstep(0.64 - aa, 0.64 + aa, f)) * (1.0 - line);
     c = mix(c, value(8).rgb, lit * value(8).a);
     c = mix(c, value(9).rgb, line * value(9).a);
     a = max(a, line * step(0.5, f) * value(9).a);
@@ -100,9 +108,9 @@ vec4 raw_pixel(vec4 image, vec4 brush, vec2 uv) {
     c = mix(c, value(9).rgb, lit * value(9).a);
     float a = smoothstep(0.5 - aa, 0.5 + aa, s);
     float line = 1.0 - smoothstep(0.585 - aa, 0.585 + aa, s);
-    c = mix(c, vec3(0.114, 0.078, 0.125), line);
+    c = mix(c, vec3(0.062, 0.04, 0.055), line);
     float sh = smoothstep(0.36, 0.5, s) * 0.4 * (1.0 - a);
-    return vec4(c * a + vec3(0.114, 0.078, 0.125) * sh, a + sh);
+    return vec4(c * a + vec3(0.062, 0.04, 0.055) * sh, a + sh);
 }
 "
 /// Water, lava and holes. Red: how near the edge is, green: the lower edge of the bank, blue: how far down the bank one is.
@@ -136,9 +144,9 @@ vec4 raw_pixel(vec4 image, vec4 brush, vec2 uv) {
     }
     float a = smoothstep(0.5 - aa, 0.5 + aa, s);
     float line = 1.0 - smoothstep(0.575 - aa, 0.575 + aa, s);
-    c = mix(c, vec3(0.114, 0.078, 0.125), line);
+    c = mix(c, vec3(0.062, 0.04, 0.055), line);
     float sh = smoothstep(0.38, 0.5, s) * 0.3 * (1.0 - a);
-    return vec4(c * a + vec3(0.114, 0.078, 0.125) * sh, a + sh);
+    return vec4(c * a + vec3(0.062, 0.04, 0.055) * sh, a + sh);
 }
 "
 struct LaGroundArt { pat: b2d.Image, flat: b2d.Shader, wall: b2d.Shader, deep: b2d.Shader }
@@ -197,17 +205,17 @@ fn LaNet.flat(n: LaNet, mut g: b2d.Game, q: LaGroundArt, v: Vec<b2d.Color>, patt
     let (nx, ny) = q.way(pattern, LA_NOISE)
     g.shader(s)
     g.shader_value(s, 0, 0.0, 0.0, wobble, solid)
-    g.shader_value(s, 1, nx, ny, 0.0, 0.0)
+    g.shader_value(s, 1, nx, ny, q.pat.w / LA_PX, q.pat.h / LA_PX)
     la_value(mut g, s, 2, color, 1.0)
     la_value(mut g, s, 3, shade, 1.0)
-    la_value(mut g, s, 4, shade.mix(hex(INK), 0.45), line)
+    la_value(mut g, s, 4, shade.mix(hex(LA_BLACK), 0.72), line)
     la_value(mut g, s, 5, dots, dot)
     // Snow and light sand stay light in the shade.
     let bright = rk.clamp((color.r * 0.3 + color.g * 0.59 + color.b * 0.11 - 0.55) / 0.28, 0.0, 1.0)
-    la_value(mut g, s, 6, hex(0xB6A8D6).mix(hex(0xE8EEFF), bright), 1.0)
-    la_value(mut g, s, 7, lit, 0.07)
-    la_value(mut g, s, 8, color.mix(lit, 0.45), 0.8)
-    la_value(mut g, s, 9, shade.mix(hex(INK), 0.62), 1.0)
+    la_value(mut g, s, 6, hex(0x6E6874).mix(hex(0x98A0AE), bright), 1.0)
+    la_value(mut g, s, 7, lit, 0.05)
+    la_value(mut g, s, 8, color.mix(lit, 0.25), 0.4)
+    la_value(mut g, s, 9, shade.mix(hex(LA_BLACK), 0.82), 1.0)
     n.draw(mut g, q, pattern, v, if solid > 0.0 { 0.3 } else { -1.0 })
 }
 
@@ -231,22 +239,22 @@ fn paint_ground(mut g: b2d.Game, a: Art, m: Map, x0: f32, y0: f32, x1: f32, y1: 
     }
     let base: Vec<b2d.Color> = Vec.with_capacity(many)
     for i in 0..many { base.push(b2d.Color { r: 1.0, g: n.light[i], b: n.more[i] }) }
-    n.flat(mut g, q, base, k.ground, hex(l.ground.0), hex(l.ground.1), hex(l.dots), 0.55, 0.75, 0.0, 0.0, sun)
+    n.flat(mut g, q, base, k.ground, hex(l.ground.0), hex(l.ground.1), hex(l.dots), 0.8, 0.8, 0.0, 0.0, sun)
     if any_other {
         let v: Vec<b2d.Color> = Vec.with_capacity(many)
         // The borders of deep and slow ground lie over it, so it goes a little below them.
         for i in 0..many { let p = n.at[i]; v.push(b2d.Color { r: rk.min(1.0, p.other + p.deep * 0.4 + (p.rock + p.soft) * 0.4), g: n.light[i], b: n.more[i] }) }
-        n.flat(mut g, q, v, k.other, hex(l.other.0), hex(l.other.1), hex(l.dots), 0.5, 0.6, k.wobble, 1.0, sun)
+        n.flat(mut g, q, v, k.other, hex(l.other.0), hex(l.other.1), hex(l.dots), 0.8, 0.7, k.wobble, 1.0, sun)
     }
     if any_slow {
         let v: Vec<b2d.Color> = Vec.with_capacity(many)
         for i in 0..many { let p = n.at[i]; v.push(b2d.Color { r: rk.min(1.0, p.slow + p.deep + (p.rock + p.soft) * 0.5), g: n.light[i], b: 0.8 }) }
-        n.flat(mut g, q, v, k.slow, hex(l.slow), hex(l.slow).mix(hex(l.ground.1), 0.4), hex(l.foam), 0.12, 0.7, k.wobble, 0.86, hex(l.foam))
+        n.flat(mut g, q, v, k.slow, hex(l.slow), hex(l.slow).mix(hex(l.ground.1), 0.4), hex(l.foam), 0.4, 0.5, k.wobble, 0.92, hex(l.foam))
     }
     if any_road {
         let v: Vec<b2d.Color> = Vec.with_capacity(many)
         for i in 0..many { let p = n.at[i]; v.push(b2d.Color { r: rk.min(1.0, p.road + (p.rock + p.soft) * 0.3), g: n.light[i], b: n.more[i] * 0.6 + 0.4 }) }
-        n.flat(mut g, q, v, k.road, hex(l.road), hex(l.road).mix(hex(l.ground.1), 0.45), hex(l.road).mix(hex(0xFFFFFF), 0.3), 0.62, 0.5, k.wobble * 0.7, 1.0, sun)
+        n.flat(mut g, q, v, k.road, hex(l.road), hex(l.road).mix(hex(l.ground.1), 0.45), hex(l.road).mix(hex(l.c), 0.3), 0.85, 0.55, k.wobble * 0.7, 1.0, sun)
     }
     g.no_shader()
     la_marks(mut g, a, m, l, x0, y0, x1, y1, false)
@@ -271,11 +279,11 @@ fn paint_ground(mut g: b2d.Game, a: Art, m: Map, x0: f32, y0: f32, x1: f32, y1: 
         let (deep, foam) = (hex(l.deep), hex(l.foam))
         match k.fluid {
             LA_MELT => { la_value(mut g, s, 2, deep, 1.0); la_value(mut g, s, 3, deep.mix(hex(0xC02418), 0.35), 1.0); la_value(mut g, s, 4, hex(l.rock.1).mix(deep, 0.18), 0.92); la_value(mut g, s, 5, foam, 0.95) }
-            LA_AIR => { la_value(mut g, s, 2, deep.mix(hex(0xFFFFFF), 0.45), 1.0); la_value(mut g, s, 3, deep, 1.0); la_value(mut g, s, 4, deep, 0.0); la_value(mut g, s, 5, foam, 0.0) }
+            LA_AIR => { la_value(mut g, s, 2, deep.mix(foam, 0.4), 1.0); la_value(mut g, s, 3, deep, 1.0); la_value(mut g, s, 4, deep, 0.0); la_value(mut g, s, 5, foam, 0.0) }
             LA_GAP => { la_value(mut g, s, 2, deep.mix(foam, 0.12), 1.0); la_value(mut g, s, 3, deep, 1.0); la_value(mut g, s, 4, foam, 0.22); la_value(mut g, s, 5, foam, 0.5) }
             _ => { la_value(mut g, s, 2, deep.mix(foam, 0.12), 1.0); la_value(mut g, s, 3, deep.mix(hex(INK), 0.2), 1.0); la_value(mut g, s, 4, foam, 0.16); la_value(mut g, s, 5, foam, 0.35) }
         }
-        la_value(mut g, s, 6, hex(l.rock.1).mix(hex(INK), 0.55), 1.0)
+        la_value(mut g, s, 6, hex(l.rock.1).mix(hex(LA_BLACK), 0.75), 1.0)
         la_value(mut g, s, 7, hex(l.rock.1).mix(hex(l.ground.1), 0.45), 1.0)
         g.shader_value(s, 8, fx, fy, 0.0, 0.0)
         la_value(mut g, s, 9, foam, if k.fluid == LA_MELT { 0.95 } else { 0.8 })
@@ -334,12 +342,12 @@ fn paint_ground(mut g: b2d.Game, a: Art, m: Map, x0: f32, y0: f32, x1: f32, y1: 
         g.shader_value(s, 1, nx, ny, 0.0, 0.0)
         la_value(mut g, s, 2, hex(l.rock.0), 1.0)
         la_value(mut g, s, 3, hex(l.rock.0).mix(hex(l.rock.1), 0.55), 1.0)
-        la_value(mut g, s, 4, hex(l.rock.1).mix(hex(INK), 0.55), 0.7)
+        la_value(mut g, s, 4, hex(l.rock.1).mix(hex(LA_BLACK), 0.8), 0.85)
         la_value(mut g, s, 5, hex(l.cap), if k.wobble < 0.1 { 0.0 } else { 0.92 })
         la_value(mut g, s, 7, hex(l.rock.1), 1.0)
         g.shader_value(s, 8, fx, fy, sx, sy)
-        la_value(mut g, s, 9, hex(l.cap).mix(sun, 0.5).mix(hex(0xFFFFFF), 0.25), 0.7)
-        la_value(mut g, s, 10, hex(l.rock.0).mix(hex(l.ground.0), 0.5).mix(hex(0xFFFFFF), 0.12), 1.0)
+        la_value(mut g, s, 9, hex(l.cap).mix(sun, 0.3), 0.45)
+        la_value(mut g, s, 10, hex(l.rock.0).mix(hex(l.ground.0), 0.5).mix(hex(0xFFFFFF), 0.06), 1.0)
         la_value(mut g, s, 11, hex(ore), 1.0)
         n.draw(mut g, q, k.top, v, 0.3)
     }

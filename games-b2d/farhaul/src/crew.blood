@@ -70,7 +70,7 @@ struct Pose {
     /// One sees the back, for a ladder. A weapon that points up shows the back too.
     back: bool = false
 }
-const HERO_SCALE: f32 = 0.535
+const HERO_SCALE: f32 = 0.56
 fn draw_hero(mut g: b2d.Game, a: Art, who: u32, p: Pose) needs { b2d.Host } {
     let t = g.time().to_f32() + who.to_f32() * 1.7
     let c = a.core.heroes[who.to_u64() % 4]
@@ -94,23 +94,23 @@ fn draw_hero(mut g: b2d.Game, a: Art, who: u32, p: Pose) needs { b2d.Host } {
     }
     if p.asleep { g.turn(-TURN / 4.0); g.move_by(20.0, 0.0) }
     let lift = -bob * 0.6
-    if !back { rk.put_with(mut g, c.pack, -30.0, -36.0 + lift, -0.04 * s, 1.0, 1.0) }
+    if !back { rk.put_with(mut g, c.pack, -30.0, -58.0 + lift, -0.04 * s, 1.0, 1.0) }
     // The far arm, when the hands are free.
     let swing = s * 0.8
     if !armed && !back {
         let k: f32 = match p.hold { 3 => -1.35, 5 => -1.15 + 0.12 * sin(t * 2.0), _ => if p.glad { -2.6 + 0.3 * sin(t * 14.0) } else { swing } }
-        rk.put_with(mut g, c.arm, 26.0, -88.0 + lift, k, 0.94, 0.94)
+        rk.put_with(mut g, c.arm, 32.0, -122.0 + lift, k, 0.94, 0.94)
     }
-    rk.put_with(mut g, c.leg, 16.0, -46.0 - rk.max(0.0, -s) * 10.0, -s * 0.62, 1.0, 1.0)
-    rk.put_with(mut g, c.leg, -14.0, -46.0 - rk.max(0.0, s) * 10.0, s * 0.62, 1.0, 1.0)
+    rk.put_with(mut g, c.leg, 17.0, -62.0 - rk.max(0.0, -s) * 10.0, -s * 0.62, 1.0, 1.0)
+    rk.put_with(mut g, c.leg, -15.0, -62.0 - rk.max(0.0, s) * 10.0, s * 0.62, 1.0, 1.0)
     g.move_by(0.0, lift)
     // The angle in the picture, which looks to the right.
     let angle = if p.face < 0.0 { atan2(sin(p.aim), -cos(p.aim)) } else { atan2(sin(p.aim), cos(p.aim)) }
     if back && armed { core_hold(mut g, a, c, p, angle, t) }
-    rk.put(mut g, if back { c.body2 } else { c.body }, 0.0, -40.0)
-    if back { rk.put(mut g, c.pack2, 0.0, -40.0); if !armed { rk.put_with(mut g, c.arm, -34.0, -90.0, 2.6 + s * 0.4, 1.0, 1.0); rk.put_with(mut g, c.arm, 34.0, -90.0, -2.6 + s * 0.4, 1.0, 1.0) } }
+    rk.put(mut g, if back { c.body2 } else { c.body }, 0.0, -62.0)
+    if back { rk.put(mut g, c.pack2, 0.0, -62.0); if !armed { rk.put_with(mut g, c.arm, -38.0, -124.0, 2.6 + s * 0.4, 1.0, 1.0); rk.put_with(mut g, c.arm, 38.0, -124.0, -2.6 + s * 0.4, 1.0, 1.0) } }
     let nod = 0.03 * sin(t * 3.0) - p.kick * 0.09 + if armed { rk.clamp(sin(angle) * 0.13, -0.1, 0.12) } else { 0.0 }
-    let (hx, hy) = (0.0f32, -113.0 - bob * 0.35)
+    let (hx, hy) = (0.0f32, -137.0 - bob * 0.25)
     rk.put_with(mut g, if back { c.head2 } else { c.head }, hx, hy, nod, 1.0, 1.0)
     let blink = p.asleep || t % 3.7 < 0.13 || p.hurt > 0.4
     if blink && !back { rk.put_with(mut g, c.lids, hx, hy, nod, 1.0, 1.0) }
@@ -119,9 +119,9 @@ fn draw_hero(mut g: b2d.Game, a: Art, who: u32, p: Pose) needs { b2d.Host } {
     if !back {
         if armed { core_hold(mut g, a, c, p, angle, t) } else {
             let k: f32 = match p.hold { 3 => -1.15, 4 => 2.5 + 0.35 * sin(t * 9.0), 5 => -0.95 - 0.12 * sin(t * 2.0), _ => if p.glad { 2.6 - 0.3 * sin(t * 14.0) } else { -swing } }
-            rk.put_with(mut g, c.arm, -26.0, -86.0, k, 1.0, 1.0)
+            rk.put_with(mut g, c.arm, -34.0, -121.0, k, 1.0, 1.0)
         }
-        rk.put_with(mut g, c.pad, -26.0, -88.0, -0.12 - s * 0.05, 0.86, 0.86)
+        rk.put_with(mut g, c.pad, -35.0, -122.0, -0.12 - s * 0.05, 0.94, 0.94)
     }
     g.color(white)
     g.pop()
@@ -129,7 +129,7 @@ fn draw_hero(mut g: b2d.Game, a: Art, who: u32, p: Pose) needs { b2d.Host } {
 /// The weapon or the drill in both hands.
 fn core_hold(mut g: b2d.Game, a: Art, c: HeroArt, p: Pose, angle: f32, t: f32) needs { b2d.Host } {
     g.push()
-    g.move_by(8.0, -62.0)
+    g.move_by(8.0, -78.0)
     g.turn(angle - p.kick * 0.16)
     let drill = p.hold == 2
     g.move_by(24.0 - p.kick * 17.0, if drill && p.kick > 0.05 { sin(t * 90.0) * 2.4 } else { 0.0 })
@@ -142,8 +142,8 @@ fn core_hold(mut g: b2d.Game, a: Art, c: HeroArt, p: Pose, angle: f32, t: f32) n
 fn draw_hero_face(mut g: b2d.Game, a: Art, who: u32, x: f32, y: f32, size: f32) needs { b2d.Host } {
     let t = g.time().to_f32()
     let c = a.core.heroes[who.to_u64() % 4]
-    let k = 0.86 * size
-    let (low, nod) = (y + 40.0 * size + 1.5 * sin(t * 3.0), 0.03 * sin(t * 2.1))
+    let k = 1.36 * size
+    let (low, nod) = (y + 46.0 * size + 1.5 * sin(t * 3.0), 0.03 * sin(t * 2.1))
     g.color(hex(0xFFFFFF))
     rk.put_with(mut g, c.head, x - 3.0 * size, low, nod, k, k)
     if t % 3.4 < 0.13 { rk.put_with(mut g, c.lids, x - 3.0 * size, low, nod, k, k) }

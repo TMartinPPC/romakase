@@ -2,7 +2,7 @@
 namespace game
 
 @derive(Copy, Eq)
-enum Screen { Title, Slots, New, Space, Ground, Inside, Dock, Chart, End }
+enum Screen { Adult, Title, Slots, New, Space, Ground, Inside, Dock, Chart, End }
 
 /// All that runs in one journey.
 struct World {
@@ -117,7 +117,7 @@ fn World.go(mut w: World, go: Go) -> bool {
             w.ground = Ground.new(w.b, w.ground.planet, w.seed)
             w.inside = Inside.new(w.b, .Ground)
             w.screen = .Inside
-            w.talk.say(P_BUTTON, "I carried you home. Some things fell out of the bag. Drink something warm.")
+            w.talk.say(P_BUTTON, "You were dead for four minutes. I restarted you with the ship battery. A third of the bag is gone. So is a rib.")
             return true
         }
         .Wrecked => {
@@ -127,7 +127,7 @@ fn World.go(mut w: World, go: Go) -> bool {
             w.b.coins -= cost
             let host = STATION[(w.b.sun * 2).to_u64()].host
             let _ = w.go(.Dock { station: w.b.sun * 2 })
-            w.talk.say(host, "We found you between the stars. The ship flies again, and that was ${cost} coins.")
+            w.talk.say(host, "We scraped you off the inside of your ship. It flies again. That was ${cost} coins, and somebody's spare lung.")
             return true
         }
         .End => { w.b.over = true; w.screen = .End; return true }
@@ -137,9 +137,9 @@ fn World.go(mut w: World, go: Go) -> bool {
 
 pub fn main() needs { std.sys.Env } fails { b2d.Error } {
     provide { b2d.Host } {
-        let g = b2d.open(b2d.Setup { title: "Far Haul", background: hex(0x0E1030) })?
+        let g = b2d.open(b2d.Setup { title: "Far Haul", background: hex(0x0A0810) })?
         defer g.close()
-        let l = rk.Look { font: g.load_font("font.ttf", 40.0)?, main: hex(0xFFC83B), box: hex(0x3A4270) }
+        let l = rk.Look { font: g.load_font("font.ttf", 40.0)?, main: hex(0xD9A03C), box: hex(0x332E34) }
         let a = Art.load(mut g)?
         let snd = Sounds.load(mut g)?
         let ears = Ears.new()
@@ -152,7 +152,8 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
         let silent = start != "" && rk.env("RK_SAVE") == ""
         let w = World.new(Book.new(silent), if start == "" { g.random_below(1000000) } else { 3 })
         let menus = Menus.new(mut w.b, g)?
-        if start != "" { start_at(mut w, mut menus, words) }
+        // A normal start shows first that the game is for adults.
+        if start != "" { start_at(mut w, mut menus, words) } else { w.screen = .Adult }
         // "load SLOT" goes on with a saved journey, as the menu does.
         if words[0] == "load" { menus.at = number_at(words, 1, 0.0).to_u32() % 3; menus.begin(mut w, g)?; w.resume(); w.bot = false }
         // What waits behind the closed picture.
@@ -167,7 +168,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
             let dt = g.dt()
             hands.read(g)
             let v = rk.View.of(g)
-            let playing = w.screen != .Title && w.screen != .Slots && w.screen != .New
+            let playing = w.screen != .Adult && w.screen != .Title && w.screen != .Slots && w.screen != .New
             let wish = pause.update(mut g, hands, playing)
             if wish == .Again { choice = 2; wipe.close() }
             if wish == .Home { choice = 1; wipe.close() }
@@ -215,7 +216,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 ears.song = w.song()
             }
             match w.screen {
-                .Title | .Slots | .New => { w.flight.draw(mut g, v, l, a, w.b, false, dt); menus.draw(mut g, v, l, a, w) }
+                .Adult | .Title | .Slots | .New => { w.flight.draw(mut g, v, l, a, w.b, false, dt); menus.draw(mut g, v, l, a, w) }
                 .Space => { w.flight.draw(mut g, v, l, a, w.b, true, if pause.on { 0.0 } else { dt }) }
                 .Ground => { w.ground.draw(mut g, v, l, a, w.b, if pause.on { 0.0 } else { dt }) }
                 .Inside => { w.inside.draw(mut g, v, l, a, w.b, w.flight, if pause.on { 0.0 } else { dt }) }
@@ -226,7 +227,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
             if playing { menus.draw_news(mut g, v, l, a, mut w.b, w.screen, dt); w.talk.draw(mut g, v, l, a, w.b) }
             if words[0] == "cast" { draw_cast(mut g, v, l, a, number_at(words, 1, 0.0).to_u32()) }
             if pause.on { snd.hush(mut g); pause.draw(mut g, v, l) } else { snd.play(mut g, mut ears, dt, 1.0)? }
-            wipe.draw(mut g, v, hex(0x0B0D22))
+            wipe.draw(mut g, v, hex(0x0A0708))
             if log && playing && (w.b.seconds / 60.0).to_u32() >= minute {
                 let where_ = match w.screen { .Space => "space", .Ground => "ground", .Inside => "inside", .Dock => "dock", _ => "other" }
                 journal.push("minute ${minute} ${where_} step ${w.b.step} coins ${w.b.coins} earned ${w.b.earned} lamps ${w.b.lit()} sun ${w.b.sun} frame ${w.b.ship.frame} rooms ${w.b.ship.places()} dug ${w.b.dug} raiders ${w.b.raiders} falls ${w.b.falls} course ${w.b.course}\n")
@@ -275,7 +276,7 @@ fn World.think(w: World) -> rk.Hand {
 /// The music for this moment.
 fn World.song(w: World) -> str {
     match w.screen {
-        .Space | .Chart => "space${w.b.sun / 2}"
+        .Space | .Chart => { for e in w.flight.fight.foes { if e.kind >= SP_K_GUARD && e.kind < SP_K_JELLY { return "fury" } }; "space${w.b.sun / 2}" }
         .Ground => if w.ground.boss.on { "boss" } else { "land${PLANET[w.ground.planet.to_u64()].land / 4}" }
         .Inside => if w.inside.song != "" { w.inside.song.clone() } else { "home" }
         .Dock => "dock"

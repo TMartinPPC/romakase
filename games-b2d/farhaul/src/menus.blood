@@ -31,6 +31,10 @@ fn Menus.update(mut m: Menus, mut g: b2d.Game, mut w: World, mut ears: Ears, h: 
     if h.step_y != 0 || h.step_x != 0 { ears.play("move") }
     if h.a_hit { ears.play("choose") }
     match w.screen {
+        .Adult => {
+            if h.b_hit { return 2 }
+            if h.a_hit && m.age > 0.6 { w.screen = .Title; m.age = 0.0 }
+        }
         .Title => if m.menu.update(g, h, 2) is .Some(i) { if i == 1 { return 2 }; w.screen = .Slots; m.age = 0.0 }
         .Slots => {
             if h.step_x != 0 { m.at = (m.at + (if h.step_x > 0 { 1 } else { 2 })) % 3 }
@@ -55,7 +59,7 @@ fn Menus.begin(m: Menus, mut w: World, g: b2d.Game) needs { b2d.Host } fails { b
     if !n.begun {
         n.who = m.who
         n.calm = m.calm
-        n.ship.paint = m.who * 3 % 8
+        n.ship.paint = [0u32, 2, 3, 4][m.who.to_u64()]
         n.begun = true
         n.spot = .Dock
         n.at = 0
@@ -65,34 +69,56 @@ fn Menus.begin(m: Menus, mut w: World, g: b2d.Game) needs { b2d.Host } fails { b
 fn Menus.draw(m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, w: World) needs { b2d.Host } {
     v.hud(mut g)
     let mid = v.w * 0.5
+    if w.screen == .Adult {
+        g.color(hex(0x0A0708))
+        g.rect(0.0, 0.0, v.w, v.h)
+        let y = v.h * 0.5
+        big_words(mut g, a.title, "18+", mid, y - 170.0, 170.0, hex(0xC41C2C))
+        rk.words(mut g, l, "This game is for adults", mid, y - 58.0, 42.0, l.paper, .Middle)
+        for i in 0..4u64 {
+            rk.words(mut g, l, ["Blood, torn bodies and horror", "Strong language", "Alcohol, tobacco, drugs and gambling", "The coins are not real money"][i], mid, y + 6.0 + i.to_f32() * 38.0, 28.0, hex(0xB8A890), .Middle)
+        }
+        rk.help(mut g, l, v, ["A", "I am 18 or older", "B", "Quit"])
+        return
+    }
     if w.screen == .Title {
         // The ship flies in the middle, and the words stay above and below it.
-        let night = hex(0x0B0D22)
+        let night = hex(0x0A0708)
         rk.sky(mut g, a.white, 0.0, 0.0, v.w, v.h * 0.36, night.with_alpha(0.75), night.with_alpha(0.0))
         rk.sky(mut g, a.white, 0.0, v.h * 0.6, v.w, v.h * 0.4, night.with_alpha(0.0), night.with_alpha(0.8))
-        big_words(mut g, a.title, "FAR HAUL", mid, 132.0 + 5.0 * sin(m.age * 1.3), 150.0 * rk.pop(rk.min(1.0, m.age * 1.5 + 0.2)), hex(0xFFC83B))
-        rk.words(mut g, l, "Six suns, thirty planets, and one small ship that grows", mid, 226.0, 27.0, hex(0xDCE6FF), .Middle)
-        m.menu.draw(mut g, l, ["Fly", "Leave"], mid, v.h * 0.73)
+        // Dead crews drift by, near and far.
+        for i in 0..7u32 {
+            let k = i.to_f32()
+            let far = 0.5 + 0.9 * ((k * 0.37) % 1.0)
+            let x = sp_wrap(k * 263.0 + m.age * (9.0 + 16.0 * far), v.w + 240.0) - 120.0
+            let y = v.h * (0.3 + 0.62 * ((k * 0.618) % 1.0)) + 9.0 * sin(m.age * 0.4 + k)
+            g.color(hex(0x6A6070).mix(hex(0xFFFFFF), far - 0.45))
+            sp_put(mut g, a, "bubble", x, y, k * 2.1 + m.age * (0.1 + 0.05 * far) * (if i % 2 == 0 { 1.0 } else { -1.0 }), far, far)
+        }
+        g.color(hex(0xFFFFFF))
+        big_words(mut g, a.title, "FAR HAUL", mid, 132.0 + 2.0 * sin(m.age * 0.7), 150.0 * rk.min(1.0, m.age * 1.5 + 0.2), hex(0xB81C28))
+        rk.words(mut g, l, "The lamps are out. You owe 400,000", mid, 226.0, 27.0, hex(0xD8C8A8), .Middle)
+        m.menu.draw(mut g, l, ["Fly", "Quit"], mid, v.h * 0.73)
         rk.help(mut g, l, v, ["A", "Choose"])
         return
     }
-    g.color(hex(0x0B0D22).with_alpha(0.55))
+    g.color(hex(0x0A0708).with_alpha(0.55))
     g.rect(0.0, 0.0, v.w, v.h)
     // On a square screen the page moves to the middle.
     let down = (v.h - 720.0) * 0.4
     g.push()
     g.move_by(0.0, down)
     if w.screen == .Slots {
-        big_words(mut g, a.title, "Whose journey?", mid, 90.0, 64.0, hex(0xFFC83B))
+        big_words(mut g, a.title, "Whose debt?", mid, 90.0, 64.0, hex(0xD9A03C))
         for i in 0..3u64 {
             let s = m.slots[i]
             let here = i == m.at.to_u64()
             let x = mid + (i.to_f32() - 1.0) * 310.0
-            rk.panel(mut g, l, x - 142.0, 190.0, 284.0, 370.0, if here { hex(0x5A6BC0) } else { l.box })
+            rk.panel(mut g, l, x - 142.0, 190.0, 284.0, 370.0, if here { hex(0x7A2A2A) } else { l.box })
             if s.begun {
                 draw_hero(mut g, a, s.who, Pose { x, y: 380.0, size: 1.1, helmet: false, glad: here })
                 rk.words(mut g, l, HERO_NAMES[s.who.to_u64()], x, 416.0, 34.0, l.paper, .Middle)
-                rk.words(mut g, l, FRAME_NAME[s.frame.to_u64()], x, 456.0, 26.0, hex(0xBFD0FF), .Middle)
+                rk.words(mut g, l, FRAME_NAME[s.frame.to_u64()], x, 456.0, 26.0, hex(0xB8A890), .Middle)
                 rk.words(mut g, l, "${s.lamps} lamps", x, 490.0, 26.0, hex(0xFFF2A8), .Middle)
                 rk.words(mut g, l, "${s.coins} coins", x, 524.0, 26.0, l.main, .Middle)
             } else { rk.words(mut g, l, "New", x, 370.0, 44.0, l.paper, .Middle) }
@@ -101,7 +127,7 @@ fn Menus.draw(m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, w: Worl
         rk.help(mut g, l, v, ["A", "Choose", "B", "Back"])
         return
     }
-    big_words(mut g, a.title, "Who flies?", mid, 90.0, 64.0, hex(0xFFC83B))
+    big_words(mut g, a.title, "Who owes?", mid, 90.0, 64.0, hex(0xD9A03C))
     for i in 0..4u32 {
         let here = i == m.who
         let x = mid + (i.to_f32() - 1.5) * 225.0
@@ -109,9 +135,9 @@ fn Menus.draw(m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, w: Worl
         draw_hero(mut g, a, i, Pose { x, y: 390.0, size: if here { 1.35 } else { 1.15 }, helmet: false, glad: here })
         rk.words(mut g, l, HERO_NAMES[i.to_u64()], x, 430.0, 34.0, l.paper, .Middle)
     }
-    rk.panel(mut g, l, mid - 330.0, 500.0, 660.0, 96.0, if m.row == 1 { hex(0x5A6BC0) } else { l.box })
-    rk.words(mut g, l, if m.calm { "Calm" } else { "Brave" }, mid, 530.0, 36.0, l.main, .Middle)
-    rk.words(mut g, l, if m.calm { "More hearts, more air, and softer monsters" } else { "The normal journey" }, mid, 568.0, 24.0, l.paper, .Middle)
+    rk.panel(mut g, l, mid - 330.0, 500.0, 660.0, 96.0, if m.row == 1 { hex(0x7A2A2A) } else { l.box })
+    rk.words(mut g, l, if m.calm { "Easy" } else { "Hard" }, mid, 530.0, 36.0, l.main, .Middle)
+    rk.words(mut g, l, if m.calm { "Two more hearts, more air, and they bite less" } else { "The way it was meant to hurt" }, mid, 568.0, 24.0, l.paper, .Middle)
     g.pop()
     rk.help(mut g, l, v, ["A", "Start", "B", "Back"])
 }
@@ -133,14 +159,51 @@ fn Menus.draw_news(mut m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art
         if age + dt > 3.6 { let _ = try m.shown.remove(i) } else { i += 1 }
     }
 }
+/// Names from the list that Echo Digger carried up. They go by on the last page.
+const DEAD: [str; 34] = [
+    "Nessa Oakum, stoker"
+    "Cass Underhill, cook"
+    "Somebody. No name was written"
+    "Jorund Thorne, debtor"
+    "Finna Morrowby, guard"
+    "Emeric Ashdown, pilot"
+    "Sanna Nettle, medic"
+    "Orrin Quarry, welder"
+    "The crew of the Coffin"
+    "Vigo Brannock, stoker"
+    "Forty of Zero Mine"
+    "Rusk Redfern, welder"
+    "Karst Slagg, pilot"
+    "Ansa Ironside, cook"
+    "Hollis Gravel, medic"
+    "Tolliver Vane, smith"
+    "Edrik Orme, stoker"
+    "Yorick Cinder, guard"
+    "Brell Harrowgate, smith"
+    "Zell Fennig, debtor"
+    "Bertil Wickes, clerk"
+    "Wenna Kettleby, stoker"
+    "Dagna Eastlock, guard"
+    "Morrow Millrace, striker"
+    "Dorrit Hask, clerk"
+    "Quill Yarrow, pilot"
+    "Gerda Dunmore, medic"
+    "Corvin Tallow, welder"
+    "Petra Lowmarsh, medic"
+    "Lumme Jessop, debtor"
+    "Falk Cray, pilot"
+    "Ulla Blackwell, loader"
+    "The night shift of Black Lung"
+    "Ibba Pitt, striker"
+]
 /// The last page: the lamps of all suns light one after the other, the morning comes, and the friends stand on the ground of Stillhaven.
 fn Menus.draw_end(mut m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, w: World, dt: f32) needs { b2d.Host } {
     m.end += dt
     let t = m.end
     v.hud(mut g)
     let dawn = rk.smooth(rk.clamp((t - 2.0) / 9.0, 0.0, 1.0))
-    let top = hex(0x0B0D22).mix(hex(0x3E5FB8), dawn)
-    let low = hex(0x1C1B45).mix(hex(0xFFB37A), dawn)
+    let top = hex(0x0A0708).mix(hex(0x4A4650), dawn)
+    let low = hex(0x170E12).mix(hex(0xC8642C), dawn)
     rk.sky(mut g, a.white, 0.0, 0.0, v.w, v.h, top, low)
     // The first light behind the hill.
     let (mid, hill) = (v.w * 0.5, v.h * 0.72)
@@ -174,8 +237,9 @@ fn Menus.draw_end(mut m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art,
         let x = v.w * (i.to_f32() + 0.5) / 15.0
         let h = 60.0 + 70.0 * abs(sin(i.to_f32() * 2.3)) + 40.0 * abs(cos(i.to_f32() * 5.1))
         let wide = v.w / 15.0 * 0.62
-        g.color(hex(0x1A1D3E).mix(hex(0x7A5A8C), dawn * 0.75))
-        g.round_rect(x - wide * 0.5, hill + 40.0 - h, wide, h + 80.0, 12.0)
+        g.color(hex(0x0E0B10).mix(hex(0x3A2A2C), dawn * 0.75))
+        g.rect(x - wide * 0.5, hill + 40.0 - h, wide, h + 80.0)
+        g.polygon([x - wide * 0.5, hill + 41.0 - h, x - wide * 0.2, hill + 26.0 - h * 1.1, x + wide * 0.34, hill + 14.0 - h * 1.05, x + wide * 0.5, hill + 41.0 - h])
         // The windows wake.
         for j in 0..3u32 {
             let wake = rk.clamp(t - 6.0 - ((i * 7 + j * 5) % 11).to_f32() * 0.35, 0.0, 1.0)
@@ -183,10 +247,17 @@ fn Menus.draw_end(mut m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art,
             g.round_rect(x - 7.0, hill + 54.0 - h + j.to_f32() * 30.0, 14.0, 17.0, 4.0)
         }
     }
-    g.color(hex(0x12142E).mix(hex(0x4A3A6A), dawn * 0.8))
+    g.color(hex(0x0A080C).mix(hex(0x241A1C), dawn * 0.8))
     g.ellipse(mid, v.h + 330.0, v.w * 0.85, 330.0 + v.h - hill - 58.0)
-    g.color(hex(0x22254C).mix(hex(0x8A5F86), dawn * 0.8))
+    g.color(hex(0x120E14).mix(hex(0x382828), dawn * 0.8))
     g.ellipse(mid, v.h + 352.0, v.w * 0.85, 330.0 + v.h - hill - 58.0)
+    // The names go up on both sides, slowly.
+    for i in 0..DEAD.len() {
+        let y = v.h + 40.0 + (i / 2).to_f32() * 46.0 - (t - 3.0) * 34.0
+        if y < 130.0 || y > v.h + 30.0 { continue }
+        let k = rk.clamp((y - 130.0) / 120.0, 0.0, 1.0) * rk.clamp((v.h - y) / 80.0, 0.0, 1.0)
+        rk.words(mut g, l, DEAD[i], v.w * (if i % 2 == 0 { 0.17 } else { 0.83 }), y, 25.0, hex(0xE8D8B8).with_alpha(0.85 * k), .Middle)
+    }
     // The hauler and Button in the middle, and the friends come from both sides.
     let ground = hill + 92.0
     for i in 0..8u64 {
@@ -200,7 +271,7 @@ fn Menus.draw_end(mut m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art,
     draw_hero(mut g, a, w.b.who, Pose { x: mid, y: ground + 62.0, size: 1.2, helmet: false, glad: t > 5.0 })
     draw_button(mut g, a, mid + 82.0, ground + 30.0, 1.1, -1.0, t)
     g.color(hex(0xFFFFFF))
-    if t > 1.0 { big_words(mut g, a.title, "Good morning", mid, 72.0, 84.0 * rk.pop(rk.min(1.0, (t - 1.0) * 1.6)), hex(0xFFF2A8)) }
+    if t > 1.0 { big_words(mut g, a.title, "Morning", mid, 72.0, 84.0 * rk.pop(rk.min(1.0, (t - 1.0) * 1.6)), hex(0xFFF2A8)) }
     if t > 9.5 {
         let rooms: u32 = 0
         for c in w.b.ship.cells { if c.room != R_NONE { rooms += 1 } }
@@ -208,7 +279,7 @@ fn Menus.draw_end(mut m: Menus, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art,
         for n in w.b.foes { beaten += n }
         rk.words(mut g, l, "${w.b.lit()} lamps    ${w.b.dug} minerals    ${beaten} monsters    ${rooms} rooms", mid, 318.0, 30.0, l.paper, .Middle)
         let minutes = (w.b.seconds / 60.0).to_u32()
-        rk.words(mut g, l, "A journey of ${minutes / 60} hours and ${minutes % 60} minutes", mid, 358.0, 26.0, hex(0xFFE9C8), .Middle)
+        rk.words(mut g, l, "${w.b.falls} deaths in ${minutes / 60} hours and ${minutes % 60} minutes. The debt is paid", mid, 358.0, 26.0, hex(0xFFE9C8), .Middle)
         rk.help(mut g, l, v, ["A", "Fly on"])
     }
 }

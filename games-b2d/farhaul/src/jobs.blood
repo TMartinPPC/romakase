@@ -17,21 +17,21 @@ struct Job { kind: u32, what: u32, many: u32, got: u32 = 0, to: u32, from: u32, 
 fn Job.title(j: Job) -> str {
     match j.kind {
         0 => "Bring ${j.many} ${ITEM_NAME[j.what.to_u64()]}"
-        1 => "Hunt ${j.many} ${FOE_NAME[j.what.to_u64()]}s"
-        2 => "Parcel for ${STATION_NAME[j.to.to_u64()]}"
-        3 => "Beat ${j.many} raiders"
-        4 => "Find the lost traveller"
-        _ => "A guest for ${STATION_NAME[j.to.to_u64()]}"
+        1 => "Kill ${j.many} ${FOE_NAME[j.what.to_u64()]}s"
+        2 => "Crate for ${STATION_NAME[j.to.to_u64()]}"
+        3 => "Kill ${j.many} raiders"
+        4 => "Find the survivor"
+        _ => "Prisoner for ${STATION_NAME[j.to.to_u64()]}"
     }
 }
 fn Job.text(j: Job) -> str {
     match j.kind {
         0 => "To ${STATION_NAME[j.from.to_u64()]}, in the hold"
         1 => "On ${PLANET_NAME[j.to.to_u64()]}. ${j.got} of ${j.many}"
-        2 => "Around ${SUN_NAME[(j.to / 2).to_u64()]}. It must stay dry"
+        2 => "Around ${SUN_NAME[(j.to / 2).to_u64()]}. Do not open it"
         3 => "Around any sun. ${j.got} of ${j.many}"
         4 => if j.got > 0 { "Bring them to ${STATION_NAME[j.from.to_u64()]}" } else { "On ${PLANET_NAME[j.to.to_u64()]}" }
-        _ => "Around ${SUN_NAME[(j.to / 2).to_u64()]}, in a guest cabin"
+        _ => "Around ${SUN_NAME[(j.to / 2).to_u64()]}, in a locked cell"
     }
 }
 /// Whether a contract is done and one can take the coins at this station.

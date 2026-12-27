@@ -122,6 +122,69 @@ def tile(name):
 rnd = np.random.default_rng
 
 
+def hatch(seed, size, cut, lines=36, w=.3, way=1):
+    """Ink strokes in the dark places, as in a print. `lines` is how many go through one tile, so that they repeat."""
+    n = noise(seed, size)
+    much = np.clip((n - cut - .06) * 2.6, 0, 1) * min(w, .3)
+    ph = ((xx * way + yy) / S * lines + (noise(seed + 1, 8) - .5) * .9) % 1
+    return np.clip((much - np.abs(ph - .5) * 2 * .5) * 7 + .5, 0, 1) * (much > .02) * (noise(seed + 2, 4) > .16)
+
+
+def specks(seed, n, lo, hi):
+    """Dirt: small uneven spots."""
+    r = rnd(seed)
+
+    def f(p):
+        for _ in range(n):
+            x, y, k = r.uniform(0, S), r.uniform(0, S), r.uniform(lo, hi)
+            p.shape([(x + math.cos(a) * k * r.uniform(.6, 1.2), y + math.sin(a) * k * r.uniform(.5, 1)) for a in np.linspace(0, 6.28, 7)[:-1]])
+    return draw(f)
+
+
+def crooked(r, x, y, t, n, step, bend):
+    q = [(x, y)]
+    for _ in range(n):
+        t += r.uniform(-bend, bend)
+        x, y = x + math.cos(t) * step, y + math.sin(t) * step
+        q.append((x, y))
+    return q
+
+
+def splits(seed, n, long, step, w, bend=.5):
+    """Cracks that split, thick at the start and thin at the end."""
+    r = rnd(seed)
+
+    def f(p):
+        for _ in range(n):
+            t = r.uniform(0, 6.3)
+            q = crooked(r, r.uniform(0, S), r.uniform(0, S), t, long, step, bend)
+            for i in range(len(q) - 1):
+                p.line(q[i:i + 2], w * (1 - i / len(q) * .75))
+                if r.uniform() < .3:
+                    b = crooked(r, *q[i], t + r.choice((-1, 1)) * r.uniform(.7, 1.2), 3, step * .8, bend)
+                    for j in range(3):
+                        p.line(b[j:j + 2], w * .6 * (1 - j / 4))
+    return draw(f)
+
+
+def skull_at(p, x, y, k, v=255):
+    p.oval(x, y - k * .3, k, k * .86, v)
+    p.shape([(x - k * .55, y), (x + k * .55, y), (x + k * .42, y + k * .95), (x - k * .42, y + k * .95)], v)
+    for d in (-1, 1):
+        p.oval(x + d * k * .42, y - k * .16, k * .27, k * .3, 0)
+    p.shape([(x, y + k * .16), (x - k * .14, y + k * .44), (x + k * .14, y + k * .44)], 0)
+    for d in (-.2, .08, .32):
+        p.line([(x + d * k, y + k * .66), (x + d * k, y + k * .95)], 1.0, 0)
+
+
+def bone_at(p, x, y, t, n, w=3.2, v=255):
+    a, b = (x, y), (x + math.cos(t) * n, y + math.sin(t) * n)
+    p.line([a, b], w, v)
+    for q in (a, b):
+        for s in (-1, 1):
+            p.oval(q[0] - math.sin(t) * w * .7 * s, q[1] + math.cos(t) * w * .7 * s, w * .8, w * .8, v)
+
+
 @tile("noise")
 def _():
     return noise(1, 9) * .7 + noise(2, 4) * .3, noise(3, 22), noise(4, 48)
@@ -129,103 +192,93 @@ def _():
 
 @tile("grass")
 def _():
+    """Dead grass that lies flat over black earth. The second colour is small bones."""
     r = rnd(5)
-    dens = noise(6, 26)
+    dens, way = noise(6, 26), noise(9, 40)
 
     def blades(p):
-        for _ in range(210):
+        for _ in range(620):
             x, y = r.uniform(0, S), r.uniform(0, S)
-            if dens[int(y), int(x)] < .42:
+            if dens[int(y), int(x)] < .34:
                 continue
-            for k in range(3):
-                a = -math.pi / 2 + (k - 1) * .5 + r.uniform(-.15, .15)
-                n = r.uniform(6, 11)
-                p.line([(x + k * 1.5 - 1.5, y), (x + math.cos(a) * n, y + math.sin(a) * n)], 2.1)
+            a = way[int(y), int(x)] * 9 + r.uniform(-.35, .35)
+            n = r.uniform(5, 13)
+            p.line([(x, y), (x + math.cos(a) * n * .5, y + math.sin(a) * n * .4), (x + math.cos(a + .3) * n, y + math.sin(a + .3) * n * .8)], r.choice((1.2, 1.8, 2.4)))
 
     def dots(p):
-        for _ in range(60):
-            x, y = r.uniform(0, S), r.uniform(0, S)
-            if dens[int(y), int(x)] > .4:
-                continue
-            p.oval(x, y, r.uniform(1.8, 3.4), r.uniform(1.5, 2.6))
-    return noise(7, 17) * .75 + noise(8, 5) * .25, edge(draw(blades)), edge(draw(dots))
+        for _ in range(9):
+            bone_at(p, r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6), r.uniform(5, 9), 2.0)
+        for _ in range(26):
+            p.oval(r.uniform(0, S), r.uniform(0, S), r.uniform(1, 2.2), r.uniform(1, 1.8))
+    return np.clip(noise(7, 17) * .7 + noise(8, 4) * .3, 0, 1), edge(np.maximum(draw(blades), hatch(500, 24, .6))), edge(draw(dots))
 
 
 @tile("leaves")
 def _():
+    """Rotten leaves and roots."""
     r = rnd(15)
 
     def leaves(p):
-        for _ in range(120):
-            x, y, t, n = r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6.3), r.uniform(5, 9)
-            p.oval(x, y, n, n * .42, 255, t)
-
-    def veins(p):
-        for _ in range(16):
-            x, y, t = r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6.3)
-            q = [(x, y)]
-            for _ in range(7):
-                t += r.uniform(-.5, .5)
-                x, y = x + math.cos(t) * 13, y + math.sin(t) * 13
-                q.append((x, y))
-            p.line(q, 2.2)
-    return noise(16, 20), edge(draw(veins)), edge(draw(leaves))
+        for _ in range(70):
+            x, y, t, n = r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6.3), r.uniform(4, 8)
+            p.oval(x, y, n, n * .4, 255, t)
+            p.line([(x - math.cos(t) * n, y - math.sin(t) * n), (x + math.cos(t) * n * .6, y + math.sin(t) * n * .6)], .9, 0)
+    return np.clip(noise(16, 20) * .75 + noise(17, 4) * .25, 0, 1), edge(np.maximum(splits(18, 13, 9, 13, 3.4), hatch(504, 26, .56, 36, .5, -1))), edge(draw(leaves))
 
 
 @tile("plates")
 def _():
-    d, m, tone, _, _ = cells(20, 25, .42)
+    """Black slag. The second colour is the fire that still shows in thin cracks."""
+    d, m, tone, _, _ = cells(20, 25, .46)
     d2, _, _, _, _ = cells(21, 100, .5)
     n = noise(22, 5)
-    lines = np.maximum(width(d + (n - .5) * 5, 2.6), width(d2 + (n - .5) * 4 + (noise(23, 26) < .55) * 30, .9))
-    return np.clip(tone * .5 + .25 + bump(np.minimum(d, 8), .05) * .5 - .25 + (noise(24, 8) - .5) * .3, 0, 1), edge(lines, .8), edge((np.abs(d - 7) < 1.0) * (tone > .55) * (n > .45) * 1.0, .9)
+    w = d + (n - .5) * 6
+    lines = np.maximum(width(w, 3.0), width(d2 + (n - .5) * 4 + (noise(23, 26) < .5) * 30, .9))
+    hot = np.clip(.5 + (1.0 - w) * .5, 0, 1) * np.clip((noise(25, 30) - .56) * 9, 0, 1)
+    return np.clip(tone * .5 + .25 + bump(np.minimum(d, 8), .07) * .6 - .3 + (noise(24, 5) - .5) * .5, 0, 1), edge(np.maximum(lines, hatch(508, 18, .62)), .8), edge(hot, .7)
 
 
 @tile("ropes")
 def _():
     n, n2 = noise(30, 30), noise(31, 14)
-    w = np.sin((yy / S * 13 + n * 3.2 + n2 * .7) * math.tau)
-    e = np.cos((yy / S * 13 + n * 3.2 + n2 * .7) * math.tau)
-    return np.clip(.5 + e * .4 * noise(33, 26), 0, 1), edge(np.clip((w - .72) * 5, 0, 1) * (noise(32, 22) > .3), 1), edge((noise(34, 5) > .955) * 1.0, .9)
+    ph = (yy / S * 13 + n * 3.2 + n2 * .7) * math.tau
+    w, e = np.sin(ph), np.cos(ph)
+    crack = splits(35, 5, 9, 14, 2.6)
+    return np.clip(.5 + e * .4 * noise(33, 26) + (noise(36, 4) - .5) * .3, 0, 1), edge(np.maximum(np.clip((w - .72) * 5, 0, 1) * (noise(32, 22) > .3), np.maximum(crack, hatch(511, 20, .66))), 1), edge(crack * (noise(34, 26) > .5), .6)
 
 
 @tile("snow")
 def _():
+    """Old snow over ice, full of soot. The second colour is what somebody lost there: drops."""
     n = noise(40, 34, (.6, 1.4))
     w = np.sin((yy / S * 5 + n * 1.7) * math.tau)
-    r = rnd(41)
+    dirt = specks(41, 150, .8, 2.4)
+    r = rnd(44)
 
-    def stars(p):
-        for _ in range(34):
-            x, y, n_ = r.uniform(0, S), r.uniform(0, S), r.uniform(2, 5)
-            p.line([(x - n_, y), (x + n_, y)], 1.5)
-            p.line([(x, y - n_), (x, y + n_)], 1.5)
-    return np.clip(.55 + w * .32 + (noise(42, 7) - .5) * .2, 0, 1), edge(np.clip((w * -1 - .9) * 14, 0, 1) * (noise(43, 24) > .52), 1), edge(draw(stars), .8)
+    def drops(p):
+        for _ in range(7):
+            x, y, t = r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6)
+            for k in range(9):
+                f = k * r.uniform(4, 8)
+                p.oval(x + math.cos(t) * f + r.uniform(-5, 5), y + math.sin(t) * f + r.uniform(-4, 4), r.uniform(.8, 3.2), r.uniform(.8, 2.4))
+    crust = np.clip((w * -1 - .84) * 9, 0, 1) * (noise(43, 24) > .42)
+    return np.clip(.5 + w * .26 + (noise(42, 5) - .5) * .5, 0, 1), edge(np.maximum(np.maximum(crust, dirt), hatch(514, 26, .6, 30)), .9), edge(draw(drops), .7)
 
 
 @tile("ice")
 def _():
-    r = rnd(50)
-
-    def cracks(p):
-        for _ in range(9):
-            x, y, t = r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6.3)
-            q = [(x, y)]
-            for k in range(6):
-                t += r.uniform(-.45, .45)
-                x, y = x + math.cos(t) * 24, y + math.sin(t) * 24
-                q.append((x, y))
-                if r.uniform() < .6:
-                    b = t + r.choice((-.9, .9))
-                    p.line([(x, y), (x + math.cos(b) * 18, y + math.sin(b) * 18)], 1.3)
-            p.line(q, 2.2)
-
-    def shine(p):
-        for _ in range(22):
-            x, y, n = r.uniform(0, S), r.uniform(0, S), r.uniform(14, 46)
-            p.line([(x, y), (x + n, y - n * .7)], r.choice((2.2, 4.5, 7)))
+    """Deep ice with long cracks. The second colour is white frost along them."""
     d, _, tone, _, _ = cells(52, 9, .5)
-    return np.clip(tone * .55 + noise(51, 26) * .45, 0, 1), edge(np.maximum(draw(cracks), width(d, 1.3)), .8), edge(draw(shine), 1)
+    d = d + (noise(53, 12) - .5) * 9
+    crack = np.maximum(splits(50, 9, 8, 22, 3.2, .4), width(d, 1.6))
+    frost = np.clip(1.5 - np.abs(d - 5) * .6, 0, 1) * (noise(54, 7) > .5)
+    r = rnd(55)
+
+    def scratch(p):
+        for _ in range(26):
+            x, y, n = r.uniform(0, S), r.uniform(0, S), r.uniform(10, 40)
+            p.line([(x, y), (x + n, y - n * .7)], r.choice((1.2, 2.2)))
+    return np.clip(tone * .4 + noise(51, 24) * .6, 0, 1), edge(np.maximum(crack, hatch(517, 30, .58, 28)), .8), edge(np.maximum(frost, draw(scratch)), .7)
 
 
 @tile("ripples")
@@ -236,9 +289,11 @@ def _():
     r = rnd(62)
 
     def dots(p):
-        for _ in range(46):
-            p.oval(r.uniform(0, S), r.uniform(0, S), r.uniform(1.4, 3), r.uniform(1.2, 2.2))
-    return np.clip(.5 + c * .32 + (n - .5) * .4, 0, 1), edge(np.clip((w - .8) * 7, 0, 1) * np.clip((noise(63, 20) - .35) * 6, 0, 1), 1), edge(draw(dots), .9)
+        for _ in range(5):
+            bone_at(p, r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6), r.uniform(5, 10), 2.0)
+        for _ in range(40):
+            p.oval(r.uniform(0, S), r.uniform(0, S), r.uniform(1, 2.4), r.uniform(1, 1.8))
+    return np.clip(.5 + c * .3 + (n - .5) * .3 + (noise(64, 4) - .5) * .25, 0, 1), edge(np.maximum(np.clip((w - .8) * 7, 0, 1) * np.clip((noise(63, 20) - .35) * 6, 0, 1), hatch(520, 26, .62, 32)), 1), edge(draw(dots), .8)
 
 
 @tile("dry")
@@ -246,95 +301,101 @@ def _():
     d, _, tone, _, _ = cells(70, 81, .5)
     n = noise(71, 4)
     k = np.clip((noise(72, 34) - .25) * 4, 0, 1)
-    return np.clip(tone * .4 + noise(73, 24) * .6, 0, 1), edge(width(d + (n - .5) * 3 + (1 - k) * 9, 1.7), .7), edge((noise(74, 3.4) > .97) * 1.0, .9)
+    return np.clip(tone * .4 + noise(73, 24) * .4 + noise(75, 4) * .2, 0, 1), edge(np.maximum(width(d + (n - .5) * 3.4 + (1 - k) * 9, 2.1), hatch(523, 22, .64)), .7), edge(specks(74, 40, 1, 2.4), .8)
 
 
 @tile("glow")
 def _():
+    """Black earth with threads that shine: they grow from one thing under the ground to the next."""
     r = rnd(80)
 
-    def rings(p):
-        for _ in range(26):
-            x, y, n = r.uniform(0, S), r.uniform(0, S), r.uniform(4, 13)
-            p.oval(x, y, n + 1.4, (n + 1.4))
-            p.oval(x, y, n - 1.4, (n - 1.4), 0)
-            if n > 8:
-                p.oval(x, y, n * .32, n * .32)
-        for _ in range(60):
-            p.oval(r.uniform(0, S), r.uniform(0, S), 1.6, 1.6)
-
     def roots(p):
-        for _ in range(15):
-            x, y, t = r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6.3)
-            q = [(x, y)]
-            for _ in range(11):
-                t += r.uniform(-.6, .6)
-                x, y = x + math.cos(t) * 11, y + math.sin(t) * 11
-                q.append((x, y))
-            p.line(q, r.choice((2, 3.2)))
-    return noise(81, 19), edge(draw(roots)), edge(draw(rings), .9)
+        for _ in range(20):
+            q = crooked(r, r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6.3), 11, 11, .6)
+            for i in range(len(q) - 1):
+                p.line(q[i:i + 2], 3.6 * (1 - i / 14))
+
+    def threads(p):
+        for _ in range(9):
+            q = crooked(r, r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6.3), 12, 9, .7)
+            for i in range(len(q) - 1):
+                p.line(q[i:i + 2], 1.7 * (1 - i / 16))
+                if i % 3 == 0:
+                    b = crooked(r, *q[i], r.uniform(0, 6.3), 3, 7, .6)
+                    p.line(b, .9)
+                    p.oval(*b[-1], 1.8, 1.8)
+    return np.clip(noise(81, 19) * .7 + noise(82, 4) * .3, 0, 1), edge(np.maximum(draw(roots), hatch(526, 24, .55, 34))), edge(draw(threads), .7)
 
 
 @tile("flesh")
 def _():
-    d, m, tone, _, _ = cells(90, 49, .38)
+    """Skin that is stretched over something: folds, thick veins and pores."""
+    d, m, tone, _, _ = cells(90, 49, .44)
     n = noise(91, 18)
     d2, _, _, _, _ = cells(92, 9, .5)
-    return np.clip(.75 - m / 34 + (tone - .5) * .3, 0, 1), edge(np.maximum(width(d, 1.7) * (n > .4), width(d2 + (noise(93, 9) - .5) * 10, 3.0)), .9), edge(((m < 4.5 + tone * 4) & (tone > .5)) * 1.0, .9)
+    fold = np.sin((noise(94, 26) * 7 + noise(95, 9) * .8) * math.tau)
+    vein = splits(96, 10, 11, 12, 5.0, .6)
+    pores = ((m < 2.6 + tone * 2.4) & (tone > .55)) * 1.0
+    return np.clip(.62 - m / 44 + fold * .2 + (tone - .5) * .2 + soft(vein, 2.2) * .5 - np.roll(soft(vein, 2.2), 3, 0) * .45, 0, 1), edge(np.maximum(np.maximum(width(d2 + (noise(93, 9) - .5) * 12, 2.6), np.clip((fold - .9) * 9, 0, 1)), np.maximum(pores, hatch(529, 22, .62, 34))), .9), edge(np.clip(soft(vein, .8) * 1.4 - .25, 0, 1), .8)
 
 
 @tile("facets")
 def _():
-    d, _, tone, _, pts = cells(100, 36, .5)
+    """Dark glass: each piece has its own light, a hard edge, and a white line where it can cut."""
+    d, _, tone, who, pts = cells(100, 30, .5)
     a = np.zeros((S, S))
     for k in range(3):
         g, _, t, _, _ = cells(101 + k, 49, .5)
         a += t / 3
-    r = rnd(104)
-
-    def shine(p):
-        for _ in range(20):
-            x, y, n, t = r.uniform(0, S), r.uniform(0, S), r.uniform(7, 20), r.choice((-.8, .5, -.4))
-            p.line([(x, y), (x + math.cos(t) * n, y + math.sin(t) * n)], 2)
-    return np.clip(tone * .7 + a * .3, 0, 1), edge(width(d, 1.15), .7), edge(draw(shine), .8)
+    px, py = np.array([p[0] for p in pts])[who], np.array([p[1] for p in pts])[who]
+    side = ((xx - px + S / 2) % S - S / 2) + ((yy - py + S / 2) % S - S / 2)
+    light = np.clip(1.6 - np.abs(d - 3.2) * .9, 0, 1) * (side < -9) * (tone > .3)
+    return np.clip(tone * .75 + a * .2 - side / 260, 0, 1), edge(np.maximum(width(d, 1.7), hatch(532, 26, .64, 30)), .7), edge(light, .6)
 
 
 @tile("metal")
 def _():
+    """Wet plates with grates and drains. The second colour is bolts and what is left of the paint."""
     r = rnd(110)
     tone = np.zeros((S, S))
-    lines, dots = np.zeros((S, S)), np.zeros((S, S))
+    lines = np.zeros((S, S))
     x_ = 80
     for j in range(4):
         for i in range(4):
-            t = r.uniform(.25, .8)
-            tone[j * x_:(j + 1) * x_, i * x_:(i + 1) * x_] = t
-    # Two plates are often one.
+            tone[j * x_:(j + 1) * x_, i * x_:(i + 1) * x_] = r.uniform(.2, .8)
     keep_v, keep_h = r.uniform(size=(4, 4)) > .35, r.uniform(size=(4, 4)) > .35
     for j in range(4):
         for i in range(4):
             if keep_v[j, i]:
-                lines[j * x_:(j + 1) * x_ + 2, i * x_:i * x_ + 3] = 1
+                lines[j * x_:(j + 1) * x_ + 3, i * x_:i * x_ + 4] = 1
             else:
                 tone[j * x_:(j + 1) * x_, i * x_:(i + 1) * x_] = tone[j * x_ + 5, (i * x_ - 5) % S]
             if keep_h[j, i]:
-                lines[j * x_:j * x_ + 3, i * x_:(i + 1) * x_ + 2] = 1
+                lines[j * x_:j * x_ + 4, i * x_:(i + 1) * x_ + 3] = 1
+    grates = [(0, 2), (2, 1), (3, 3)]
+
+    def grate(p):
+        for j, i in grates:
+            p.shape([(i * x_ + 10, j * x_ + 10), (i * x_ + 72, j * x_ + 10), (i * x_ + 72, j * x_ + 72), (i * x_ + 10, j * x_ + 72)])
+            for a in range(6):
+                for b in range(4):
+                    p.shape([(i * x_ + 14 + b * 14.6, j * x_ + 14 + a * 9.6), (i * x_ + 24 + b * 14.6, j * x_ + 14 + a * 9.6), (i * x_ + 24 + b * 14.6, j * x_ + 17 + a * 9.6), (i * x_ + 14 + b * 14.6, j * x_ + 17 + a * 9.6)], 0)
 
     def bolts(p):
         for j in range(4):
             for i in range(4):
-                for dx, dy in ((10, 10), (72, 10), (10, 72), (72, 72)):
-                    if r.uniform() < .8:
-                        p.oval(i * x_ + dx, j * x_ + dy, 2.8, 2.8)
-                if r.uniform() < .22:
-                    for k in range(5):
-                        p.line([(i * x_ + 22, j * x_ + 24 + k * 9), (i * x_ + 60, j * x_ + 24 + k * 9)], 3.2)
+                for dx, dy in ((9, 9), (73, 9), (9, 73), (73, 73)):
+                    if r.uniform() < .55:
+                        p.oval(i * x_ + dx, j * x_ + dy, 2.4, 2.4)
+        for k in range(5):
+            p.shape([(162 + k * 15, 244), (170 + k * 15, 244), (164 + k * 15, 254), (156 + k * 15, 254)])
 
     def scratches(p):
-        for _ in range(24):
-            x, y, n = r.uniform(0, S), r.uniform(0, S), r.uniform(5, 16)
-            p.line([(x, y), (x + n, y - n * r.uniform(.3, 1))], 1.3)
-    return np.clip(tone * .6 + noise(111, 20) * .4, 0, 1), edge(np.maximum(lines, draw(scratches) * .9), .8), edge(draw(bolts), .8)
+        for _ in range(34):
+            x, y, n = r.uniform(0, S), r.uniform(0, S), r.uniform(5, 26)
+            p.line([(x, y), (x + n, y - n * r.uniform(-.4, 1))], r.choice((.9, 1.5)))
+    wet = np.clip((noise(112, 24) - .6) * 6, 0, 1)
+    return np.clip(tone * .5 + noise(111, 9) * .3 + wet * .45, 0, 1), edge(np.maximum(np.maximum(lines, draw(grate)), np.maximum(draw(scratches) * .9, hatch(535, 20, .66, 40))), .8), edge(draw(bolts) * (noise(113, 5) > .3), .8)
 
 
 def stones(seed, rows, long, gap, uneven=.25):
@@ -361,45 +422,60 @@ def stones(seed, rows, long, gap, uneven=.25):
 
 @tile("paving")
 def _():
-    tone, gap = stones(120, 8, 56, 5)
+    """Wet stones. The second colour is water that shines in the joints and in the holes."""
+    tone, gap = stones(120, 8, 56, 6)
     d, _, _, _, _ = cells(121, 25, .5)
-    return np.clip(tone * .6 + noise(122, 16) * .4, 0, 1), edge(np.maximum(gap, width(d + (noise(123, 26) < .66) * 30, .9)), .9), edge((noise(124, 4) > .96) * 1.0, .9)
+    wet = np.clip((noise(124, 16) - .74) * 14, 0, 1)
+    glint = wet * np.clip(1 - np.abs(((yy / S * 24 + noise(125, 14) * 1.2) % 1) - .5) * 5, 0, 1)
+    return np.clip(tone * .55 + noise(122, 12) * .3 + noise(126, 3) * .15 - wet * .3, 0, 1), edge(np.maximum(np.maximum(gap, width(d + (noise(123, 26) < .55) * 30, 1.2)), hatch(538, 20, .62)), .9), edge(glint, .8)
 
 
 @tile("cobble")
 def _():
-    d, m, tone, _, _ = cells(130, 100, .34)
-    return np.clip(tone * .55 + .45 * bump(np.minimum(d, 7), .12), 0, 1), edge(width(d, 3.1), .9), edge(((np.abs(d - 7.5) < 1.1) & (tone > .7)) * 1.0, .8)
+    d, m, tone, _, pts = cells(130, 100, .34)
+    r = rnd(131)
+
+    def heads(p):
+        for x, y in pts:
+            if r.uniform() < .07:
+                skull_at(p, x, y, 7.5)
+    return np.clip(tone * .5 + .4 * bump(np.minimum(d, 7), .14) + noise(132, 3) * .14, 0, 1), edge(np.maximum(width(d, 3.6), hatch(541, 20, .62)), .9), edge(draw(heads), .6)
 
 
 @tile("planks")
 def _():
-    tone, gap = stones(140, 10, 150, 3.4, .4)
+    """Boards that rot. Some are broken, and one sees the black below."""
+    tone, gap = stones(140, 10, 150, 4, .4)
     grain = np.sin((yy / S * 60 + noise(141, 20, (2.6, .5)) * 5) * math.tau)
     r = rnd(142)
+
+    def holes(p):
+        for _ in range(6):
+            x, y, n = r.uniform(0, S), (r.integers(0, 10) + .5) * 32, r.uniform(14, 30)
+            p.shape([(x, y - 12), (x + n * .5, y - 5), (x + n, y - 13), (x + n * .9, y + 3), (x + n * 1.1, y + 13), (x + n * .4, y + 6), (x - 4, y + 12), (x + 5, y)])
 
     def nails(p):
         for j in range(10):
             for _ in range(4):
-                p.oval(r.uniform(0, S), (j + .5) * 32 + r.choice((-7, 7)), 2, 2)
-    return np.clip(tone * .7 + .15 + grain * .1, 0, 1), edge(gap, .8), edge(draw(nails), .8)
+                p.oval(r.uniform(0, S), (j + .5) * 32 + r.choice((-8, 8)), 1.8, 1.8)
+    return np.clip(tone * .6 + .15 + grain * .14 + (noise(143, 5) - .5) * .2, 0, 1), edge(np.maximum(np.maximum(gap, draw(holes)), np.maximum(np.clip((grain - .82) * 4, 0, .8) * (noise(144, 14) > .5), hatch(544, 22, .66))), .8), edge(draw(nails), .8)
 
 
 @tile("seabed")
 def _():
-    d, m, _, _, _ = cells(150, 36, .5)
+    """Black sand with a film of oil. The second colour is bones and foam that dries."""
     r = rnd(151)
+    ph = noise(156, 30) * 6 + noise(152, 9) * .7
+    film = np.sin(ph * math.tau)
 
-    def shells(p):
-        for _ in range(26):
-            x, y, n = r.uniform(0, S), r.uniform(0, S), r.uniform(3, 6)
-            p.oval(x, y, n, n * .8)
-            for k in (-1, 0, 1):
-                p.line([(x, y + n * .5), (x + k * n * .5, y - n * .6)], 1.0, 0)
-        for _ in range(40):
-            p.oval(r.uniform(0, S), r.uniform(0, S), 1.6, 1.3)
-    net = np.clip(1 - np.abs(d + (noise(152, 10) - .5) * 7 - 2) / 3.2, 0, 1)
-    return np.clip(.3 + net * .55 + noise(153, 28) * .25, 0, 1), edge(np.clip((np.sin((yy / S * 9 + noise(154, 30) * 2.4) * math.tau) - .84) * 8, 0, 1) * (noise(155, 22) > .5), 1), edge(draw(shells), .8)
+    def bits(p):
+        for _ in range(9):
+            bone_at(p, r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6), r.uniform(6, 13), 2.2)
+        for _ in range(2):
+            skull_at(p, r.uniform(0, S), r.uniform(0, S), 7)
+        for _ in range(30):
+            p.oval(r.uniform(0, S), r.uniform(0, S), 1.5, 1.2)
+    return np.clip(.45 + film * .3 + (noise(153, 5) - .5) * .4, 0, 1), edge(np.maximum(np.clip((np.sin((yy / S * 9 + noise(154, 30) * 2.4) * math.tau) - .8) * 7, 0, 1) * (noise(155, 22) > .4), hatch(547, 24, .6)), 1), edge(draw(bits), .7)
 
 
 @tile("puffs")
@@ -454,7 +530,7 @@ def _():
                 w = 9 * math.sin(k / S * math.tau * 2 + t)
                 p.line([(k, y + w), (k + 5, y + w + 9)], 3)
                 p.line([(k + 5, y + w + 14), (k, y + w + 23)], 3)
-    return noise(181, 15) * .7 + noise(182, 4) * .3, edge(draw(tracks), 1), edge(draw(bits), .8)
+    return noise(181, 15) * .6 + noise(182, 4) * .4, edge(np.maximum(np.maximum(draw(tracks), splits(183, 5, 7, 12, 2.4)), hatch(556, 20, .6)), 1), edge(draw(bits), .8)
 
 
 @tile("mud")
@@ -462,7 +538,7 @@ def _():
     d, m, tone, _, _ = cells(190, 25, .5)
     n = noise(191, 12)
     r = np.hypot(m, 0) + (n - .5) * 9
-    return np.clip(.55 + np.cos(r / 5.2) * .22 + (n - .5) * .5, 0, 1), edge(np.clip(1 - np.abs(r - 15) / 1.6, 0, 1) * (tone > .3) + np.clip(1 - np.abs(r - 7) / 1.5, 0, 1) * (tone > .6), .9), edge((r < 3 + tone * 2) * (tone > .5) * 1.0, .9)
+    return np.clip(.55 + np.cos(r / 5.2) * .22 + (n - .5) * .5, 0, 1), edge(np.maximum(np.clip(1 - np.abs(r - 15) / 1.6, 0, 1) * (tone > .3) + np.clip(1 - np.abs(r - 7) / 1.5, 0, 1) * (tone > .6), np.maximum(splits(193, 8, 8, 13, 3.4), hatch(559, 24, .56, 34, .5, -1))), .9), edge((r < 3 + tone * 2) * (tone > .5) * 1.0, .9)
 
 
 @tile("rock")
@@ -470,7 +546,7 @@ def _():
     d, m, tone, _, _ = cells(200, 25, .5)
     _, _, t2, _, _ = cells(201, 64, .5)
     n = noise(202, 5)
-    return np.clip(tone * .55 + t2 * .35 + (n - .5) * .2, 0, 1), edge(width(d + (n - .5) * 4 + (noise(203, 24) < .36) * 20, 1.6), .8), edge((noise(204, 4.6) > .95) * 1.0, .9)
+    return np.clip(tone * .55 + t2 * .35 + (n - .5) * .2, 0, 1), edge(np.maximum(width(d + (n - .5) * 4 + (noise(203, 24) < .36) * 20, 2.0), hatch(562, 18, .52, 34)), .8), edge(specks(204, 26, 1, 2.6), .9)
 
 
 def layered(seed, rows, crack, stretch):
@@ -480,7 +556,7 @@ def layered(seed, rows, crack, stretch):
     tone = r.uniform(.15, .95, rows + 2)[np.clip((k % rows).astype(int), 0, rows)]
     d, _, t2, _, _ = cells(seed + 2, crack, .5, stretch)
     line = np.maximum(width(np.abs(k - np.round(k)) * S / rows, 1.3) * (noise(seed + 3, 16) > .3), width(d, 1.1) * (noise(seed + 4, 20) > .35))
-    return np.clip(tone * .5 + t2 * .4 + (noise(seed + 5, 6) - .5) * .25, 0, 1), edge(line, .8), edge((noise(seed + 6, 4) > .965) * 1.0, .9)
+    return np.clip(tone * .5 + t2 * .4 + (noise(seed + 5, 6) - .5) * .35, 0, 1), edge(np.maximum(line, hatch(seed + 350, 16, .5, 36)), .8), edge((noise(seed + 6, 4) > .965) * 1.0, .9)
 
 
 @tile("cliff")
@@ -597,38 +673,35 @@ def _():
 
 @tile("spots")
 def _():
-    r = rnd(300)
-
-    def big(p):
-        for _ in range(24):
-            n = r.uniform(5, 15)
-            p.oval(r.uniform(0, S), r.uniform(0, S), n, n * .9, 255, r.uniform(0, 3))
-
-    def small(p):
-        for _ in range(12):
-            x, y = r.uniform(0, S), r.uniform(0, S)
-            for k in range(5):
-                p.oval(x + math.cos(k * 1.257) * 4.6, y + math.sin(k * 1.257) * 4.6, 3, 3)
-            p.oval(x, y, 2, 2, 0)
-    return noise(301, 17), edge(draw(big) * .0 + (np.abs(noise(302, 13) - .5) < .012) * 1.0, 1), edge(draw(small), .8)
+    """Ground that is ill: scabs with a dark edge, and holes that something made."""
+    d, m, tone, _, _ = cells(300, 49, .5)
+    n = noise(302, 6)
+    r_ = m + (n - .5) * 9
+    big = 5 + tone * 11
+    scab = np.clip(1.4 - np.abs(r_ - big) * .7, 0, 1) * (tone > .35)
+    hole = np.clip((3.4 - r_) * .6, 0, 1) * (tone > .6)
+    return np.clip(noise(301, 15) * .7 + (r_ < big) * (tone > .35) * .3, 0, 1), edge(np.maximum(np.maximum(scab, hole), hatch(550, 22, .6, 36, .5, -1)), .9), edge(specks(303, 36, 1, 2.6) * (r_ < big), .8)
 
 
 @tile("bones")
 def _():
+    """Not sand: ground bones. Whole ones lie in it."""
     r = rnd(310)
 
     def f(p):
-        for _ in range(16):
-            x, y, t, n = r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6.3), r.uniform(7, 13)
-            a, b = (x, y), (x + math.cos(t) * n, y + math.sin(t) * n)
-            p.line([a, b], 3.4)
-            for q in (a, b):
-                for s in (-1, 1):
-                    p.oval(q[0] - math.sin(t) * 2.4 * s, q[1] + math.cos(t) * 2.4 * s, 2.7, 2.7)
-        for _ in range(50):
-            p.oval(r.uniform(0, S), r.uniform(0, S), 1.5, 1.3)
+        for _ in range(34):
+            bone_at(p, r.uniform(0, S), r.uniform(0, S), r.uniform(0, 6.3), r.uniform(7, 19), r.uniform(2, 3.8))
+        for _ in range(8):
+            skull_at(p, r.uniform(0, S), r.uniform(0, S), r.uniform(6, 10))
+        for _ in range(5):
+            x, y = r.uniform(0, S), r.uniform(0, S)
+            for k in range(5):
+                p.line([(x + k * 6, y), (x + k * 6 + 4, y - 8), (x + k * 6 + 3, y - 16)], 1.8)
+            p.line([(x - 3, y), (x + 30, y + 1)], 2.6)
     ph = yy / S * 7 + noise(311, 34) * 2.2
-    return np.clip(.5 + np.cos(ph * math.tau) * .25 + (noise(312, 9) - .5) * .4, 0, 1), edge(np.clip((np.sin(ph * math.tau) - .86) * 9, 0, 1) * (noise(313, 20) > .4), 1), edge(draw(f), .8)
+    bones = draw(f)
+    shadow = np.clip(np.roll(np.roll(bones, 2, 0), 2, 1) - bones, 0, 1)
+    return np.clip(.45 + np.cos(ph * math.tau) * .2 + (noise(312, 5) - .5) * .5, 0, 1), edge(np.maximum(np.maximum(np.clip((np.sin(ph * math.tau) - .86) * 9, 0, 1) * (noise(313, 20) > .4), shadow), hatch(553, 24, .62)), .8), edge(bones, .7)
 
 
 @tile("circuit")

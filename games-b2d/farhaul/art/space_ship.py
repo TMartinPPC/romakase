@@ -3,9 +3,10 @@
 A room has a pitch of 60 by 54 units. A hull has two layers: `hull` takes the paint, so it is white and gray, and `trim` keeps its own colours.
 """
 from space_kit import *
+from space_raider import skull, spike, splash, chain, BONE, BONE2, BLOOD
 
 CW, CH = 60, 54
-PLATE, PLATE2 = "#ffffff", "#a79fbb"
+PLATE, PLATE2 = "#f4f0e8", "#8c8680"
 IRON, IRON2, IRON3 = "#8b93ad", "#565c7a", "#3a3d57"
 GOLD, GOLD2 = "#ffc83b", "#c97a22"
 GLASS, GLASS2 = "#a8efff", "#3b86c4"
@@ -30,7 +31,7 @@ def patch(x, y, turn=0, color="#d98c5f", dark="#8a4a34"):
 
 
 def bush(x, y, r=12):
-    return cel(blob(int(x * 7 + y), r, 7, .18, 1, 1, x, y), "#7fd06a", "#3d8a4c", 4, -3, -3) + oval(x - r * .3, y - r * .3, 2.4, 2.4, "#ffb0d9") + oval(x + r * .3, y + r * .1, 2.4, 2.4, "#fff2a8")
+    return cel(blob(int(x * 7 + y), r, 7, .18, 1, 1, x, y), "#6a6450", "#34302a", 4, -3, -3) + oval(x - r * .3, y - r * .3, 2.4, 2.4, "#ffb0d9") + oval(x + r * .3, y + r * .1, 2.4, 2.4, "#fff2a8")
 
 
 def roof(x, y, w, h, color, dark, turn=0):
@@ -75,22 +76,22 @@ def decor(p):
     nose = "M-32,-66 C-12,-46 -4,-22 -4,0 C-4,22 -12,46 -32,66 L-44,58 C-28,40 -22,20 -22,0 C-22,-20 -28,-40 -44,-58 Z"
     p.add("d_nose", hazard(nose, -54, -70, 6, 70, 26, w=4.5), "0,0")
     p.add("d_porch", cel(box(-24, -58, 48, 116, 6), "#c98e60", "#7a4a34", 6, -3, -4) + "".join(line(f"M{x},-54 V54", "#7a4a34", 3) for x in (-14, -4, 6)) + path(box(-20, -16, 20, 32, 3), "#6fd98a", 4) + line("M-14,-10 V10 M-7,-10 V10", "#2f8a63", 3), "0,0")
-    p.add("d_flowers", cel(box(-27, -8, 54, 16, 4), "#b9794c", "#7a4630", 4.5, -2, -3) + "".join(oval(-18 + k * 12, -2 + (k % 2) * 4, 6, 6, ("#ff8fa3", "#ffe08a", "#ff6b6b", "#ffb0d9")[k], 3) for k in range(4)), "0,0")
+    p.add("d_flowers", chain(-26, 0, 26, 0, 5) + skull(-12, 6, .42) + skull(10, 6, .42), "0,0")
     for k, (c, d) in enumerate((("#e0703f", "#8f3a2c"), ("#5b8def", "#30509c"), ("#ffc83b", "#b8702a"), ("#4fc79a", "#26735f"), ("#9fb0c9", "#55637f"))):
         p.add(f"d_crate{k}", cel(box(-28, -15, 56, 30, 3), c, d, 5, -3, -4) + "".join(line(f"M{x},-10 V10", d, 3) for x in (-18, -9, 0, 9, 18)), "0,0")
     p.add("d_bay", dome(0, 0, 24, 11, "#ffe9a8", "#c98a3c", 4.5) + line("M-8,-9 V9 M8,-9 V9", INK, 3), "0,0")
-    p.add("d_bush", bush(0, 0, 14), "0,0")
+    p.add("d_bush", spike(0, 0, -90, .8, BONE) + spike(-6, 2, -125, .7, BONE) + spike(6, 2, -55, .7, BONE))
     blue, blue2 = "#6f86c4", "#3b4a86"
     p.add("d_tail", cel("M20,-30 C-16,-34 -36,-66 -72,-92 C-86,-100 -92,-88 -86,-76 C-74,-46 -66,-20 -66,0 C-66,20 -74,46 -86,76 C-92,88 -86,100 -72,92 C-36,66 -16,34 20,30 Z", blue, blue2, 7, -8, -8) + line("M-66,-70 C-48,-44 -26,-22 2,-12 M-66,70 C-48,44 -26,22 2,12", blue2, 5), "0,0")
     p.add("d_fin", cel("M20,14 C10,-32 -40,-60 -84,-58 C-98,-56 -96,-42 -84,-36 C-60,-24 -54,-4 -56,14 Z", blue, blue2, 7, 5, 6), "0,0")
-    p.add("d_eye", eye(0, 0, 15, (4, 2), None, 5), "0,0")
-    p.add("d_smile", line("M-10,-52 C4,-24 4,24 -10,52", INK, 6), "0,0")
+    p.add("d_eye", oval(0, 0, 15, 15, "#241a1c", 5) + oval(0, 0, 8, 9, "#ff4a1c") + oval(1, -1, 3, 3.4, "#ffe0a0"))
+    p.add("d_smile", "".join(path(f"M{-10 + 14 * math.cos(y / 52 * 1.35):.0f},{y - 8} l-17,8 l17,8 Z", BONE, 4) for y in range(-44, 45, 16)))
     for k, (c, d) in enumerate((("#d9483f", "#8f2438"), ("#5b8def", "#30509c"), ("#9c8cff", "#4f3f9c"), (GOLD, GOLD2))):
         p.add(f"d_tower{k}", tower(0, 0, 27, top=c, top2=d), "0,0")
     p.add("d_teeth", "".join(path(box(x - 9, -7, 18, 14, 2), "#c9c3d8", 4.5) for x in (-54, -18, 18, 54)), "0,0")
     p.add("d_gate", path("M-15,-34 H15 V34 H-15 Z", "#8a5a3c", 6) + line("M-6,-30 V30 M4,-30 V30", "#54301f", 4) + oval(10, 0, 4, 4, GOLD, 3), "0,0")
     for k in range(2):
-        p.add(f"d_isle{k}", cel(blob((3, 11)[k], 50, 9, .12, 1.3, .8), "#8fc46a", "#4c7f4c", 6, -5, -6) + "".join(oval(x, y, 3, 2, "#c4e88f") for x, y in ((-30, -10), (10, 18), (34, -6), (-12, 22), (-46, 6))), "0,0")
+        p.add(f"d_isle{k}", cel(blob((3, 11)[k], 50, 9, .12, 1.3, .8), "#6a6450", "#34302a", 6, -5, -6) + "".join(oval(x, y, 3, 2, "#a09468") for x, y in ((-30, -10), (10, 18), (34, -6), (-12, 22), (-46, 6))), "0,0")
     for k, (c, d) in enumerate((("#ff8a5c", "#a8432e"), ("#5b8def", "#30509c"), ("#ffc83b", "#b8702a"), ("#6fd98a", "#2f8a63"), ("#9c8cff", "#4f3f9c"))):
         p.add(f"d_house{k}", roof(0, 0, 40, 30, c, d), "0,0")
     p.add("d_lampr", lamp(0, 0, 6, "#ff8a5c"), "0,0")
@@ -120,18 +121,18 @@ def rooms(p):
     R[10] = base("#4c9a6a", "#26604a") + path("M18,-19 H-4 C-26,-19 -26,19 -4,19 H18 V7 H-2 C-11,7 -11,-7 -2,-7 H18 Z", "#e0455a", 4.5) + path("M18,-19 h-9 v12 h9 Z M18,7 h-9 v12 h9 Z", "#ffffff", 4) + line("M20,-3 l5,3 l-5,3", "#d8ffe0", 3)
     R[11] = base("#4fc79a", "#26735f") + path(ngon(0, 0, 20, 8, .39), "#1f4a4a", 4) + path(ring(0, 0, 13), "none", 2, "#6ff0c0") + path(ring(0, 0, 6), "none", 2, "#6ff0c0") + rivets([(-22, -19), (22, -19), (-22, 19), (22, 19)], 2.4)
     aw = "".join(path(f"M{-26 + k * 9},8 h9 v12 c0,5 -9,5 -9,0 Z", "#ff6b6b" if k % 2 == 0 else "#fff6e6", 2.5) for k in range(6))
-    R[12] = base("#ffe08a", "#c9924a") + aw + cel(ring(-10, -7, 11), "#8b93ad", "#4a4f6d", 4.5, -2, -3) + oval(-10, -7, 6, 6, "#2a2130") + cel(ring(12, -8, 8), "#c9d0e2", "#7a829e", 4, -2, -2) + oval(12, -8, 4, 4, "#ff8a5c")
+    R[12] = base("#8a6a4c", "#46301f") + cel(ring(-7, 0, 15), "#c07a3c", "#5e3414", 4.5, -3, -3) + line("M6,-6 C18,-16 24,-4 18,4 C12,10 22,18 14,20", INK, 7) + line("M6,-6 C18,-16 24,-4 18,4 C12,10 22,18 14,20", "#d89858", 3.4) + oval(-7, 0, 5, 5, "#241814", 3)
     plants = "".join(oval(x, y, r, r * .85, c, 2.5) for x, y, r, c in ((-12, -6, 9, "#3f9a5c"), (2, -10, 8, "#5fc46a"), (12, 0, 9, "#3f9a5c"), (-4, 6, 10, "#6fd06a"), (-14, 8, 6, "#8fe07a"), (10, 11, 7, "#5fc46a"))) + "".join(oval(x, y, 2.6, 2.6, c) for x, y, c in ((-10, -8, "#ff6b6b"), (4, -8, "#ffe08a"), (13, 2, "#ff8fa3"), (-2, 8, "#ff6b6b"), (8, 12, "#ffffff")))
     R[13] = base("#c9d6e8", "#7f8fae", ring(0, 0, 28, 25)) + dome(0, 0, 24, 21, "#d8ffe8", "#2f6a4a", 4.5, plants) + line("M0,-21 V21 M-24,0 H24", "#ffffff", 2.5, 'opacity=".55"')
-    R[14] = base("#e8c15a", "#9c6a22") + path("M-12,-15 H12 C13,0 7,6 3,8 V13 H9 V18 H-9 V13 H-3 V8 C-7,6 -13,0 -12,-15 Z", "#fff0b0", 4) + path("M-12,-11 C-22,-12 -20,0 -9,1 M12,-11 C22,-12 20,0 9,1", "none", 4) + path(star(0, -5, 5, 2.4, 5), "#d9483f") + rivets([(-23, -20), (23, -20), (-23, 20), (23, 20)], 2.4)
-    R[15] = base("#ffb0d9", "#b8588f") + path("M-17,-19 L-21,-5 L-11,-9 Z M17,-19 L21,-5 L11,-9 Z", "#ffe0f0", 4) + oval(0, 3, 9, 7.5, "#7a2f5c") + "".join(oval(x, y, 4.4, 5, "#7a2f5c") for x, y in ((-12, -3), (-5, -10), (5, -10), (12, -3))) + path(box(-12, 14, 24, 7, 3), "#8a5a3c", 3)
+    R[14] = base("#6a4a34", "#33221a") + skull(0, 4, .82) + line("M-22,-20 L22,-20", "#98a0a8", 4)
+    R[15] = base("#7c6450", "#3c2c24") + path(box(-20, -17, 40, 34, 3), "#17100f", 4) + "".join(line(f"M{x},-17 V17", INK, 6) + line(f"M{x},-17 V17", "#98a0a8", 2.8) for x in (-13, -4, 5, 14)) + oval(-1, 4, 3, 2.4, "#ff4a1c") + oval(9, 4, 3, 2.4, "#ff4a1c")
     R[16] = base("#3f9a96", "#1f5a5e", ngon(0, 0, 30, 8, .39, 27)) + dome(0, 0, 20, 19, "#d6fff6", "#1d6a6e", 4.5, path("M-5,-13 H5 V-5 L13,11 H-13 L-5,-5 Z", "#eafffb", 3) + path("M-9,4 H9 L13,11 H-13 Z", "#ff9be0")) + "".join(lamp(round(26 * math.cos(a), 1), round(23 * math.sin(a), 1), 2.8, "#74f2d6", 2.5) for a in (.8, 2.35, 3.93, 5.5))
     R[17] = base("#ffd24a", "#b87a22", box(-28, -25, 56, 50, 5)) + hazard(box(-23, -20, 46, 40, 4), -23, -20, 23, 20, 14, w=4) + path(box(-16, -14, 32, 28, 4), "#3a3348", 4) + line("M0,-13 V13", "#6a5f7c", 4)
-    R[18] = base("#f7f4ff", "#b5aed0") + path("M0,15 C-24,0 -20,-17 -9,-16 C-3,-16 0,-11 0,-8 C0,-11 3,-16 9,-16 C20,-17 24,0 0,15 Z", "#ff5c72", 4.5) + shine("M-11,-9 C-11,-11 -9,-12 -7,-12", 3) + lamp(-21, 17, 3, "#9be564", 2.5) + lamp(21, 17, 3, "#9be564", 2.5)
+    R[18] = base("#a8a498", "#5c5850") + path(box(-20, -11, 40, 22, 4), "#4c6470", 4.5) + splash(2, 0, .74) + line("M-22,-19 H-4 M8,18 L22,12", "#d8dce0", 4)
     R[19] = base("#8fdcea", "#3f8fa8") + oval(0, 0, 21, 20, "#2a4a5c", 4.5) + "".join(line(f"M{x},-19 V19", "#4a7a8c", 2.5) for x in (-12, -4, 4, 12)) + rivets([(-23, -20), (23, -20), (-23, 20), (23, 20)], 2.4)
     R[20] = base("#a05fb8", "#5c2f76") + oval(-9, -4, 14, 14, "#2a1c33", 4.5) + oval(-9, -4, 9, 9, "#6a5f7c", 3) + oval(-9, -4, 4, 4, "#ffd24a", 2.5) + oval(15, 10, 8, 8, "#2a1c33", 4) + oval(15, 10, 3.4, 3.4, "#ffd24a", 2) + path("M10,-17 L20,-19 V-6 a4,3.4 0 1,1 -4,-3 V-13 L14,-12 V-4 a4,3.4 0 1,1 -4,-3 Z", "#fff", 2.5)
     aw = "".join(path(f"M{-27 + k * 9},-23 h9 v26 c0,6 -9,6 -9,0 Z", "#ff9be0" if k % 2 == 0 else "#fff6fb", 3) for k in range(6))
-    R[21] = base("#c98e60", "#7a4a34") + aw + oval(0, 14, 9, 8, "#ffc83b", 4) + oval(0, 14, 4.5, 4, "#ffe9a0")
+    R[21] = base("#4c3c34", "#241a18") + path(box(-21, -16, 42, 20, 2), "#120e10", 4) + "".join(path(box(x, -12, 8, 12, 1), c, 2.6) for x, c in ((-17, "#a86020"), (-5, "#5c6a40"), (7, "#8a2434"))) + skull(0, 15, .4)
     R[22] = base("#6a5fc4", "#3a3286", ring(0, 0, 28, 26)) + path(ring(0, 0, 21, 19), "#8c7bff", 4) + path("M-5,-19 H5 V4 H-5 Z", "#1f1a4a", 3.5) + cel(box(-5, -12, 34, 12, 4), "#e8dcff", "#9a8cd0", 4, -1, -3) + oval(29, -6, 4, 7, "#9be8ff", 3.5) + shine("M-15,-8 C-14,-13 -10,-15 -8,-15", 3)
     R[23] = base("#d98c5f", "#8f4a34") + "".join(path(box(x, -17, 17, 16, 3), "#ffe9a8", 4) + line(f"M{x + 8.5},-16 V-2 M{x + 1},-9 H{x + 16}", INK, 2.6) for x in (-21, 4)) + path(box(-13, 7, 26, 11, 2), "#6fd98a", 3.5) + line("M-7,12 H7", "#2f8a63", 3)
     R[24] = base("#a83a50", "#5e1a34", box(-28, -25, 56, 50, 4)) + path(box(-20, -17, 40, 34, 14), "#3a2338", 4.5) + hazard("M-28,-25 h56 v7 h-56 Z", -28, -25, 28, -18, 12) + hazard("M-28,18 h56 v7 h-56 Z", -28, 18, 28, 25, 12) + path(box(-28, -25, 56, 50, 4), "none", 5)

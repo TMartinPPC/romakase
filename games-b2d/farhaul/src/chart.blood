@@ -190,7 +190,7 @@ fn sp_job_course(j: Job) -> u32 {
 /// The box on the right: all about the place under the mark.
 fn Chart.draw_box(c: Chart, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book, side: f32) needs { b2d.Host } {
     let (x, y, w, h) = (v.w - side - 8.0, 24.0f32, side - 16.0, v.h - 96.0)
-    rk.panel(mut g, l, x, y, w, h, hex(0x2B2F4F))
+    rk.panel(mut g, l, x, y, w, h, hex(0x26222A))
     let m = x + w * 0.5
     let t = c.t
     let s = SpSpot { course: c.at, x: c.mark_x, y: c.mark_y }

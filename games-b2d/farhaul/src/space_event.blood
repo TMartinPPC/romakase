@@ -114,7 +114,7 @@ fn Flight.start_event(mut f: Flight, mut b: Book, mut ears: Ears, kind: u32) {
     f.ev.toys.clear()
     ears.play("sp_radio")
     match kind {
-        SP_E_HELP => { f.ev.say(203, "Hello? Our engine sleeps. Come near and warm it up", 6.0) }
+        SP_E_HELP => { f.ev.say(203, "Mayday. Engine dead. Six of us, and air for four. Come near", 6.0) }
         SP_E_TRADER => {
             f.ev.vx = f.vx * 0.5
             f.ev.vy = f.vy * 0.5
@@ -122,35 +122,35 @@ fn Flight.start_event(mut f: Flight, mut b: Book, mut ears: Ears, kind: u32) {
             f.ev.k = (ITEM[f.ev.n.to_u64()].price * 5).to_f32() * 0.55
             f.ev.question(201, "5 ${ITEM_NAME[f.ev.n.to_u64()]} for ${f.ev.k.to_u32()} coins?")
         }
-        SP_E_WRECK => { f.ev.say(99, "An old wreck. Shoot the chest open", 5.0) }
-        SP_E_METEORS => { f.ev.hold = 0.0; f.ev.angle = q + TURN * 0.5 + f.ev.dice.range(-0.9, 0.9); f.ev.say(99, "Meteors. Hold on to your hat", 4.0); ears.play("sp_alarm") }
-        SP_E_COMET => { f.ev.angle = q + 1.2; f.ev.x -= cos(q + 1.2) * 700.0; f.ev.y -= sin(q + 1.2) * 700.0; f.ev.vx = cos(q + 1.2) * 330.0; f.ev.vy = sin(q + 1.2) * 330.0; f.ev.k = 90.0 * (1.0 + 0.8 * b.sun.to_f32()); f.ev.say(99, "A comet. Its ice is worth something", 5.0) }
-        SP_E_PARCEL => { f.ev.vx = f.ev.dice.range(-40.0, 40.0); f.ev.vy = f.ev.dice.range(-40.0, 40.0); f.ev.say(209, "A parcel floats here all alone", 5.0) }
-        SP_E_TOLL => { f.ev.hold = 14.0; f.ev.k = 25.0 + 60.0 * b.sun.to_f32(); f.ev.question(P_CLANK, "This is my road. ${f.ev.k.to_u32()} coins, or we drum on your roof") }
+        SP_E_WRECK => { f.ev.say(99, "A wreck. The crew does not need the safe any more. Shoot it open", 5.0) }
+        SP_E_METEORS => { f.ev.hold = 0.0; f.ev.angle = q + TURN * 0.5 + f.ev.dice.range(-0.9, 0.9); f.ev.say(99, "Meteors. Hold on to something", 4.0); ears.play("sp_alarm") }
+        SP_E_COMET => { f.ev.angle = q + 1.2; f.ev.x -= cos(q + 1.2) * 700.0; f.ev.y -= sin(q + 1.2) * 700.0; f.ev.vx = cos(q + 1.2) * 330.0; f.ev.vy = sin(q + 1.2) * 330.0; f.ev.k = 90.0 * (1.0 + 0.8 * b.sun.to_f32()); f.ev.say(99, "A comet, with something dark inside the ice", 5.0) }
+        SP_E_PARCEL => { f.ev.vx = f.ev.dice.range(-40.0, 40.0); f.ev.vy = f.ev.dice.range(-40.0, 40.0); f.ev.say(209, "A sealed Company crate. It is warm", 5.0) }
+        SP_E_TOLL => { f.ev.hold = 14.0; f.ev.k = 25.0 + 60.0 * b.sun.to_f32(); f.ev.question(P_CLANK, "My road. ${f.ev.k.to_u32()} coins, or I peel your ship and wear it") }
         SP_E_WHALE => {
             f.ev.hold = 9.0
             f.fight.add_foe(b, SP_K_WHALE, f.ev.x - ux * 300.0 + uy * 500.0, f.ev.y - uy * 300.0 - ux * 500.0)
             let n = f.fight.foes.len()
             if n > 0 { let e = f.fight.foes[n - 1]; e.home_x = q; e.angle = q; f.fight.foes[n - 1] = e }
-            f.ev.say(99, "A whale. Fly close, and it takes you along", 6.0)
+            f.ev.say(99, "A leviathan. Fly close, and it drags you along", 6.0)
             ears.play("sp_whale")
         }
-        SP_E_CLOUD => { f.ev.hold = 0.0; f.ev.x = f.x + ux * (far + 500.0); f.ev.y = f.y + uy * (far + 500.0); f.ev.say(99, "Thick fog. The radar sees nothing", 5.0); for i in 0..9u32 { let (a, d) = (f.ev.dice.range(0.0, TURN), f.ev.dice.range(100.0, 900.0)); f.fight.drop(f.ev.x + cos(a) * d, f.ev.y + sin(a) * d, if i == 0 { I_CHIP } else { 100 }, 2 + 3 * b.sun) } }
-        SP_E_RACE => { f.ev.hold = 14.0; f.ev.x = f.x + uy * 210.0 + ux * 60.0; f.ev.y = f.y - ux * 210.0 + uy * 60.0; f.ev.vx = f.vx; f.ev.vy = f.vy; f.ev.question(200, "You call that a ship? Race me. Six buoys") }
-        SP_E_STONE => { f.ev.vx = f.ev.dice.range(-14.0, 14.0); f.ev.say(207, "La la laaa. Come here, I sing for you", 6.0) }
+        SP_E_CLOUD => { f.ev.hold = 0.0; f.ev.x = f.x + ux * (far + 500.0); f.ev.y = f.y + uy * (far + 500.0); f.ev.say(99, "Fog. The radar is blind, and something knocks on the hull", 5.0); for i in 0..9u32 { let (a, d) = (f.ev.dice.range(0.0, TURN), f.ev.dice.range(100.0, 900.0)); f.fight.drop(f.ev.x + cos(a) * d, f.ev.y + sin(a) * d, if i == 0 { I_CHIP } else { 100 }, 2 + 3 * b.sun) } }
+        SP_E_RACE => { f.ev.hold = 14.0; f.ev.x = f.x + uy * 210.0 + ux * 60.0; f.ev.y = f.y - ux * 210.0 + uy * 60.0; f.ev.vx = f.vx; f.ev.vy = f.vy; f.ev.question(200, "I race for money and for teeth. Six buoys") }
+        SP_E_STONE => { f.ev.vx = f.ev.dice.range(-14.0, 14.0); f.ev.say(207, "Come closer. Closer. We only want to sing to you", 6.0) }
         SP_E_MINES => {
             f.ev.hold = 0.0
             for i in 0..11u32 { let (a, d) = (i.to_f32() * 2.4, 170.0 + 105.0 * std.f32.sqrt(i.to_f32()) * 2.2); f.ev.toys.push(SpToy { x: f.ev.x + cos(a) * d, y: f.ev.y + sin(a) * d, vx: 0.0, vy: 0.0 }) }
-            f.ev.say(99, "Mines. They hate to be woken up", 5.0)
+            f.ev.say(99, "Mines. Do not breathe loudly", 5.0)
         }
-        SP_E_CUSTOMS => { f.ev.hold = 14.0; f.ev.x = f.x - uy * 330.0; f.ev.y = f.y + ux * 330.0; f.ev.question(202, "Customs. May I look into the hold?"); ears.play("sp_siren") }
-        SP_E_GIANT => { f.ev.hold = 8.0; f.ev.say(99, "Psst. A giant sleeps here. Do not shoot", 6.0) }
-        SP_E_STARS => { f.ev.hold = 0.0; f.ev.angle = q + 2.2; f.ev.say(99, "Falling stars. Catch them", 5.0) }
-        SP_E_PICNIC => { f.ev.vx = f.vx * 0.4; f.ev.vy = f.vy * 0.4; f.ev.say(204, "We have cake. Come close, dear", 6.0) }
-        SP_E_DUCK => { f.ev.vx = f.ev.dice.range(-60.0, 60.0); f.ev.vy = f.ev.dice.range(-60.0, 60.0); f.ev.say(206, "Quack", 4.0); ears.play("sp_quack") }
-        SP_E_JELLIES => { f.ev.hold = 3.0; for i in 0..7u32 { let (a, d) = (i.to_f32() * 2.4, 90.0 + 70.0 * i.to_f32()); f.fight.add_foe(b, SP_K_JELLY, f.ev.x + cos(a) * d, f.ev.y + sin(a) * d) }; f.ev.say(99, "Star jellies. They only want to dance", 5.0) }
-        SP_E_MOTHS => { f.ev.hold = 0.0; for i in 0..8u32 { f.fight.add_foe(b, SP_K_MOTH, f.x + cos(i.to_f32()) * 1300.0, f.y + sin(i.to_f32()) * 1300.0) }; f.ev.say(99, "Lamp moths. They like your light", 5.0) }
-        _ => { f.ev.hold = 0.0; f.ev.x = f.x + ux * 900.0 - uy * 1100.0; f.ev.y = f.y + uy * 900.0 + ux * 1100.0; f.ev.angle = atan2(-ux, uy); f.ev.vx = uy * 260.0 + f.vx * 0.7; f.ev.vy = -ux * 260.0 + f.vy * 0.7; f.ev.say(205, ["Wide load. Do not honk", "Best noodles on this road", "Mind the paint", "Say hello to Olla"][f.ev.dice.below(4)], 4.0); ears.play("sp_horn") }
+        SP_E_CUSTOMS => { f.ev.hold = 14.0; f.ev.x = f.x - uy * 330.0; f.ev.y = f.y + ux * 330.0; f.ev.question(202, "Company inspection. Open the hold, or we open it"); ears.play("sp_siren") }
+        SP_E_GIANT => { f.ev.hold = 8.0; f.ev.say(99, "Quiet. That is not a moon. It sleeps", 6.0) }
+        SP_E_STARS => { f.ev.hold = 0.0; f.ev.angle = q + 2.2; f.ev.say(99, "Burning wreckage. Somebody's cargo, still good", 5.0) }
+        SP_E_PICNIC => { f.ev.vx = f.vx * 0.4; f.ev.vy = f.vy * 0.4; f.ev.say(204, "Ward Sister. We sew up hulls and people. Come close", 6.0) }
+        SP_E_DUCK => { f.ev.vx = f.ev.dice.range(-60.0, 60.0); f.ev.vy = f.ev.dice.range(-60.0, 60.0); f.ev.say(206, "Something huge died here. It is full of gas", 4.0); ears.play("sp_quack") }
+        SP_E_JELLIES => { f.ev.hold = 3.0; for i in 0..7u32 { let (a, d) = (i.to_f32() * 2.4, 90.0 + 70.0 * i.to_f32()); f.fight.add_foe(b, SP_K_JELLY, f.ev.x + cos(a) * d, f.ev.y + sin(a) * d) }; f.ev.say(99, "Skull jellies. Each one had a pilot", 5.0) }
+        SP_E_MOTHS => { f.ev.hold = 0.0; for i in 0..8u32 { f.fight.add_foe(b, SP_K_MOTH, f.x + cos(i.to_f32()) * 1300.0, f.y + sin(i.to_f32()) * 1300.0) }; f.ev.say(99, "Grave moths. They smell your air", 5.0) }
+        _ => { f.ev.hold = 0.0; f.ev.x = f.x + ux * 900.0 - uy * 1100.0; f.ev.y = f.y + uy * 900.0 + ux * 1100.0; f.ev.angle = atan2(-ux, uy); f.ev.vx = uy * 260.0 + f.vx * 0.7; f.ev.vy = -ux * 260.0 + f.vy * 0.7; f.ev.say(205, ["Company barge. Keep your distance, or we fire", "Best morphine on this road", "Do not look at the tarps", "Tell Olla that she still owes me a kidney"][f.ev.dice.below(4)], 4.0); ears.play("sp_horn") }
     }
 }
 /// Which one comes now. The first journeys have only friendly ones.
@@ -199,7 +199,7 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
             // One stays near until its engine is warm.
             if f.ev.step == 0 {
                 if d < 330.0 + half { f.ev.k = rk.min(1.0, f.ev.k + dt * 0.42); f.ev.hold = 3.0; ears.hum("sp_beam", 0.7, 0.8 + 0.6 * f.ev.k) } else { f.ev.k = rk.max(0.0, f.ev.k - dt * 0.1) }
-                if f.ev.k >= 1.0 { f.ev.step = 1; f.ev.angle = f.angle + 0.8; for _ in 0..6u32 { f.fight.drop(f.ev.x, f.ev.y, 100, 4 + 7 * b.sun) }; ears.play("sp_win"); f.fight.sparks(f.ev.x, f.ev.y, 12, 0xFFE08A); f.ev.say(203, ["It runs. Grandma sends her thanks", "You are the best. Here, for you", "Warm feet again. Thank you"][f.ev.dice.below(3)], 5.0) }
+                if f.ev.k >= 1.0 { f.ev.step = 1; f.ev.angle = f.angle + 0.8; for _ in 0..6u32 { f.fight.drop(f.ev.x, f.ev.y, 100, 4 + 7 * b.sun) }; ears.play("sp_win"); f.fight.sparks(f.ev.x, f.ev.y, 12, 0xFFE08A); f.ev.say(203, ["It runs. Four of us thank you. We ate two", "You stupid, beautiful bastard. Here", "God bless you. Got a cigarette?"][f.ev.dice.below(3)], 5.0) }
             } else { f.ev.vx += cos(f.ev.angle) * 420.0 * dt; f.ev.vy += sin(f.ev.angle) * 420.0 * dt; if d > 2400.0 { f.ev.done() } }
         }
         SP_E_TRADER => {
@@ -209,9 +209,9 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                 f.ev.ask = false
                 f.ev.yes = false
                 let cost = f.ev.k.to_u32()
-                if b.coins >= cost && b.in_hold() < b.ship.hold() { b.coins -= cost; let n = b.store(f.ev.n, 5); b.say("${n} ${ITEM_NAME[f.ev.n.to_u64()]}", f.ev.n, 0xFFE08A); ears.play("sp_coin"); f.ev.say(201, "A pleasure. Sell them where they want them", 5.0) } else { ears.play("sp_no"); f.ev.say(201, "Your pocket has a hole, friend", 4.0) }
+                if b.coins >= cost && b.in_hold() < b.ship.hold() { b.coins -= cost; let n = b.store(f.ev.n, 5); b.say("${n} ${ITEM_NAME[f.ev.n.to_u64()]}", f.ev.n, 0xFFE08A); ears.play("sp_coin"); f.ev.say(201, "No names, no papers. You never saw me", 5.0) } else { ears.play("sp_no"); f.ev.say(201, "Come back when you have money, corpse", 4.0) }
                 f.ev.step = 1
-            } else if f.ev.no { f.ev.ask = false; f.ev.no = false; f.ev.say(201, "Next time then", 3.0); f.ev.step = 1 }
+            } else if f.ev.no { f.ev.ask = false; f.ev.no = false; f.ev.say(201, "Then die poor", 3.0); f.ev.step = 1 }
             if f.ev.step == 1 { f.ev.k += dt; f.ev.vx += cos(f.angle + 2.0) * 900.0 * dt; f.ev.vy += sin(f.angle + 2.0) * 900.0 * dt; if d > 2400.0 { f.ev.done() } }
         }
         SP_E_WRECK => {
@@ -224,7 +224,7 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                     f.fight.burst(f.ev.x, f.ev.y, 0.8, 0xFFE08A)
                     for _ in 0..7u32 { f.fight.drop(f.ev.x, f.ev.y, 100, 4 + 8 * b.sun) }
                     f.fight.drop(f.ev.x, f.ev.y, [I_CHIP, I_BONE, I_MASK, I_SHELL][f.ev.dice.below(4)], 1)
-                    if b.lit() > 0 && f.ev.dice.chance(0.3) { f.fight.raid(b, f.x, f.y, 99, 2); f.ev.say(P_CLANK, "Ha. That was my trap", 4.0); ears.play("sp_alarm") } else { f.ev.say(99, "Somebody kept their coins for a long time", 4.0) }
+                    if b.lit() > 0 && f.ev.dice.chance(0.3) { f.fight.raid(b, f.x, f.y, 99, 2); f.ev.say(P_CLANK, "The bait was a good man. Kill them", 4.0); ears.play("sp_alarm") } else { f.ev.say(99, "Their wages. All of it. They never got to spend a coin", 4.0) }
                 }
             } else { f.ev.k += dt; if f.ev.k > 14.0 { f.ev.done() } }
         }
@@ -252,7 +252,7 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                 ears.play_with("sp_tick", 0.8, 1.6, 0.0)
                 if floor(f.ev.k / (18.0 * (1.0 + 0.8 * b.sun.to_f32()))) < was { for _ in 0..2u32 { f.fight.drop(f.ev.x, f.ev.y, if b.sun >= 3 && f.ev.dice.chance(0.5) { 12 } else { 3 }, 1) } }
             }
-            if f.ev.k <= 0.0 { f.fight.burst(f.ev.x, f.ev.y, 1.4, 0xBFF3FF); ears.play("sp_break"); for _ in 0..5u32 { f.fight.drop(f.ev.x, f.ev.y, 3, 1) }; f.ev.say(99, "Snow for everybody", 3.0); f.ev.done(); return }
+            if f.ev.k <= 0.0 { f.fight.burst(f.ev.x, f.ev.y, 1.4, 0xBFF3FF); ears.play("sp_break"); for _ in 0..5u32 { f.fight.drop(f.ev.x, f.ev.y, 3, 1) }; f.ev.say(99, "It bursts. There was a crew frozen inside", 3.0); f.ev.done(); return }
             if t > 24.0 { f.ev.done() }
         }
         SP_E_PARCEL => {
@@ -261,14 +261,14 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                 let pay = 60 + 80 * b.sun
                 b.jobs.push(Job { kind: J_PARCEL, what: 0, many: 1, to, from: to, pay })
                 ears.play("sp_take")
-                b.say("Parcel for ${STATION_NAME[to.to_u64()]}", 100, 0xFFE08A)
-                f.ev.say(209, "It says: to ${STATION_NAME[to.to_u64()]}, with love", 5.0)
+                b.say("A crate for ${STATION_NAME[to.to_u64()]}", 100, 0xFFE08A)
+                f.ev.say(209, "The label says ${STATION_NAME[to.to_u64()]}. Do not open. It scratches", 5.0)
                 f.ev.done()
             }
         }
         SP_E_TOLL => {
             f.ev.side_by_side(f, 420.0, dt)
-            if f.ev.yes { f.ev.ask = false; f.ev.yes = false; b.coins -= std.num.min(b.coins, f.ev.k.to_u32()); ears.play("sp_coin"); f.ev.say(P_CLANK, "Good. Now shoo", 3.0); f.ev.done() } else if f.ev.no { f.ev.ask = false; f.ev.no = false; f.ev.say(P_CLANK, "Drums it is", 3.0); f.fight.raid(b, f.x, f.y, 99, 3 + b.sun / 2); ears.play("sp_alarm"); f.ev.done() }
+            if f.ev.yes { f.ev.ask = false; f.ev.yes = false; b.coins -= std.num.min(b.coins, f.ev.k.to_u32()); ears.play("sp_coin"); f.ev.say(P_CLANK, "Good dog. Now get lost", 3.0); f.ev.done() } else if f.ev.no { f.ev.ask = false; f.ev.no = false; f.ev.say(P_CLANK, "Then I take the skin", 3.0); f.fight.raid(b, f.x, f.y, 99, 3 + b.sun / 2); ears.play("sp_alarm"); f.ev.done() }
         }
         SP_E_WHALE => {
             let here = false
@@ -279,7 +279,7 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                 f.ev.y = e.y
             }
             if !here { f.ev.done(); return }
-            if d < 620.0 && f.ev.step == 0 { f.ev.step = 1; f.ev.say(99, "Mmmoooo. It says: hold on", 5.0); ears.play("sp_whale"); f.ev.k = 0.0 }
+            if d < 620.0 && f.ev.step == 0 { f.ev.step = 1; f.ev.say(99, "It moans so deep that your teeth hurt. Hold on", 5.0); ears.play("sp_whale"); f.ev.k = 0.0 }
             if f.ev.step == 1 {
                 // It swims along the course, and its wave takes the ship along.
                 f.ev.k += dt
@@ -288,7 +288,7 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                 let v = b.ship.speed() * 2.2 * rk.smooth(rk.min(1.0, f.ev.k * 0.5)) + 230.0
                 for i in 0..f.fight.foes.len() { let e = f.fight.foes[i]; if e.kind == SP_K_WHALE { e.home_x = f.ev.angle; e.vx = cos(f.ev.angle) * v; e.vy = sin(f.ev.angle) * v; f.fight.foes[i] = e } }
                 if d < 900.0 { f.x += (cos(f.ev.angle) * v - f.vx * 0.5) * dt * 0.85; f.y += (sin(f.ev.angle) * v - f.vy * 0.5) * dt * 0.85 } else if d > 1600.0 { f.ev.done(); return }
-                if f.ev.k > 11.0 || b.course > 0 && f.left < 4000.0 { f.ev.say(99, "The whale waves with its tail", 4.0); f.ev.done() }
+                if f.ev.k > 11.0 || b.course > 0 && f.left < 4000.0 { f.ev.say(99, "It dives, with twelve harpoons in its back", 4.0); f.ev.done() }
             } else if t > 22.0 { f.ev.done() }
         }
         SP_E_CLOUD => { if t > 5.0 && d > 2300.0 { f.ev.done() } }
@@ -304,8 +304,8 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                     f.ev.angle = q
                     let (px, py) = (f.x, f.y)
                     for i in 0..6u32 { let far = 1300.0 + 1000.0 * i.to_f32(); let w = 480.0 * sin(i.to_f32() * 1.9 + 0.6); f.ev.toys.push(SpToy { x: px + cos(q) * far - sin(q) * w, y: py + sin(q) * far + cos(q) * w, vx: 0.0, vy: 0.0 }) }
-                    f.ev.say(200, "Three, two, one", 3.0)
-                } else if f.ev.no { f.ev.ask = false; f.ev.no = false; f.ev.say(200, "Ha. Slow coach", 3.0); f.ev.done() }
+                    f.ev.say(200, "Three, two, fuck you", 3.0)
+                } else if f.ev.no { f.ev.ask = false; f.ev.no = false; f.ev.say(200, "Coward. Keep your teeth", 3.0); f.ev.done() }
             } else if f.ev.step == 1 {
                 f.ev.hold = 2.0
                 let was = f.ev.k
@@ -324,8 +324,8 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                 }
                 let left: u32 = 0
                 for j in 0..f.ev.toys.len() { let o = f.ev.toys[j]; if o.on && hypot(o.x - f.x, o.y - f.y) < 230.0 + half * 0.5 { o.on = false; f.ev.toys[j] = o; ears.play_with("sp_beep", 1.0, 1.2 + 0.1 * j.to_f32(), 0.0); f.fight.sparks(o.x, o.y, 10, 0xFFE08A) }; if o.on { left += 1 } }
-                if left == 0 { let pay = 50 + 70 * b.sun; b.earn(pay); b.say("The race is yours: ${pay} coins", 101, 0xFFD24A); ears.play("sp_win"); f.ev.say(200, "My horn was in the way", 4.0); f.ev.done(); return }
-                if f.ev.n >= 6 { f.ev.say(200, "First. Do you need a lift?", 4.0); ears.play("sp_no"); f.ev.done() }
+                if left == 0 { let pay = 50 + 70 * b.sun; b.earn(pay); b.say("The race is yours: ${pay} coins", 101, 0xFFD24A); ears.play("sp_win"); f.ev.say(200, "Damn. Take the money. Leave the teeth", 4.0); f.ev.done(); return }
+                if f.ev.n >= 6 { f.ev.say(200, "First. I send somebody for the teeth", 4.0); ears.play("sp_no"); f.ev.done() }
             }
         }
         SP_E_STONE => {
@@ -333,7 +333,7 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                 f.ev.k += dt
                 f.ev.hold = 2.0
                 if floor(f.ev.k * 1.6) != floor((f.ev.k - dt) * 1.6) { ears.play_with("sp_note", 0.9, [1.0f32, 1.26, 1.5, 1.33, 1.12, 0.84][(floor(f.ev.k * 1.6) % 6.0).to_u64()], 0.0); let q = f.ev.dice.range(3.6, 5.8); f.fight.bit(SpBit { kind: SP_B_SPARK, x: f.ev.x + cos(q) * 90.0, y: f.ev.y + sin(q) * 90.0, vx: cos(q) * 160.0, vy: sin(q) * 160.0, life: 1.4, size: 1.3, color: [0xFF9BE0u32, 0x74F2D6, 0xFFE08A][f.ev.dice.below(3)] }) }
-                if f.ev.k > 5.5 && f.ev.step == 0 { f.ev.step = 1; for _ in 0..6u32 { f.fight.drop(f.ev.x, f.ev.y, 100, 3 + 7 * b.sun) }; f.fight.drop(f.ev.x, f.ev.y, 29, 1); ears.play("sp_win"); f.ev.say(207, "You listened to the end. Nobody does that", 6.0) }
+                if f.ev.k > 5.5 && f.ev.step == 0 { f.ev.step = 1; for _ in 0..6u32 { f.fight.drop(f.ev.x, f.ev.y, 100, 3 + 7 * b.sun) }; f.fight.drop(f.ev.x, f.ev.y, 29, 1); ears.play("sp_win"); f.ev.say(207, "You heard all our names. Take what we had", 6.0) }
             }
             if f.ev.step == 1 && f.ev.k > 11.0 || t > 40.0 { f.ev.done() }
         }
@@ -347,9 +347,9 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                 f.ev.k = 0.0
                 // It finds something odd, or it gives a stamp and a present.
                 let odd = b.hold[I_MASK.to_u64()] > 0 && f.ev.dice.chance(0.5)
-                if odd { b.hold[I_MASK.to_u64()] -= 1; let pay = ITEM[I_MASK.to_u64()].price * 2; b.earn(pay); b.say("The museum pays ${pay} coins", 101, 0xFFD24A); f.ev.say(202, "This mask belongs in a museum. Here is your money", 6.0) } else { let pay = 15 + 25 * b.sun; b.earn(pay); b.say("${pay} coins back", 101, 0xFFD24A); f.ev.say(202, "All in order. You even paid too much last time", 6.0) }
+                if odd { b.hold[I_MASK.to_u64()] -= 1; let pay = ITEM[I_MASK.to_u64()].price * 2; b.earn(pay); b.say("The inspector pays ${pay} coins", 101, 0xFFD24A); f.ev.say(202, "That mask was taken from my father's grave. Take the money and go", 6.0) } else { let pay = 15 + 25 * b.sun; b.earn(pay); b.say("${pay} coins back", 101, 0xFFD24A); f.ev.say(202, "Clean. I am disappointed. Move", 6.0) }
                 ears.play("sp_stamp")
-            } else if f.ev.step == 0 && f.ev.no { f.ev.ask = false; f.ev.no = false; f.ev.step = 1; f.ev.k = 0.0; let fine = std.num.min(b.coins, 10 + 15 * b.sun); b.coins -= fine; b.say("A fine: ${fine} coins", 101, 0xFF8A5C); ears.play("sp_siren"); f.ev.say(202, "I write that down. With three copies", 5.0) }
+            } else if f.ev.step == 0 && f.ev.no { f.ev.ask = false; f.ev.no = false; f.ev.step = 1; f.ev.k = 0.0; let fine = std.num.min(b.coins, 10 + 15 * b.sun); b.coins -= fine; b.say("A fine: ${fine} coins", 101, 0xFF8A5C); ears.play("sp_siren"); f.ev.say(202, "Now it is a crime. And a fine", 5.0) }
             if f.ev.step == 1 { f.ev.k += dt; if f.ev.k > 4.0 { f.ev.done() } }
         }
         SP_E_GIANT => {
@@ -361,7 +361,7 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
                 f.ev.k = 0.0
                 f.shake.add(16.0)
                 ears.play("sp_giant")
-                f.ev.say(208, "WHO KNOCKS? Five more minutes", 5.0)
+                f.ev.say(208, "WHO. IS. HUNGRY", 5.0)
             }
             if f.ev.step == 0 && t > 5.0 && d > 900.0 + half && f.ev.n == 1 { f.ev.step = 2; f.ev.k = 0.0 }
             if d < 850.0 + half { f.ev.n = 1 }
@@ -374,7 +374,7 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
             if f.ev.step == 2 {
                 // It sneezes in its sleep.
                 f.ev.k += dt
-                if f.ev.k > 0.6 { ears.play("sp_sneeze"); f.shake.add(8.0); for _ in 0..8u32 { let q = atan2(f.y - f.ev.y, f.x - f.ev.x) + f.ev.dice.range(-0.4, 0.4); if f.fight.loot.len() < 90 { f.fight.loot.push(SpLoot { what: 100, x: f.ev.x + cos(q) * 200.0, y: f.ev.y + sin(q) * 200.0, vx: cos(q) * 1500.0, vy: sin(q) * 1500.0, many: 4 + 7 * b.sun }) } }; f.ev.say(99, "It sneezed. There were coins in its nose", 5.0); f.ev.done(); f.ev.kind = SP_E_GIANT; f.ev.step = 3; f.ev.k = 0.0 }
+                if f.ev.k > 0.6 { ears.play("sp_sneeze"); f.shake.add(8.0); for _ in 0..8u32 { let q = atan2(f.y - f.ev.y, f.x - f.ev.x) + f.ev.dice.range(-0.4, 0.4); if f.fight.loot.len() < 90 { f.fight.loot.push(SpLoot { what: 100, x: f.ev.x + cos(q) * 200.0, y: f.ev.y + sin(q) * 200.0, vx: cos(q) * 1500.0, vy: sin(q) * 1500.0, many: 4 + 7 * b.sun }) } }; f.ev.say(99, "It coughs up its last meal. The meal had pockets", 5.0); f.ev.done(); f.ev.kind = SP_E_GIANT; f.ev.step = 3; f.ev.k = 0.0 }
             }
             if f.ev.step == 3 { f.ev.k += dt; if f.ev.k > 8.0 { f.ev.done() } }
         }
@@ -401,11 +401,11 @@ fn Flight.event_step(mut f: Flight, mut b: Book, mut ears: Ears, hand: rk.Hand, 
             if t > 15.0 { if f.ev.n > 0 { b.say("${f.ev.n} stars, ${f.ev.n * (3 + 5 * b.sun)} coins", 101, 0xFFF2A8) }; f.ev.done() }
         }
         SP_E_PICNIC => {
-            if f.ev.step == 0 { f.ev.vx *= 1.0 - 0.3 * dt; f.ev.vy *= 1.0 - 0.3 * dt; if d < 330.0 + half { f.ev.step = 1; f.ev.k = 0.0; f.ev.hold = 3.0; b.hull = 1.0; f.shield = b.ship.shield(); ears.play("sp_mend"); b.say("The ship is like new", 100, 0x9BE564); f.ev.say(204, "One more slice. You are too thin", 6.0) } } else { f.ev.k += dt; if f.ev.k > 8.0 { f.ev.done() } }
+            if f.ev.step == 0 { f.ev.vx *= 1.0 - 0.3 * dt; f.ev.vy *= 1.0 - 0.3 * dt; if d < 330.0 + half { f.ev.step = 1; f.ev.k = 0.0; f.ev.hold = 3.0; b.hull = 1.0; f.shield = b.ship.shield(); ears.play("sp_mend"); b.say("The ship is in one piece again", 100, 0x9BE564); f.ev.say(204, "Hold still. This one needs no needle", 6.0) } } else { f.ev.k += dt; if f.ev.k > 8.0 { f.ev.done() } }
         }
         SP_E_DUCK => {
             let deep = 170.0 + half - d
-            if deep > 0.0 && f.ev.k <= 0.0 { f.ev.k = 1.2; f.vx -= dx / d * 700.0; f.vy -= dy / d * 700.0; f.ev.vx += dx / d * 240.0; f.ev.vy += dy / d * 240.0; ears.play("sp_quack"); f.shake.add(8.0); f.ev.n += 1; if f.ev.n < 5 { for _ in 0..3u32 { f.fight.drop(f.ev.x, f.ev.y, 100, 2 + 5 * b.sun) } }; f.ev.say(206, if f.ev.n < 4 { "Quack" } else { "QUACK" }, 2.0) }
+            if deep > 0.0 && f.ev.k <= 0.0 { f.ev.k = 1.2; f.vx -= dx / d * 700.0; f.vy -= dy / d * 700.0; f.ev.vx += dx / d * 240.0; f.ev.vy += dy / d * 240.0; ears.play("sp_quack"); f.shake.add(8.0); f.ev.n += 1; if f.ev.n < 5 { for _ in 0..3u32 { f.fight.drop(f.ev.x, f.ev.y, 100, 2 + 5 * b.sun) } }; f.ev.say(206, if f.ev.n < 4 { "Something huge died here. It is full of gas" } else { "QUACK" }, 2.0) }
             f.ev.k = rk.max(0.0, f.ev.k - dt)
             f.ev.angle = 0.12 * sin(t * 1.2) + 0.5 * f.ev.k * sin(t * 14.0)
             if t > 45.0 { f.ev.done() }
@@ -462,7 +462,7 @@ fn Flight.mines(mut f: Flight, mut b: Book, mut ears: Ears, dt: f32) {
         f.ev.toys[i] = o
         i += 1
     }
-    if f.ev.toys.len() == 0 { f.ev.say(99, "All mines are asleep for good", 3.0); f.ev.done() }
+    if f.ev.toys.len() == 0 { f.ev.say(99, "All mines are dead", 3.0); f.ev.done() }
 }
 
 // ---------------------------------------------------------------------------------------------- pictures
@@ -566,12 +566,11 @@ fn Flight.event_draw(f: Flight, mut g: b2d.Game, a: Art, b: Book) needs { b2d.Ho
         }
         SP_E_GIANT => {
             let breath = 1.0 + 0.016 * sin(t * 1.2)
-            sp_halo(mut g, a, e.x, e.y, 480.0, hex(0xC4E88F).with_alpha(0.25))
+            sp_halo(mut g, a, e.x, e.y, 480.0, hex(0xC03A20).with_alpha(if e.step == 1 { 0.5 } else { 0.18 }))
             let z = 1.15 * breath
             sp_put(mut g, a, "giant_hand", e.x - 270.0, e.y + 130.0 + (if e.step == 1 { -60.0 * rk.smooth(rk.min(1.0, e.k)) } else { 0.0 }), 0.1 * sin(t), z, z)
             sp_put(mut g, a, "giant", e.x, e.y, 0.03 * sin(t * 0.5), z, z)
             sp_put(mut g, a, if e.step == 1 { "giant_awake" } else { "giant_shut" }, e.x, e.y - 6.0, 0.03 * sin(t * 0.5), z, z)
-            if e.step == 0 { for i in 0..3u32 { let k = sp_wrap(t * 0.35 + i.to_f32() * 0.33, 1.0); g.color(hex(0xE8FFD0).with_alpha(1.0 - k)); let (px, py, w) = (e.x + 120.0 + 170.0 * k + 20.0 * sin(k * 9.0), e.y - 150.0 - 190.0 * k, 22.0 + 34.0 * k); g.line_width(10.0); g.lines([px, py, px + w, py, px, py + w, px + w, py + w]) } }
         }
         SP_E_STARS => {
             for o in e.toys {

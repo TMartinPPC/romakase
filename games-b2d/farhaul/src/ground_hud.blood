@@ -16,6 +16,7 @@ fn Ground.draw_hud(w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
         g.color(hex(0x0B0D22).with_alpha(k))
         g.rect(0.0, 0.0, v.w, v.h)
     }
+    w.go_glass(mut g, v, a)
     let show = w.scene != GR_S_LAND && w.scene != GR_S_LAMP
     if w.hero.hurt > 0.0 {
         // The edge of the picture gets red for a moment.

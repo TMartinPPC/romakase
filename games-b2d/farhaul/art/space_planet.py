@@ -1,6 +1,7 @@
 """What makes a planet. The code wraps the patches around a ball and gives them a colour, so they are white and gray.
 The features stand on the ball, with the foot at 0, 0, and they keep their own colours. Two patches and four features belong to each land."""
 from space_kit import *
+from space_raider import skull, spike, splash, chain, BONE, BONE2, BLOOD
 
 D1, D2, D3 = "#d2d2d2", "#a4a4a4", "#737373"
 
@@ -265,6 +266,41 @@ def features():
     F["11b"] = "".join(line(f"M{x},5 C{x + s},-20 {x + s},-34 {x + s * 1.6},{-h}", INK, 9) + line(f"M{x},5 C{x + s},-20 {x + s},-34 {x + s * 1.6},{-h}", "#8fb85a", 4) + path(box(x + s * 1.6 - 5, -h - 18, 10, 22, 5), "#9c5a34", 4) for x, h, s in ((-22, 40, -4), (-6, 60, -2), (12, 48, 3), (26, 34, 6)))
     F["11c"] = "".join(path(ring(x, y, r), "#c8f0a0", 0, more='opacity=".55"') + path(ring(x, y, r), "none", 4.5) + oval(x - r * .35, y - r * .4, r * .24, r * .2, "#fff") for x, y, r in ((-16, -14, 17), (16, -20, 22), (2, -52, 12)))
     F["11d"] = mush(0, .9, "#b88a4a", "#6f4a2c", "#e8ffa0") + mush(-30, .5, "#8fa84a", "#4f6a2c", "#e8ffa0")
+    # The dark ones take the place of what was friendly.
+    W, W2, ST, ST2 = "#5a4636", "#2c221c", "#7c7a78", "#3c3a3c"
+    def gallows(x, k):
+        return at(x, 4, line("M0,0 V-78 H40 V-62 M0,-60 L18,-78", INK, 12) + line("M0,0 V-78 H40 V-62 M0,-60 L18,-78", W, 6) + cel("M33,-62 H47 L49,-34 L44,-32 V-14 H36 V-32 L31,-34 Z", "#6c5c50", "#342a28", 3.5, -2, -2) + oval(40, -66, 7, 8, "#a89a80", 3.4), 0, k)
+    def grave(x, k, turn=0):
+        return at(x, 4, cel("M-13,0 V-30 C-13,-46 13,-46 13,-30 V0 Z", ST, ST2, 4.5, -3, -3) + line("M-6,-28 H6 M-6,-20 H4", INK, 2.6), turn, k)
+    def dead_tree(x, k, c="#4a3c34"):
+        d = "M0,4 C-3,-20 3,-34 -2,-58 M0,-24 C-12,-34 -22,-36 -30,-52 M-1,-40 C10,-48 20,-50 26,-66 M-18,-38 L-22,-54 M14,-52 L12,-68"
+        return at(x, 0, line(d, INK, 14) + line(d, c, 7), 0, k)
+    def ribs(x, k):
+        return at(x, 0, "".join(path(f"M{q},6 C{q - 16},-20 {q - 10},{-h} {q + 16},{-h - 8}", "none", 13) + path(f"M{q},6 C{q - 16},-20 {q - 10},{-h} {q + 16},{-h - 8}", "none", 6, BONE) for q, h in ((-40, 34), (-18, 56), (8, 62), (32, 44))), 0, k)
+    def ruin(x, k):
+        return at(x, 4, cel("M-30,0 V-58 L-20,-50 L-10,-72 L2,-60 L8,-34 L20,-40 L30,-22 V0 Z", "#54504c", "#282628", 5, -4, -3) + path("M-18,-34 h10 v14 h-10 Z M4,-22 h10 v14 h-10 Z", "#ff7a2a", 3.4), 0, k)
+    F["0a"] = gallows(-14, 1.0) + grave(30, .7, 6)
+    F["0b"] = grave(-24, .9, -8) + grave(4, 1.1, 3) + grave(30, .8, 10)
+    F["0c"] = dead_tree(0, 1.15)
+    F["0d"] = cel("M-54,6 C-46,-34 -20,-46 4,-42 C30,-40 48,-18 56,6 Z", "#4c5038", "#24261c", 5.5, -5, -5) + skull(4, -44, .8) + line("M-30,-8 L-14,-18 M22,-14 L36,-6", BONE, 6)
+    F["1c"] = ruin(0, 1.2)
+    F["2b"] = dead_tree(-18, .8, "#6c8490") + dead_tree(20, 1.0, "#6c8490")
+    F["2c"] = path("M-26,6 L-30,-50 L-8,-78 L20,-70 L32,-30 L26,6 Z", "#7fa4b8", 5.5) + at(0, 2, cel("M-10,-10 V-34 H10 V-10 Z", "#54483c", "#2a221e", 3, -2, -2) + oval(0, -44, 8, 9, "#9a8a78", 3) + oval(-3, -44, 1.8, 2.2, INK) + oval(3, -44, 1.8, 2.2, INK), -6) + line("M-20,-46 L-4,-66", "#e0f4ff", 5)
+    F["3b"] = ribs(0, .9)
+    F["4b"] = skull(0, -26, 1.2) + "".join(path(f"M{x},{y} C{x + s},{y - 16} {x + s},{y - 24} {x + s * 1.4},{y - 34}", "none", 8) + path(f"M{x},{y} C{x + s},{y - 16} {x + s},{y - 24} {x + s * 1.4},{y - 34}", "none", 3.4, "#a89a80") + oval(x + s * 1.4, y - 36, 9, 6, "#58c8b0", 3.6) for x, y, s in ((-20, -44, -8), (2, -70, 2), (22, -46, 9)))
+    F["7a"] = ruin(-20, .9) + ruin(24, 1.25)
+    F["7c"] = cel(box(-18, -76, 36, 80, 2), ST, ST2, 5.5, -4, -3) + skull(0, -48, .62) + path("M-8,4 V-16 H8 V4 Z", "#ff7a2a", 4) + line("M-26,-78 H26", INK, 9)
+    F["8a"] = skull(0, -20, 1.0) + line("M-24,4 C-30,-20 -40,-28 -38,-50 M24,4 C28,-16 40,-26 38,-46 M-34,-26 L-46,-34 M32,-22 L46,-32", INK, 13) + line("M-24,4 C-30,-20 -40,-28 -38,-50 M24,4 C28,-16 40,-26 38,-46 M-34,-26 L-46,-34 M32,-22 L46,-32", "#b09a88", 6)
+    F["8b"] = at(0, 4, cel("M-46,0 L-34,-26 H30 L50,-4 L44,4 Z", W, W2, 5.5, -4, -3) + line("M-6,-26 V-70 M-6,-62 H20", INK, 8) + line("M-6,-26 V-70 M-6,-62 H20", "#8a6a4c", 3.4) + path("M-4,-60 L22,-58 L14,-44 L20,-34 L-4,-36 Z", "#7c7468", 4), -12)
+    F["8d"] = ribs(0, .8)
+    def rockfly(k, what="", chained=True):
+        b = cel("M-52,-30 C-40,-42 40,-42 52,-30 L38,-8 L20,8 L8,30 L-6,20 L-22,2 L-42,-10 Z", "#5c544c", "#2a2628", 5.5, -5, -4) + (chain(-20, 0, -34, 40, 5) + chain(24, 0, 34, 34, 4) if chained else "")
+        return at(0, -26, b + what, 0, k)
+    F["9a"] = rockfly(1, at(-6, -34, gallows(0, .62)))
+    F["9b"] = rockfly(.6)
+    F["9c"] = rockfly(.8, at(0, -36, dead_tree(0, .8)))
+    F["9d"] = rockfly(.75, at(0, -36, ruin(0, .7)))
+    F["11d"] = dead_tree(-14, .9, "#54503a") + skull(22, -10, .7)
     return F
 
 

@@ -107,11 +107,6 @@ struct Ground {
     loot: Vec<Loot>
     fx: Vec<Fx>
     /// The robot that follows.
-    /// The pet that follows behind Button.
-    pet: u32
-    pet_x: f32
-    pet_y: f32
-    pet_face: f32
     pal_x: f32
     pal_y: f32
     /// Something that all monsters want more than the hauler, such as the duck, for so many seconds.
@@ -205,6 +200,9 @@ struct Ground {
     hold_b: f32
     /// The tips that Button gave on this visit, one bit for each.
     tips: u32
+    /// How the next hit ends a body: TORN to MELTED. Each weapon sets it before `hurt_foe`, and a burning monster ends BURNED.
+    how: u32
+    gore: Gore
 }
 fn Ground.new(b: Book, planet: u32, seed: u64) -> Ground {
     let map = Map.new(b, planet)
@@ -212,12 +210,12 @@ fn Ground.new(b: Book, planet: u32, seed: u64) -> Ground {
     let hero = Hero { x: door_x + 50.0, y: door_y + 60.0, life: b.hearts() * 2, air: b.air() }
     let bright: f32 = if map.lit { 1.0 } else { 0.0 }
     let w = Ground {
-        planet, rank: PLANET[planet.to_u64()].rank, map: move map, hero, shots: [], foes: [], bads: [], boss: Boss.new(), loot: [], fx: [], pet: if b.pet < 20 && in_has(b.pets, b.pet) { b.pet } else { 99 }, pet_x: hero.x - 120.0, pet_y: hero.y, pet_face: 1.0, pal_x: hero.x - 60.0, pal_y: hero.y, lure: .None, lure_left: 0.0, hidden: 0.0
+        planet, rank: PLANET[planet.to_u64()].rank, map: move map, hero, shots: [], foes: [], bads: [], boss: Boss.new(), loot: [], fx: [], pal_x: hero.x - 60.0, pal_y: hero.y, lure: .None, lure_left: 0.0, hidden: 0.0
         random: b2d.Random.new(seed), time: 0.0, shake: 0.0, stop: 0.0, cam_x: hero.x, cam_y: hero.y * Q, zoom: 1.0, fell: 0.0, walk_x: 0.0, walk_y: 0.0
         outer: [], back_x: 0.0, back_y: 0.0, gate: 0, camps: [], helpers: [], booms: [], bolts: [], flashes: [], flow: [], flow_from: 0, flow_wait: 0.0, flow_goal: (0.0f32, 0.0f32), flow_list: []
         gun: GrGunState {}, dig: GrDig {}, ask: GrAsk {}, say: "", say_left: 0.0, said: [0.0, 0.0, 0.0, 0.0], lamp: b.suit[U_LAMP].to_f32(), scene: GR_S_PLAY, scene_t: 0.0, clock: b.seconds, floor: [], plan: false, plan_t: 0.0, plan_new: true
         pick_t: 0.0, picked: false, nose: 0.0, bright, ring: 0.0, fence: 0.0, friend: false, friend_x: 0.0, friend_y: 0.0, cards: [], bag_full: 0.0, air_low: false, air_beat: 0.0, view_w: 960.0, view_h: 720.0
-        rows: [], links: [], things: [], words: [], fresh: true, bot_on: false, plan_x: 0.0, plan_y: 0.0, plan_far: [], plan_wait: 0.0, plan_kind: 0, stuck: 0.0, old_x: 0.0, old_y: 0.0, skip: [], hold_b: 0.0, tips: 0
+        rows: [], links: [], things: [], words: [], fresh: true, bot_on: false, plan_x: 0.0, plan_y: 0.0, plan_far: [], plan_wait: 0.0, plan_kind: 0, stuck: 0.0, old_x: 0.0, old_y: 0.0, skip: [], hold_b: 0.0, tips: 0, how: TORN, gore: Gore.new()
     }
     w.make_camps()
     w
@@ -435,10 +433,10 @@ fn Ground.update(mut w: Ground, mut b: Book, mut talk: Talk, mut ears: Ears, h: 
     if w.cards.len() > 0 { w.cards[0].t += dt; if w.cards[0].t > 3.2 { let _ = try w.cards.remove(0) } }
     w.say_left = rk.max(0.0, w.say_left - dt)
     w.noises(mut ears)
-    land_sound(w.map, mut ears, w.time, dt, w.hero.x, w.hero.y)
     if w.scene != GR_S_PLAY {
         let go = w.play_scene(mut b, mut ears, h, dt)
         w.step_bits(dt)
+        w.step_gore(dt)
         w.follow(b, dt)
         return go
     }
@@ -463,6 +461,7 @@ fn Ground.update(mut w: Ground, mut b: Book, mut talk: Talk, mut ears: Ears, h: 
     w.step_foes(mut b, mut ears, dt)
     w.guard(mut b, mut ears, dt)
     w.step_bits(dt)
+    w.step_gore(dt)
     w.breathe(mut b, mut ears, dt)
     w.give_tips(b)
     if w.words.contains("dps") { w.measure(mut b, dt) }

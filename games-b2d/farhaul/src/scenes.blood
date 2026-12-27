@@ -65,6 +65,7 @@ fn start_at(mut w: World, mut menus: Menus, words: Vec<str>) {
             w.b.begun = true
             w.resume()
         }
+        "adult" => { w.bot = false; w.screen = .Adult }
         _ => { w.bot = false; menus.show(mut w) }
     }
     // A test starts in the middle, so nobody tells the story from the beginning.

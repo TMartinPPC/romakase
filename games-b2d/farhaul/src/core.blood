@@ -148,7 +148,7 @@ fn Talk.draw(t: Talk, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: Book) 
     let (x, y) = ((v.w - w) * 0.5, v.h - 210.0)
     v.hud(mut g)
     let color = if s.who == 99 { HERO_COLORS[b.who.to_u64()] } else { PERSON[s.who.to_u64()].color }
-    rk.panel(mut g, l, x, y, w, 176.0, hex(0x2B2F4F))
+    rk.panel(mut g, l, x, y, w, 176.0, hex(0x26222A))
     g.color(tone(color, 0.75))
     g.round_rect(x + 14.0, y + 14.0, 142.0, 142.0, 14.0)
     if s.who == 99 { draw_hero_face(mut g, a, b.who, x + 85.0, y + 88.0, 1.0) } else { draw_face(mut g, a, s.who, x + 85.0, y + 88.0, 1.0, g.time().to_f32(), t.shown < s.text.len().to_f32()) }

@@ -20,8 +20,8 @@ const SP_K_JELLY: u32 = 40
 const SP_K_MOTH: u32 = 41
 const SP_K_WHALE: u32 = 42
 
-const SP_RAIDER_NAME: [str; 11] = ["Colander", "Tub Captain", "Ding Dong", "Hot Pot", "Flat Pan", "Toast Thrower", "Dust Puller", "Mincer", "Umbrella Knight", "Flying Cupboard", "Fork"]
-const SP_GUARD_NAME: [str; 6] = ["Soup Admiral", "Old Stovey", "The Tub Twins", "The Choir Bell", "Madam Icebox", "Baron Clank"]
+const SP_RAIDER_NAME: [str; 11] = ["Scavenger", "Leech", "Screamer", "Torch Rat", "Sawblade", "Cannibal", "Grave Robber", "Meat Grinder", "Bulwark", "Butcher Barge", "Meat Hook"]
+const SP_GUARD_NAME: [str; 6] = ["The Cauldron", "The Blast Furnace", "The Bleeding Twins", "The Dirge", "Madam Morgue", "Baron Clank"]
 /// How much each kind can take, how quick it is, how large, and how hard it bumps.
 @derive(Copy)
 struct SpKind { life: f32, speed: f32, r: f32, bump: f32 }
@@ -40,20 +40,20 @@ const SP_KIND: [SpKind; 11] = [
 ]
 /// What they say when their ship is done.
 const SP_GRUMP: [str; 14] = [
-    "My soup was still warm"
-    "That was my good pan"
-    "I tell the Baron"
-    "Mum, they did it again"
-    "I just polished it"
-    "You owe me a handle"
-    "I wanted to go home anyway"
-    "Who puts guns on a kettle"
-    "That was a family tub"
-    "The toast is lost too"
-    "I liked that ship"
-    "Fine. I take the bus"
-    "Not the lid"
-    "I am late for dinner"
+    "Tell the Baron I did not beg"
+    "Shit. That was the good engine"
+    "You are on the list now"
+    "I can see my own leg over there"
+    "I had two days left. Two damn days"
+    "Hold my hand. Anybody"
+    "Finally"
+    "Killed by a coffin. Very funny"
+    "You would have tasted good"
+    "Fire. Fire. Fire"
+    "It is so cold out here"
+    "See you in the Hush"
+    "My wife bought me that mask"
+    "You bastard, I was reloading"
 ]
 
 @derive(Copy)
@@ -131,8 +131,8 @@ fn Flight.raiders_step(mut f: Flight, mut b: Book, mut ears: Ears, dt: f32) {
         let more = if b.calm { 0 } else { f.fight.dice.below(2 + b.sun.to_u64() / 2).to_u32() }
         f.fight.raid(b, f.x + f.vx * 0.7, f.y + f.vy * 0.7, 99, 2 + more + b.sun / 3)
         ears.play("sp_alarm")
-        f.ev.say(P_CLANK, ["Stop there. This road costs money", "Hand over the spoons", "Baron Clank says hello", "You have a nice ship. We take it"][f.fight.dice.below(4)], 4.0)
-        if f.inside { f.fight.alarm = 6.0; b.say("Raiders. To the seat", 99, 0xFF6B6B) }
+        f.ev.say(P_CLANK, ["Cut the engine, and we only take the cargo", "Fresh meat on the road", "The Baron sends his regards", "Nice ship. We will wash you out of it"][f.fight.dice.below(4)], 4.0)
+        if f.inside { f.fight.alarm = 6.0; b.say("Raiders. Get to the damn seat", 99, 0xFF6B6B) }
     }
     f.guardian(mut b, mut ears, dt)
     let near = false
@@ -301,7 +301,7 @@ fn Flight.guardian(mut f: Flight, mut b: Book, mut ears: Ears, dt: f32) {
     ears.play("sp_guard")
     f.shake.add(12.0)
     f.hud.boss_t = 0.0
-    f.ev.say(P_CLANK, ["Soup Admiral, stir them well", "Old Stovey, make it hot", "Twins, wash this ship", "Sing them to sleep, dear bell", "Madam Icebox, cool them down", "I do it myself now. I am the Baron"][b.sun.to_u64()], 5.0)
+    f.ev.say(P_CLANK, ["Cauldron, boil them slowly", "Furnace, I want them as ash", "Twins, open them up. Both sides", "Let them hear the Dirge", "Madam, you have a new guest", "Everything I own is on fire. So are you"][b.sun.to_u64()], 5.0)
     if f.inside { f.fight.alarm = 8.0 }
 }
 /// A ring, a fan or a spiral of shots.
@@ -422,7 +422,7 @@ fn Flight.hurt_foe(mut f: Flight, mut b: Book, mut ears: Ears, i: u64, hard: f32
             b.say("${SP_GUARD_NAME[b.sun.to_u64()]} flies home", 100, 0xFFD24A)
             ears.play("sp_win")
             for k in 0..3u32 { f.fight.drop(e.x + k.to_f32() * 30.0, e.y, sp_ore(b, 0.3 * k.to_f32() + 0.1), 3) }
-            f.ev.say(P_CLANK, if b.sun == 5 { "The Baron needs a nap now" } else { "You win. I was not even here" }, 5.0)
+            f.ev.say(P_CLANK, if b.sun == 5 { "Enough. God. Enough" } else { "Do you know what that ship cost me, you little shit" }, 5.0)
             for o in f.fight.foes { if o.kind < SP_K_GUARD { f.fight.near = 1.0 } }
         }
     } else if f.fight.laugh <= 1.0 { f.fight.laugh = 6.0; f.ev.say(99, SP_GRUMP[f.fight.dice.below(14)], 2.6) }

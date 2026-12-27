@@ -10,6 +10,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 CLEAN = ("glow", "beam", "ray", "light", "spark", "shine", "halo", "button", "sign", "fire", "flame", "lava", "jet", "star", "tick", "arrow", "coin")
+# The haulers and the small pictures must stay clear on dark ground, so they get less of it.
+SOFT = ("juno_", "moss_", "pip_", "bolt_", "bot_", "item", "gun", "gadget", "cannon", "suit", "heart", "drill")
 INK = np.array([18, 11, 17], np.float32)
 
 
@@ -36,11 +38,12 @@ def grit(name, image, k):
     grey = rgb @ np.array([0.3, 0.59, 0.11], np.float32)
     white = float((high - low)[on].mean()) < 14 and float(grey[on].mean()) > 150
     lines = grey < 58
+    easy = name.startswith(SOFT) and not name.startswith("suit_")
     # Less color, more contrast, and the middle tones go down.
     if not white:
         t = np.clip(rgb / 255, 0, 1)
-        t = grey[..., None] / 255 + (t - grey[..., None] / 255) * 0.74
-        t = np.clip(t, 0, 1) ** 1.28
+        t = grey[..., None] / 255 + (t - grey[..., None] / 255) * (0.95 if easy else 0.74)
+        t = np.clip(t, 0, 1) ** (0.86 if easy else 1.28)
         t *= np.array([1.0, 0.965, 0.93], np.float32)
         rgb = t * 255
     # The side away from the light: the shape minus itself, moved up and to the left.
@@ -56,12 +59,12 @@ def grit(name, image, k):
     wave = ((xx + yy * 1.0) + noise(rng, h, w, 18 * k / 2) * 6) % step / step
     hatch = ((shade > 0.36) & (wave < np.clip((shade - 0.36) * 1.5, 0, 0.62))).astype(np.float32)
     hatch = soft(hatch * 255, 0.55) / 255
-    force = 0.45 if white else 0.78
+    force = 0.45 if white or easy else 0.78
     mix = np.clip(shade * 0.42 + hatch * 0.62, 0, 0.92) * force
     rgb = rgb * (1 - mix[..., None]) + INK * mix[..., None]
     # Dirt in large spots, more of it near the ground, and scratches.
     dirt = noise(rng, h, w, 26 * k / 2) * 0.6 + noise(rng, h, w, 7 * k / 2) * 0.4
-    dirt = np.clip((dirt - 0.52 + lower * 0.12) * 5, 0, 1) * (0.12 if white else 0.3)
+    dirt = np.clip((dirt - 0.52 + lower * 0.12) * 5, 0, 1) * (0.12 if white else 0.2 if easy else 0.3)
     rgb = rgb * (1 - dirt[..., None]) + np.array([46, 32, 26], np.float32) * dirt[..., None]
     grain = (rng.random((h, w)).astype(np.float32) - 0.5) * (9 if white else 15)
     rgb += np.where(lines, 0, grain)[..., None]

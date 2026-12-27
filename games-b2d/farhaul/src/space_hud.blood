@@ -258,7 +258,7 @@ fn Flight.radio(f: Flight, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b: B
     let h = if pic { 74.0 } else { 52.0 }
     let (x, y) = ((v.w - w) * 0.5, v.h - (if e.ask { 188.0 } else { 172.0 }) + (74.0 - h) * 0.5 + 24.0 * (1.0 - alpha) - (if w > v.w - 290.0 { 34.0 } else { 0.0 }))
     let c = if e.who < 20 { hex(PERSON[e.who.to_u64()].color) } else { hex(0x5B8DEF) }
-    rk.panel(mut g, l, x, y, w, h, hex(0x2B2F4F).mix(c, 0.12).with_alpha(alpha))
+    rk.panel(mut g, l, x, y, w, h, hex(0x26222A).mix(c, 0.12).with_alpha(alpha))
     let tx = x + (if pic { 106.0 } else { 30.0 })
     if pic {
         g.color(c.mix(hex(0xFFFFFF), 0.25).with_alpha(alpha))

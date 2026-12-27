@@ -305,6 +305,7 @@ fn Ground.move_hero(mut w: Ground, mut b: Book, mut ears: Ears, h: rk.Hand, dt: 
         if q.step > 58.0 {
             // A foot comes down: a sound and dust for each ground.
             q.step = 0.0
+            w.go_foot(nx, ny)
             let name = if under == T_SLOW { "gr_wade" } else if under == T_ROAD { "gr_floor" } else if under == T_OTHER { "gr_other" } else { "gr_step" }
             ears.play_with(name, 0.55, w.random.range(0.92, 1.08), 0.0)
             if under == T_SLOW { w.burst(nx, ny, 4.0, 4, w.dust(), 3, 120.0) } else { let c = w.dust(); w.fx.push(Fx { x: nx, y: ny, z: 4.0, vx: -h.x * 24.0, vy: -h.y * 24.0, vz: 12.0, kind: 1, color: c, size: 7.0, left: 0.45, long: 0.45, pull: -20.0 }) }

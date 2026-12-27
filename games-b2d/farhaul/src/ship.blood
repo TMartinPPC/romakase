@@ -162,7 +162,7 @@ const R_POOL: u32 = 25
 const R_NONE: u32 = 99
 
 /// The colours of the ship.
-const PAINTS: [u32; 8] = [0xFF8A3D, 0xFFC83B, 0x4FB477, 0x5B8DEF, 0xE0557F, 0x9C8CFF, 0xF1ECE0, 0x4A5270]
+const PAINTS: [u32; 8] = [0xB85A2C, 0xB8902C, 0x5C7048, 0x4A6488, 0x8A2434, 0x5E5078, 0xB8B0A0, 0x3A3C44]
 
 @derive(Copy)
 struct Cell { room: u32 = 99, level: u32 = 0 }

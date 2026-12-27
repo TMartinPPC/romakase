@@ -14,9 +14,13 @@ struct FightArt {
     rivet: rk.Part
     bit: rk.Part
     saw: rk.Part
-    foam: rk.Part
+    tar: rk.Part
+    acid: rk.Part
+    flash2: rk.Part
+    chain: rk.Part
+    hook: rk.Part
     rocket: rk.Part
-    needle: rk.Part
+    nail: rk.Part
     bubble: rk.Part
     bee: rk.Part
     wing: rk.Part
@@ -36,8 +40,8 @@ struct FightArt {
     fuse: rk.Part
     turret_leg: rk.Part
     turret_head: rk.Part
-    duck: rk.Part
-    frog: rk.Part
+    bait: rk.Part
+    can: rk.Part
     post: rk.Part
     egg: rk.Part
     nest_hay: rk.Part
@@ -46,7 +50,6 @@ struct FightArt {
     tank: rk.Part
     tank_shine: rk.Part
     bag: rk.Part
-    nose: rk.Part
     pin: rk.Part
     ship_pin: rk.Part
     gate_pin: rk.Part
@@ -56,6 +59,7 @@ struct FightArt {
     help_pin: rk.Part
     boss_pin: rk.Part
     ray: rk.Part
+    gore: GoreArt
 }
 fn FightArt.load(mut g: b2d.Game) -> FightArt needs { b2d.Host } fails { b2d.Error } {
     let s = rk.Sheet.open(mut g, "fight")?
@@ -67,13 +71,13 @@ fn FightArt.load(mut g: b2d.Game) -> FightArt needs { b2d.Host } fails { b2d.Err
     let dark = g.make_canvas((v.w * v.s / 6.0).to_u32() + 1, (v.h * v.s / 6.0).to_u32() + 1)
     let plan = g.make_canvas((900.0 * k).to_u32(), (640.0 * k).to_u32())
     FightArt {
-        k, floor: move floor, dark, plan, cone: gr_cone_image(mut g), rivet: s.part("rivet")?, bit: s.part("bit")?, saw: s.part("saw")?, foam: s.part("foam")?, rocket: s.part("rocket")?, needle: s.part("needle")?
-        bubble: s.part("bubble")?, bee: s.part("bee")?, wing: s.part("wing")?, star: s.part("star")?, flake: s.part("flake")?, puff: s.part("puff")?, boom: s.part("boom")?, flash: s.part("flash")?
+        k, floor: move floor, dark, plan, cone: gr_cone_image(mut g), rivet: s.part("rivet_light")?, bit: s.part("bit_light")?, saw: s.part("saw")?, acid: s.part("acid")?, flash2: s.part("flash_fire")?, chain: s.part("chain")?, hook: s.part("hook")?, tar: s.part("tar")?, rocket: s.part("rocket")?, nail: s.part("nail")?
+        bubble: s.part("bubble")?, bee: s.part("bee")?, wing: s.part("wing")?, star: s.part("star")?, flake: s.part("flake")?, puff: s.part("puff")?, boom: s.part("boom_light")?, flash: s.part("muzzle_fire")?
         spark: s.part("spark")?, chunk1: s.part("chunk1")?, chunk2: s.part("chunk2")?, leaf: s.part("leaf")?, drop: s.part("drop")?, splat: s.part("splat")?, ember: s.part("ember")?, bomb: s.part("bomb")?
-        fuse: s.part("fuse")?, turret_leg: s.part("turret_leg")?, turret_head: s.part("turret_head")?, duck: s.part("duck")?, frog: s.part("frog")?, post: s.part("post")?, egg: s.part("egg")?
-        nest_hay: s.part("nest_hay")?, song: s.part("song")?, lamp_fire: s.part("lamp_fire")?, tank: s.part("tank")?, tank_shine: s.part("tank_shine")?, bag: s.part("bag")?, nose: s.part("nose")?
+        fuse: s.part("fuse_spark")?, turret_leg: s.part("turret_leg")?, turret_head: s.part("turret_head")?, bait: s.part("bait")?, can: s.part("can")?, post: s.part("post")?, egg: s.part("egg")?
+        nest_hay: s.part("nest_hay")?, song: s.part("song")?, lamp_fire: s.part("lamp_fire")?, tank: s.part("tank")?, tank_shine: s.part("tank_shine")?, bag: s.part("bag")?
         pin: s.part("pin")?, ship_pin: s.part("ship_pin")?, gate_pin: s.part("gate_pin")?, box_pin: s.part("box_pin")?, nest_pin: s.part("nest_pin")?, note_pin: s.part("note_pin")?, help_pin: s.part("help_pin")?
-        boss_pin: s.part("boss_pin")?, ray: s.part("ray")?
+        boss_pin: s.part("boss_pin")?, ray: s.part("ray")?, gore: GoreArt.load(s)?
     }
 }
 /// The light of the head lamp: it starts at the left and gets wide. The point of the lamp is at the left edge, in the middle.

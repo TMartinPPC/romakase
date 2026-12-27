@@ -19,16 +19,14 @@ fn Ground.think(mut w: Ground, b: Book, dt: f32) {
     w.stuck += dt
     if hypot(q.x - w.old_x, q.y - w.old_y) > 60.0 || w.dig.on || w.boss.on { w.stuck = 0.0; w.old_x = q.x; w.old_y = q.y }
     if w.stuck > 3.5 { w.stuck = 0.0; w.skip.push((w.plan_x + w.plan_y * 7.0).to_u32()); w.plan_wait = 0.0; w.old_x = q.x; w.old_y = q.y }
-    // When the story asks for this lamp, it goes there at once, also with a full bag.
-    let asked = b.step < STEPS.to_u32() && STEP[b.step.to_u64()].deed == .Lamp && STEP[b.step.to_u64()].at == w.planet && !w.map.lit
-    let home = !w.map.cave && (q.air < b.air() * 0.36 || b.in_bag() >= b.pack() && !asked)
+    let home = !w.map.cave && (q.air < b.air() * 0.36 || b.in_bag() >= b.pack())
     if home && w.plan_kind != GR_G_SHIP || w.map.cave && w.plan_kind != GR_G_UP && b.in_bag() >= b.pack() { w.plan_wait = 0.0 }
     if w.plan_kind == GR_G_SHIP && q.air < b.air() * 0.95 && far < 200.0 { w.plan_wait = rk.max(w.plan_wait, 0.2) }
     // The way to a burning lamp or to its guardian comes before everything else.
     if w.plan_kind != GR_G_LAMP && !w.map.cave && !w.boss.on && b.beaten[w.planet.to_u64()] && !w.map.lit { w.plan_wait = 0.0 }
     if w.plan_wait > 0.0 && w.plan_far.len() == w.map.tiles.len() { return }
     let (dx, dy) = w.map.door()
-    let lamp_time = w.map.lit == false && !w.map.cave && (w.time > 70.0 || asked && w.time > 4.0)
+    let lamp_time = w.map.lit == false && !w.map.cave && w.time > 70.0
     let (kind, x, y) = if home { (GR_G_SHIP, dx, dy) } else if !w.map.cave && b.beaten[w.planet.to_u64()] && !w.map.lit { (GR_G_LAMP, w.map.lair_x, w.map.lair_y - 90.0) } else if lamp_time { (GR_G_LAIR, w.map.lair_x, w.map.lair_y) } else { (GR_G_NONE, q.x, q.y) }
     w.plan_wait = 14.0
     if w.map.cave && (b.in_bag() >= b.pack() || q.air < b.air() * 0.4) { kind = GR_G_UP; x = w.map.places[0].x; y = w.map.places[0].y }
@@ -76,7 +74,7 @@ fn Ground.bot(w: Ground, b: Book) -> rk.Hand {
         let c = w.map.cell(q.x, q.y)
         let (i, j) = ((c % w.map.wide).to_i32(), (c / w.map.wide).to_i32())
         let here = w.plan_far[c]
-        if far < 110.0 && here < 3 || here == GR_NO_WAY { h.x = gx / rk.max(1.0, far); h.y = gy / rk.max(1.0, far) } else {
+        if far < 110.0 || here == GR_NO_WAY { h.x = gx / rk.max(1.0, far); h.y = gy / rk.max(1.0, far) } else {
             let (bx, by, best) = (0i32, 0i32, here)
             for k in 0..4u32 {
                 let (di, dj) = match k { 0 => (1i32, 0i32), 1 => (-1i32, 0i32), 2 => (0i32, 1i32), _ => (0i32, -1i32) }
