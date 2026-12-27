@@ -62,7 +62,7 @@ fn crag_3(seed: u64, high: f32, r: f32, lean: f32, tones: [b2d.Color; 4]) -> b2d
     let dice = b2d.Random.new(seed)
     let s = b2d.Shape3 {}
     let n: u64 = 6
-    let rows = [(-0.12f32, 1.25f32), (0.32f32, 0.95f32), (0.7f32, 0.72f32), (1.0f32, 0.36f32)]
+    let rows = [(-0.45f32, 1.45f32), (0.3f32, 1.0f32), (0.7f32, 0.72f32), (1.0f32, 0.36f32)]
     let spots: Vec<b2d.V3> = []
     for j in 0..rows.len() {
         let (y, wide) = rows[j]
@@ -139,7 +139,7 @@ fn swell_3(x: f32, z: f32, size: f32, seed: u32) -> f32 {
     rk.mix(rk.mix(b, a, u), rk.mix(d, c, u), v)
 }
 fn clouds_3(high: f32, low: b2d.Color, light: b2d.Color, down: bool) -> b2d.Shape3 {
-    let s = b2d.Shape3.plane(SPAN_3 * 3.0, SPAN_3 * 3.0, 54)
+    let s = b2d.Shape3.plane(SPAN_3 * 3.0, SPAN_3 * 3.0, 42)
     for i in 0..s.points.len() {
         let p = s.points[i]
         let k = 0.65 * swell_3(p.x, p.z, 110.0, 6) + 0.35 * swell_3(p.x, p.z, 47.0, 7)
@@ -163,13 +163,14 @@ fn starts_3(legs: Vec<Leg>) -> Vec<f32> {
     to
 }
 /// Spread models over a part of the way, behind both edges. `many` is for each 10 metres of a side.
-fn sow_3(mut to: Vec<Spot>, seed: u64, a: f32, b: f32, many: f32, e0: f32, e1: f32, models: Vec<u32>, small: f32, large: f32) {
+/// `sink` puts them deeper into the ground, for steep sides.
+fn sow_3(mut to: Vec<Spot>, seed: u64, a: f32, b: f32, many: f32, e0: f32, e1: f32, models: Vec<u32>, small: f32, large: f32, sink: f32) {
     let dice = b2d.Random.new(seed)
     let n = ((b - a) / 10.0 * many).to_u32()
     for i in 0..n { for q in [1.0f32, -1.0] {
         let far = a + (b - a) * (i.to_f32() + dice.range(0.1, 0.9)) / n.to_f32()
         let k = dice.range(0.0, 1.0)
-        to.push(Spot { model: models[dice.below(models.len())], far, side: q * (e0 + (e1 - e0) * k * k), edge: true, turn: dice.range(0.0, 6.2), size: dice.range(small, large), lift: -0.25 })
+        to.push(Spot { model: models[dice.below(models.len())], far, side: q * (e0 + (e1 - e0) * k * k), edge: true, turn: dice.range(0.0, 6.2), size: dice.range(small, large), lift: -sink })
     } }
 }
 /// Flags on both edges of a part of the way.
@@ -440,6 +441,9 @@ fn legs_3() -> Vec<Leg> {
     ]
 }
 
+/// The places of the tall needles: how far, how far from the edge, and the size.
+fn tall_3(at: Vec<f32>) -> Vec<(f32, f32, f32)> { [(96.0f32, 34.0f32, 2.8f32), (150.0f32, -30.0f32, 2.9f32), (at[2] + 30.0, 26.0f32, 2.9f32), (at[2] + 74.0, -22.0f32, 2.8f32), (at[5] - 4.0, -15.0f32, 2.7f32), (at[5] + 48.0, 24.0f32, 2.9f32), (at[5] + 80.0, -26.0f32, 2.8f32), (at[9] + 24.0, -20.0f32, 2.8f32), (at[9] + 46.0, 26.0f32, 3.0f32), (at[10] + 82.0, 14.0f32, 3.1f32), (at[10] + 86.0, -14.0f32, 3.3f32), (at[11] + 40.0, -24.0f32, 2.9f32), (at[11] + 96.0, -30.0f32, 2.8f32), (at[11] + 150.0, -20.0f32, 2.9f32), (at[12] + 40.0, 26.0f32, 2.9f32)] }
+
 fn map_3() -> Map {
     let legs = legs_3()
     let at = starts_3(legs)
@@ -471,25 +475,25 @@ fn map_3() -> Map {
     spots.push(Spot { model: 11, far: FIRE_3 + 18.0, side: 5.0, edge: true, turn: PI * -0.72 })
     spots.push(Spot { model: 12, far: FIRE_3 + 18.0, side: 5.0, edge: true, turn: PI * -0.72 })
     spots.push(Spot { model: 13, far: FIRE_3, side: 1.5, edge: true, turn: 0.6 })
-    sow_3(mut spots, 3, at[8] + 6.0, at[9], 2.8, 1.5, 34.0, [14, 18, 19], 0.8, 1.5)
-    sow_3(mut spots, 9, at[6] + 6.0, at[6] + 40.0, 0.7, 4.0, 20.0, [14, 18], 0.7, 1.1)
-    sow_3(mut spots, 4, at[13] + 10.0, at[13] + 90.0, 1.1, 3.0, 26.0, [2, 3, 4], 0.6, 1.1)
-    sow_3(mut spots, 5, at[14], at[14] + 110.0, 1.0, 6.0, 40.0, [14, 18, 4], 0.7, 1.2)
-    for (a, b) in [(3u64, 5u64), (6, 9), (13, 15)] { sow_3(mut spots, a + 20, at[a], at[b], 0.8, 1.5, 30.0, [5], 0.7, 2.2) }
+    sow_3(mut spots, 3, at[8] + 6.0, at[9], 2.8, 1.5, 34.0, [14, 18, 19], 0.8, 1.5, 0.25)
+    sow_3(mut spots, 9, at[6] + 6.0, at[6] + 40.0, 0.7, 4.0, 20.0, [14, 18], 0.7, 1.1, 0.25)
+    sow_3(mut spots, 4, at[13] + 10.0, at[13] + 90.0, 1.1, 3.0, 26.0, [2, 3, 4], 0.6, 1.1, 0.25)
+    sow_3(mut spots, 5, at[14], at[14] + 110.0, 1.0, 6.0, 40.0, [14, 18, 4], 0.7, 1.2, 0.25)
+    for (a, b) in [(3u64, 5u64), (6, 9), (13, 15)] { sow_3(mut spots, a + 20, at[a], at[b], 0.8, 1.5, 30.0, [5], 0.7, 2.2, 0.25) }
     // The end: an arch around the sun, and two fires.
     spots.push(Spot { model: 9, far: at[15] - 6.0, side: 0.0, size: 1.5 })
     for q in [1.0f32, -1.0] { spots.push(Spot { model: 13, far: at[14] + 70.0, side: q * 1.5, edge: true, turn: q }); spots.push(Spot { model: 3, far: at[14] + 20.0, side: q * 7.0, edge: true, turn: q, size: 1.2 }) }
     for k in [24.0f32, 48.0] { spots.push(Spot { model: 21, far: at[14] + k, side: 0.0 }) }
-    // Tall needles far down in the clouds.
-    for (k, e) in [(96.0f32, 40.0f32), (150.0f32, -46.0f32), (at[5] + 30.0, 44.0f32), (at[5] + 80.0, -40.0f32), (at[10] + 20.0, 42.0f32), (at[10] + 60.0, -38.0f32), (at[11] + 60.0, -44.0f32), (at[11] + 130.0, -36.0f32)] { spots.push(Spot { model: 3, far: k, side: e, edge: true, turn: k, size: 2.6 }) }
+    // Tall needles come up from the clouds. Two of them are the gate of the large jump.
+    for (k, e, size) in tall_3(at) { spots.push(Spot { model: 3, far: k, side: e, edge: true, turn: k, size }) }
     Map {
         seed: 37, bumps: 0.5, rough: 0.55
         legs: move legs
         models: move models
         spots: move spots
-        rails: [RailSpot { far: at[5] + 12.0, side: 3.4, long: 36.0, high: 0.8 }, RailSpot { far: at[6] + 96.0, side: -8.0, long: 30.0, high: 0.8 }, RailSpot { far: at[10] + 44.0, side: -9.5, long: 46.0, high: 1.0 }, RailSpot { far: at[11] + 60.0, side: 5.0, long: 26.0, high: 0.8 }]
+        rails: [RailSpot { far: at[1] + 60.0, side: -5.0, long: 26.0, high: 0.8 }, RailSpot { far: at[5] + 12.0, side: 3.4, long: 36.0, high: 0.8 }, RailSpot { far: at[6] + 96.0, side: -8.0, long: 30.0, high: 0.8 }, RailSpot { far: at[10] + 44.0, side: -9.5, long: 46.0, high: 1.0 }, RailSpot { far: at[11] + 60.0, side: 5.0, long: 26.0, high: 0.8 }]
         snow: SNOW_3, shade: b2d.hex(0xDCA8AC), rock: b2d.hex(0x8A4440), ice: b2d.hex(0xE08A70), cave: b2d.hex(0x6A3840)
-        top: b2d.hex(0x34205E), low: b2d.hex(0xFF9850), disc: 0.10, disc_color: b2d.hex(0xFFF0B0)
+        top: b2d.hex(0x34205E), low: b2d.hex(0xFF9850), disc: 0.0, disc_color: b2d.hex(0xFFF0B0)
         sun: b2d.V3 { x: 0.42, y: 0.25, z: 0.86 }, light: b2d.hex(0xFFAC50), air: b2d.hex(0x74729C)
         fog_start: 120.0, fog_end: 950.0, song: 3
     }
@@ -500,6 +504,24 @@ fn map_3_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
     let n = w.c.line[std.num.min(w.run.riders[0].node, w.c.line.len().to_u32() - 1).to_u64()]
     // The sea of clouds goes down with the way. It moves slowly, so nobody sees it.
     g.mesh_as(w.view.kinds[SEA_3], b2d.Place3 { at: cloud_place_3(eye, n.at.y - 46.0) }, b2d.Look { glow: 0.45 })
+    // Mist lies around the tall needles, where they come out of the clouds.
+    let mist: Vec<b2d.Spot3> = []
+    for (k, e, size) in tall_3(starts_3(legs_3())) {
+        let wide = w.c.line[(k / STEP).to_u64()].wide
+        let p = w.c.spot(k, if e > 0.0 { e + wide } else { e - wide }).0
+        if p.far(eye) > 330.0 { continue }
+        for i in 0..7u32 {
+            let q = i.to_f32()
+            let to = way(q * 0.9 + k).mul(size * (4.4 + 0.8 * std.f32.fract(q * 0.618)))
+            let (x, z) = (p.x + to.x, p.z + to.z)
+            // The same height and colour as the clouds have at this place.
+            let h = 0.65 * swell_3(x, z, 110.0, 6) + 0.35 * swell_3(x, z, 47.0, 7)
+            let y = n.at.y - 46.0 + (h - 0.45) * 30.0
+            if p.y > y { continue }
+            mist.push(b2d.Spot3 { at: b2d.v3(x, y + size * (0.7 + 0.8 * std.f32.fract(q * 0.37)), z), size: size * (6.4 + 1.8 * std.f32.fract(q * 0.71)), angle: q + time * 0.04, tint: b2d.hex(0xD88088).mix(b2d.hex(0xFFC898), rk.clamp((h - 0.3) * 2.3, 0.0, 1.0)).with_alpha(0.85).bits() })
+        }
+    }
+    if mist.len() > 0 { g.sprites(b2d.Look { image: .Some(w.view.puff.anchored(0.5, 0.5)), cover: .Clear, glow: 0.8 }, .Camera, mist) }
     // The sun and its shine. They are near the eye, so that the fog does not take their light.
     let to = b2d.v3(0.42, 0.155, 0.86).unit()
     let dot = w.view.puff.anchored(0.5, 0.5)

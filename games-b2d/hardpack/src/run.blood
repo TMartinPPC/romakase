@@ -5,7 +5,7 @@ namespace game
 enum Mode { Race, Tricks, Clock, Free, Demo }
 
 @derive(Copy, Eq)
-enum What { Jump, Land, Fall, Tree, Grab, Trick, Count, Go, Finish, Best, Rush, Rail }
+enum What { Jump, Land, Fall, Tree, Grab, Trick, Count, Go, Finish, Best, Rush, Rail, Mark }
 /// Something that happened, for the sounds, the spray and the words.
 @derive(Copy)
 struct Event { what: What, who: u32, hard: f32 = 0.0, at: b2d.V3 = b2d.V3 { x: 0.0, y: 0.0, z: 0.0 } }
@@ -105,6 +105,7 @@ fn Run.step(mut r: Run, c: Course, h: Steer, dt: f32) {
         if r.marks.len() < MARKS.to_u64() - 1 && first > part * (r.marks.len() + 1).to_f32() {
             r.marks.push(r.clock)
             let k = r.marks.len() - 1
+            r.evs.push(Event { what: .Mark, who: 0, hard: if r.best.len() > k { r.clock - r.best[k] } else { 0.0 } })
             if k < r.best.len() && r.mode == .Clock { r.split = r.clock - r.best[k]; r.split_t = 0.0 }
         }
     }

@@ -53,7 +53,7 @@ fn crag_8(seed: u64, high: f32, r: f32, lean: f32, tones: [b2d.Color; 4]) -> b2d
     let dice = b2d.Random.new(seed)
     let s = b2d.Shape3 {}
     let n: u64 = 6
-    let rows = [(-0.12f32, 1.25f32), (0.32f32, 0.95f32), (0.7f32, 0.72f32), (1.0f32, 0.36f32)]
+    let rows = [(-0.45f32, 1.45f32), (0.3f32, 1.0f32), (0.7f32, 0.72f32), (1.0f32, 0.36f32)]
     let spots: Vec<b2d.V3> = []
     for j in 0..rows.len() {
         let (y, wide) = rows[j]
@@ -139,13 +139,14 @@ fn starts_8(legs: Vec<Leg>) -> Vec<f32> {
     to
 }
 /// Spread models over a part of the way, behind both edges. `many` is for each 10 metres of a side.
-fn sow_8(mut to: Vec<Spot>, seed: u64, a: f32, b: f32, many: f32, e0: f32, e1: f32, models: Vec<u32>, small: f32, large: f32) {
+/// `sink` puts them deeper into the ground, for steep sides.
+fn sow_8(mut to: Vec<Spot>, seed: u64, a: f32, b: f32, many: f32, e0: f32, e1: f32, models: Vec<u32>, small: f32, large: f32, sink: f32) {
     let dice = b2d.Random.new(seed)
     let n = ((b - a) / 10.0 * many).to_u32()
     for i in 0..n { for q in [1.0f32, -1.0] {
         let far = a + (b - a) * (i.to_f32() + dice.range(0.1, 0.9)) / n.to_f32()
         let k = dice.range(0.0, 1.0)
-        to.push(Spot { model: models[dice.below(models.len())], far, side: q * (e0 + (e1 - e0) * k * k), edge: true, turn: dice.range(0.0, 6.2), size: dice.range(small, large), lift: -0.25 })
+        to.push(Spot { model: models[dice.below(models.len())], far, side: q * (e0 + (e1 - e0) * k * k), edge: true, turn: dice.range(0.0, 6.2), size: dice.range(small, large), lift: -sink })
     } }
 }
 /// Flags on both edges of a part of the way.
@@ -177,7 +178,7 @@ fn columns_8(seed: u64) -> Model {
         let high = dice.range(1.6, 6.0) * (if i < 3 { 1.3 } else { 0.8 })
         let at = if i == 0 { b2d.V3 {} } else { way(i.to_f32() * 1.047).mul(if i < 7 { 1.75 } else { 3.1 }) }
         let c = BASALT_8.mix(COAL_8, dice.range(0.0, 0.7))
-        s.add(b2d.Shape3.cylinder(1.0, 1.0, high + 1.0, 6).painted(c), b2d.Place3 { at: at.add(b2d.v3(0.0, high * 0.5 - 0.5, 0.0)) })
+        s.add(b2d.Shape3.cylinder(1.0, 1.0, high + 6.0, 6).painted(c), b2d.Place3 { at: at.add(b2d.v3(0.0, high * 0.5 - 3.0, 0.0)) })
         s.add(b2d.Shape3.cylinder(0.98, 0.9, 0.16, 6).painted(if i % 3 == 0 { SNOW_8 } else { BASALT_8.mix(SNOW_8, 0.3) }), b2d.Place3 { at: at.add(b2d.v3(0.0, high + 0.08, 0.0)) })
     }
     Model { near: flat(s), end: 330.0, r: 2.6, high: 5.0, shade: 7.0, shade_long: 3.0 }
@@ -210,7 +211,7 @@ fn room_8(lit: bool) -> Model {
         for i in 0..4u32 { for q in [1.0f32, -1.0] { box_8(mut s, q * 2.86, 3.3, i.to_f32() * 2.4 - 3.6, 0.12, 0.8, 1.3, COOL_8) } }
         box_8(mut s, 0.0, 3.3, 6.15, 1.6, 1.2, 0.12, COOL_8)
         for q in [1.0f32, -1.0] { box_8(mut s, q * 1.9, 5.0, 6.1, 0.4, 0.3, 0.3, b2d.hex(0xFF5030)) }
-        return Model { near: s, end: 330.0, glow: 1.0, lamp: b2d.hex(0x48B8D0), lamp_high: 3.4, lamp_reach: 20.0 }
+        return Model { near: s, end: 330.0, glow: 1.0, lamp: b2d.hex(0x2A7080), lamp_high: 3.4, lamp_reach: 20.0 }
     }
     let line: Vec<(f32, f32)> = []
     for i in 0..10u32 { let (sin, cos) = std.f32.sin_cos(i.to_f32() * PI * 0.2); line.push((cos * 2.9, 3.0 + sin * 2.5)) }
@@ -268,7 +269,7 @@ fn walk_8(lit: bool, half: f32) -> Model {
     if lit {
         for i in 0..11u32 { for z in [1.45f32, -1.45] { box_8(mut s, (i.to_f32() - 5.0) * half * 0.17, 9.2, z, 1.9, 0.9, 0.1, COOL_8) } }
         for i in 0..5u32 { box_8(mut s, (i.to_f32() - 2.0) * half * 0.34, 7.6, -1.2, 0.9, 0.24, 0.5, b2d.hex(0xFF5030)) }
-        return Model { near: s, end: 500.0, glow: 1.0, lamp: b2d.hex(0x58C8E0), lamp_high: 7.0, lamp_reach: 26.0 }
+        return Model { near: s, end: 500.0, glow: 1.0, lamp: b2d.hex(0x307484), lamp_high: 7.0, lamp_reach: 26.0 }
     }
     box_8(mut s, 0.0, 9.1, 0.0, half * 2.0 + 6.0, 2.5, 2.7, STEEL_8)
     box_8(mut s, 0.0, 10.5, 0.0, half * 2.0 + 6.0, 0.3, 2.2, SNOW_8)
@@ -307,7 +308,7 @@ fn mouth_8() -> Model {
         path.push((b2d.v3(cos * 16.0, sin * 14.0 - 0.5, -1.0 + 1.6 * std.f32.sin(k * 23.0)), 3.4 + 0.9 * std.f32.sin(k * 17.0)))
     }
     let s = arm_8(path, 13, 0.22, 8, BASALT_8, COAL_8, SNOW_8.mix(BASALT_8, 0.25))
-    for (x, y, high, lean, seed) in [(-11.0f32, 12.0f32, 12.0f32, -0.25f32, 3u64), (-3.5f32, 15.0f32, 14.0f32, -0.08f32, 4u64), (5.0f32, 15.0f32, 11.0f32, 0.1f32, 5u64), (12.0f32, 11.0f32, 13.0f32, 0.28f32, 6u64)] { s.add(crag_8(seed, high, 5.0, lean, [COAL_8, BASALT_8, BASALT_8.mix(SNOW_8, 0.15), SNOW_8.mix(BASALT_8, 0.2)]), b2d.Place3 { at: b2d.v3(x, y, -1.0) }) }
+    for (x, y, high, r, lean, seed) in [(-11.0f32, 15.0f32, 9.0f32, 5.0f32, -0.25f32, 3u64), (-3.5f32, 19.0f32, 9.0f32, 5.0f32, -0.08f32, 4u64), (5.0f32, 18.5f32, 8.0f32, 5.0f32, 0.1f32, 5u64), (12.0f32, 14.5f32, 9.0f32, 5.0f32, 0.28f32, 6u64), (-10.0f32, 22.0f32, 16.0f32, 8.0f32, -0.12f32, 7u64), (0.5f32, 25.0f32, 15.0f32, 8.0f32, 0.05f32, 8u64), (10.0f32, 22.0f32, 17.0f32, 8.0f32, 0.12f32, 9u64), (-21.0f32, 12.0f32, 22.0f32, 8.0f32, -0.1f32, 10u64), (21.0f32, 12.0f32, 23.0f32, 8.0f32, 0.1f32, 11u64)] { s.add(crag_8(seed, high, r, lean, [COAL_8, BASALT_8, BASALT_8.mix(SNOW_8, 0.15), SNOW_8.mix(BASALT_8, 0.2)]), b2d.Place3 { at: b2d.v3(x, y, -1.5) }) }
     Model { near: s, end: 460.0 }
 }
 /// The lake of lava in the crater, 118 metres wide.
@@ -497,7 +498,7 @@ const CRACK_8: u64 = 25
 const ASH_8: u64 = 27
 
 fn legs_8() -> Vec<Leg> {
-    let bowl = Side { bank: -26.0, rise: 0.0 }
+    let bowl = Side { bank: -36.0, rise: 0.0 }
     let field = Side { bank: 1.6, rise: 0.2 }
     let sea = Side { bank: -30.0, rise: 0.0 }
     [
@@ -514,7 +515,7 @@ fn legs_8() -> Vec<Leg> {
         // The old way of the lava, below the ground.
         Leg { long: 129.0, turn: 40.0, drop: 0.27, wide: 10.0, left: CLIFF, right: CLIFF, roof: 12.0, trees: 0.0 }
         Leg { long: 84.0, drop: 0.31, wide: 12.0, ramp: 2.2, gap: 11.0, left: CLIFF, right: CLIFF, trees: 0.0 }
-        Leg { long: 120.0, turn: 30.0, drop: 0.3, wide: 11.0, left: CLIFF, right: CLIFF, roof: 14.0, trees: 0.0, cover: .Ice }
+        Leg { long: 120.0, turn: 30.0, drop: 0.3, wide: 11.0, left: CLIFF, right: CLIFF, roof: 17.0, trees: 0.0, cover: .Ice }
         // The rocks of glass.
         Leg { long: 150.0, turn: -44.0, drop: 0.3, wide: 13.0, left: HILL, right: HILL, trees: 0.6 }
         Leg { long: 120.0, drop: 0.29, wide: 12.5, ramp: 2.5, gap: 14.0, left: HILL, right: HILL, trees: 0.6 }
@@ -532,7 +533,7 @@ fn map_8() -> Map {
         frame_8(), frame_light_8(), beacon_8(), glass_8(5, 9.0, 2.6, 0.18), glass_8(11, 14.0, 3.0, -0.14)
         glass_8(17, 5.0, 1.9, 0.3), columns_8(4), columns_8(9), rock_model(SNOW_8, BASALT_8), room_8(false)
         room_8(true), dish_8(), mast_8(), walk_8(false, 19.0), walk_8(true, 19.0)
-        store_8(), Model { near: later_8(), end: 1.0, r: 2.4, high: 0.9 }, Model { near: later_8(), end: 1.0, lamp: b2d.hex(0xFF5A18), lamp_high: 1.6, lamp_reach: 24.0 }, Model { near: later_8(), end: 1.0, lamp: b2d.hex(0xFF6A20), lamp_high: 2.0, lamp_reach: 44.0 }, later_model_8()
+        store_8(), Model { near: later_8(), end: 1.0, r: 2.4, high: 0.9 }, Model { near: later_8(), end: 1.0, lamp: b2d.hex(0xC04410), lamp_high: 1.6, lamp_reach: 24.0 }, Model { near: later_8(), end: 1.0, lamp: b2d.hex(0xFF6A20), lamp_high: 2.0, lamp_reach: 44.0 }, later_model_8()
         lake_8(), rim_8(), cone_8(), Model { near: clouds_8(64.0, b2d.hex(0x1A0A14), b2d.hex(0xE8481C), true), end: 3000.0, glow: 0.9 }, later_model_8()
         later_model_8(), mouth_8(), later_model_8()
     ]
@@ -560,12 +561,12 @@ fn map_8() -> Map {
     spots.push(Spot { model: 11, far: base + 92.0, side: 20.0, edge: true, turn: 3.4, size: 1.0 })
     for (k, e) in [(22.0f32, 7.0f32), (88.0f32, 8.0f32), (118.0f32, 22.0f32)] { spots.push(Spot { model: 12, far: base + k, side: e, edge: true }) }
     for (k, e, t) in [(24.0f32, -4.0f32, 0.4f32), (66.0f32, 4.5f32, 1.2f32), (86.0f32, -4.5f32, 2.4f32), (114.0f32, 3.8f32, 0.7f32)] { spots.push(Spot { model: 15, far: base + k, side: e, edge: true, turn: t }) }
-    for k in [at[7] + 1.0, at[9] + 1.0] { spots.push(Spot { model: 26, far: k, side: 0.0 }) }
+    for (k, size) in [(at[7] + 1.0, 1.0f32), (at[9] + 1.0, 1.2f32)] { spots.push(Spot { model: 26, far: k, side: 0.0, size }) }
     // Rocks of glass in two rows.
-    sow_8(mut spots, 6, at[10] + 8.0, at[11] - 4.0, 1.7, 2.6, 26.0, [3, 4, 5, 3], 0.7, 1.7)
-    sow_8(mut spots, 8, at[5] + 4.0, at[6], 0.9, 11.0, 34.0, [3, 5, 6], 0.7, 1.5)
-    sow_8(mut spots, 9, at[13] + 6.0, at[14] - 4.0, 0.9, 16.0, 36.0, [4, 6, 7], 0.7, 1.4)
-    sow_8(mut spots, 10, at[14] + 6.0, at[14] + 112.0, 0.8, 16.0, 40.0, [4, 3, 7], 0.8, 1.6)
+    sow_8(mut spots, 6, at[10] + 8.0, at[11] - 4.0, 1.7, 2.6, 26.0, [3, 4, 5, 3], 0.7, 1.7, 0.25)
+    sow_8(mut spots, 8, at[5] + 4.0, at[6], 0.9, 11.0, 34.0, [3, 5, 6], 0.7, 1.5, 0.25)
+    sow_8(mut spots, 9, at[13] + 6.0, at[14] - 4.0, 0.9, 16.0, 36.0, [4, 6, 7], 0.7, 1.4, 0.25)
+    sow_8(mut spots, 10, at[14] + 6.0, at[14] + 112.0, 0.8, 16.0, 40.0, [4, 3, 7], 0.8, 1.6, 0.25)
     for (k, e, m, size) in [(at[2] + 30.0, 5.0f32, 6u32, 1.3f32), (at[2] + 76.0, 6.0f32, 7u32, 1.5f32), (at[2] + 120.0, 5.0f32, 6u32, 1.2f32), (at[2] + 50.0, -20.0f32, 7u32, 1.6f32), (at[2] + 110.0, -21.0f32, 6u32, 1.8f32), (at[3] + 28.0, 5.0f32, 4u32, 1.2f32), (at[3] + 30.0, -5.0f32, 3u32, 1.4f32), (at[11] + 30.0, 5.0f32, 4u32, 1.4f32), (at[11] + 34.0, -5.0f32, 4u32, 1.2f32), (at[6] + 10.0, 12.0f32, 7u32, 2.0f32), (at[6] + 10.0, -12.0f32, 6u32, 2.0f32)] { spots.push(Spot { model: m, far: k, side: e, edge: true, turn: k, size }) }
     Map {
         seed: 83, bumps: 0.6, rough: 0.8

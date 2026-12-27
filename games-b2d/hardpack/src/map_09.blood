@@ -299,6 +299,12 @@ fn map_9() -> Map {
 }
 
 fn map_9_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
+    let me = w.run.riders[0]
+    let far = me.far(w.c)
+    let k = open_9(far)
+    // The storm hides the sky and all that is far. Where the clouds open, both go away.
+    g.fog(b2d.Fog { color: STORM_9.mix(GOLD_9, k), start: rk.mix(14.0, 130.0, k), end: rk.mix(150.0, 1700.0, k * k), most: 0.97 })
+    g.sun(b2d.Sun { way: w.map.sun.add(b2d.v3(0.0, 0.34 * k, 0.0)).unit(), color: w.map.light.mix(b2d.hex(0xFFC078), k), sky: w.map.air.mix(b2d.hex(0x6884C4), k), ground: w.map.air.mix(w.map.shade, 0.3), soft: 0.25 })
     let (posts, boards) = (w.view.kinds[14], w.view.kinds[15])
     if is_later_2(g, posts) {
         g.change_mesh(posts, bridge_9(w.c))
@@ -306,12 +312,6 @@ fn map_9_more(w: World, mut g: b2d.Game, time: f32) needs { b2d.Host } {
     }
     g.mesh_as(posts, b2d.Place3 {}, b2d.Look { glow: 0.12 })
     g.mesh_as(boards, b2d.Place3 {}, b2d.Look { on_ground: true, glow: 0.12 })
-    let me = w.run.riders[0]
-    let far = me.far(w.c)
-    let k = open_9(far)
-    // The storm hides the sky and all that is far. Where the clouds open, both go away.
-    g.fog(b2d.Fog { color: STORM_9.mix(GOLD_9, k), start: rk.mix(14.0, 130.0, k), end: rk.mix(150.0, 1700.0, k * k), most: 0.97 })
-    g.sun(b2d.Sun { way: w.map.sun.add(b2d.v3(0.0, 0.34 * k, 0.0)).unit(), color: w.map.light.mix(b2d.hex(0xFFC078), k), sky: w.map.air.mix(b2d.hex(0x6884C4), k), ground: w.map.air.mix(w.map.shade, 0.3), soft: 0.25 })
     if k < 0.99 {
         let place = b2d.Place3 { at: w.eye.at, turn: b2d.Turn.angles(w.eye.yaw, 0.0, 0.0), size: 1400.0, tint: b2d.hex(0xFFFFFF).with_alpha(1.0 - k).bits() }
         g.mesh_as(w.view.kinds[19], place, b2d.Look { cover: if k > 0.0 { .Clear } else { .Solid }, glow: 1.0, both_sides: true })

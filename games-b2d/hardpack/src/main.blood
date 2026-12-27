@@ -119,11 +119,12 @@ fn World.draw(w: World, mut g: b2d.Game, dolls: Vec<Figure>, time: f32) needs { 
     g.sun(b2d.Sun { way: w.map.sun.unit(), color: w.map.light, sky: w.map.air, ground: w.map.air.mix(w.map.shade, 0.3), soft: 0.25 })
     g.fog(b2d.Fog { color: w.map.low, start: w.map.fog_start, end: w.map.fog_end, most: 0.96 })
     if rich(g) { g.shadows(b2d.Shadows { reach: 42.0, size: 2048, dark: 0.85 }) }
+    // A mountain can change the sun and the fog, so its own things come before the ground.
+    w.lamps(mut g)
+    w.more(mut g, time)
     g.ground(w.view.hill)
     g.mesh(w.view.solid, b2d.Place3 {})
     if w.view.roofs is .Some(m) { g.mesh(m, b2d.Place3 {}) }
-    w.lamps(mut g)
-    w.more(mut g, time)
     for f in w.view.flocks { g.copies(f) }
     for i in 0..w.run.riders.len() {
         let r = w.run.riders[i]
@@ -286,7 +287,7 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 if h.b_hit && screen != .Play { snd.play(mut g, "menu_back", 1.0, 1.0, 0.0) }
             }
             snd.sing(mut g, if screen != .Play { "menu" } else if w.run.over { "win" } else { "ride${w.map.song % 6}" })
-            g.music_volume(if paused { 0.2 } else { 0.55 })
+            g.music_volume(if paused { 0.25 } else { 0.68 })
 
             w.draw(mut g, dolls, time)
             v.hud(mut g)

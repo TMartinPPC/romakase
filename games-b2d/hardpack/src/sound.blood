@@ -3,7 +3,14 @@ namespace game
 
 struct Voice { name: str, volume: f32, rest: f32, wait: f32, files: Vec<b2d.Sound> }
 struct Hum { name: str, volume: f32, now: f32, loop_: b2d.Loop }
-struct Sounds { voices: Vec<Voice>, hums: Vec<Hum>, song: str, dice: b2d.Random }
+struct Sounds { voices: Vec<Voice>, hums: Vec<Hum>, song: str, dice: b2d.Random, side: f32 = 0.0 }
+
+/// What one hears from time to time on a mountain: its number, a sound, and how many seconds are between two of them.
+const AROUND: [(u32, str, f32); 19] = [
+    (0, "bird", 6.0), (1, "bell", 10.0), (2, "crack", 8.0), (2, "avalanche", 26.0), (3, "bird", 9.0), (3, "wolf", 30.0)
+    (4, "crack", 10.0), (5, "crack", 5.0), (5, "bird", 14.0), (6, "train", 9.0), (7, "owl", 12.0), (7, "bird", 14.0)
+    (8, "avalanche", 11.0), (9, "wolf", 24.0), (10, "owl", 9.0), (10, "wolf", 22.0), (11, "bird", 11.0), (11, "train", 28.0), (11, "bell", 24.0)
+]
 
 fn lines_of(path: str) -> Vec<Vec<str>> needs { b2d.Host } {
     let to: Vec<Vec<str>> = []
@@ -71,7 +78,7 @@ fn Sounds.tell(mut s: Sounds, mut g: b2d.Game, w: World, loud: f32, dt: f32) nee
             .Jump => { s.play(mut g, "jump", k * rk.clamp(e.hard / 6.0, 0.25, 1.0), 1.0, pan) }
             .Land => { s.play(mut g, if e.hard > 0.75 { "land_hard" } else { "land_soft" }, k * (0.4 + 0.6 * e.hard), 1.0, pan); if e.who == 0 { g.rumble(0, 0.25 * e.hard, 0.12) } }
             .Fall => { s.play(mut g, "fall", k, 1.0, pan); s.play(mut g, "ouch${1 + s.dice.below(3)}", k * 0.8, if e.who % 2 == 0 { 1.15 } else { 0.95 }, pan); if e.who == 0 { g.rumble(0, 0.7, 0.25) } }
-            .Tree => { s.play(mut g, "hit_tree", k, 1.0, pan) }
+            .Tree => { s.play(mut g, match w.run.map { 2 | 3 | 4 | 8 | 9 => "hit_rock", _ => "hit_tree" }, k, 1.0, pan) }
             .Grab => { s.play(mut g, "grab", k, 1.0, pan) }
             .Trick => {
                 let big = w.run.riders[e.who.to_u64()].trick > 1300.0
@@ -83,6 +90,8 @@ fn Sounds.tell(mut s: Sounds, mut g: b2d.Game, w: World, loud: f32, dt: f32) nee
             .Finish => { if e.who == 0 { s.play(mut g, "finish", loud, 1.0, 0.0) } }
             .Best => { s.play(mut g, "best", loud, 1.0, 0.0) }
             .Rush => { s.play(mut g, "coin", k, 0.8, 0.0) }
+            // Faster than your best time, or slower.
+            .Mark => { if w.run.mode == .Clock { s.play(mut g, if e.hard > 0.0 { "miss" } else { "gate" }, loud, 1.0, 0.0) } }
             .Rail => { s.play(mut g, "land_hard", k * 0.4, 1.7, pan) }
         }
     }
@@ -99,6 +108,11 @@ fn Sounds.follow(mut s: Sounds, mut g: b2d.Game, w: World, loud: f32, dt: f32) n
     s.hum(mut g, "carve", on * r.scrape * (if r.rail > 0 { 0.0 } else { 1.0 }), 0.8 + 0.35 * v, dt)
     s.hum(mut g, "rail", if r.rail > 0 { loud } else { 0.0 }, 0.8 + 0.3 * v, dt)
     s.hum(mut g, "wind", loud * v * v * (if r.air { 1.0 } else { 0.7 }) * (if here.roof > 0.0 { 0.5 } else { 1.0 }), 0.7 + 0.5 * v, dt)
+    // A new edge cuts into the snow.
+    if on > 0.0 && r.scrape > 0.2 && r.lean * s.side < 0.0 && v > 0.3 { s.play(mut g, "edge", loud * rk.min(1.0, r.scrape + 0.3), 1.0, 0.0) }
+    if std.f32.abs(r.lean) > 0.3 { s.side = r.lean }
+    for (map, name, wait) in AROUND { if map == w.run.map && s.dice.chance(dt / wait) { let pan = s.dice.range(-0.8, 0.8); let far = s.dice.range(0.55, 1.0); s.play(mut g, name, loud * far, 1.0, pan) } }
+    s.hum(mut g, "water", if w.run.map == 4 && here.roof > 0.0 || w.run.map == 11 && r.node.to_u64() + 260 > w.c.line.len() { loud * 0.8 } else { 0.0 }, 1.0, dt)
     s.hum(mut g, "storm", if w.map.weather == .Storm { loud * 0.9 } else { 0.0 }, 1.0, dt)
     s.hum(mut g, "crowd", if w.run.over { loud * rk.clamp(6.0 - w.run.age, 0.0, 1.0) } else { 0.0 }, 1.0, dt)
 }
