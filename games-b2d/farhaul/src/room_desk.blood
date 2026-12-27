@@ -272,7 +272,7 @@ fn Desk.things(d: Desk, b: Book) -> Vec<Thing> {
                 for i in STATION[d.station.to_u64()].sells {
                     let coins = b.buy_price(i, d.station)
                     let full = b.in_hold() >= b.ship.hold()
-                    out.push(Thing { pic: PIC_ITEM, id: i, name: ITEM_NAME[i.to_u64()].clone(), what: in_trade_hint(b, i, d.station), badge: "${b.hold[i.to_u64()]}", coins, a: "Buy one", x: "Buy five", why: if full { "The hold is full" } else { in_poor(b, coins, 0, 0) }, color: ITEM[i.to_u64()].dark, facts: [("In the hold", "${b.hold[i.to_u64()]}", ""), ("Free places", "${b.ship.hold() - std.num.min(b.ship.hold(), b.in_hold())}", "")] })
+                    out.push(Thing { pic: PIC_ITEM, id: i, name: ITEM_NAME[i.to_u64()].clone(), what: in_trade_hint(b, i, d.station), badge: "${b.hold[i.to_u64()]}", coins, a: "Buy one", x: if full { "" } else { "Buy five" }, why: if full { "The hold is full" } else { in_poor(b, coins, 0, 0) }, color: ITEM[i.to_u64()].dark, facts: [("In the hold", "${b.hold[i.to_u64()]}", ""), ("Free places", "${b.ship.hold() - std.num.min(b.ship.hold(), b.in_hold())}", "")] })
                 }
             }
         }
@@ -427,7 +427,7 @@ fn Desk.rumours(d: Desk, b: Book, mut out: Vec<Thing>) {
         let q = sun + (p + 2 + k) % 5
         if b.beaten[q] { continue }
         let who = if q.to_u32() == LAST { HUSH } else { BOSS + PLANET[q].land }
-        out.push(Thing { pic: PIC_FOE, id: who, name: "About ${FOE_NAME[who.to_u64()]}", what: "${FOE_WHAT[who.to_u64()]}. It sits in front of the lamp on ${PLANET_NAME[q]}.", a: "Set course", facts: [("Where", "${PLANET_NAME[q]}", "")], color: 0x6A2F4F, ore: q.to_u32() })
+        out.push(Thing { pic: PIC_FOE, id: who, name: "About ${FOE_NAME[who.to_u64()].replace("The ", "the ")}", what: "${FOE_WHAT[who.to_u64()]}. It sits in front of the lamp on ${PLANET_NAME[q]}.", a: "Set course", facts: [("Where", "${PLANET_NAME[q]}", "")], color: 0x6A2F4F, ore: q.to_u32() })
         break
     }
     let s = (d.station ^ 1).to_u64()
@@ -589,7 +589,6 @@ fn Desk.act(mut d: Desk, mut b: Book, mut ears: Ears, e: Thing, second: bool) ->
             if e.pic == PIC_ORES {
                 let sum: u32 = 0
                 for k in 0..ORES { let n = b.hold[k]; if n > 0 { let one = d.price(b, k.to_u32()); b.hold[k] = 0; b.earn(one * n); sum += one * n; b.tell(.Sold, k.to_u32(), at, n) } }
-                b.say("${sum} coins", 101, 0xFFD24A)
                 return d.yes(mut ears, "in_cash", sum)
             }
             let n = if second { b.hold[i] } else { std.num.min(1, b.hold[i]) }
@@ -597,7 +596,6 @@ fn Desk.act(mut d: Desk, mut b: Book, mut ears: Ears, e: Thing, second: bool) ->
             b.hold[i] -= n
             b.earn(e.gives * n)
             b.tell(.Sold, e.id, at, n)
-            if n > 1 { b.say("${e.gives * n} coins", 101, 0xFFD24A) }
             d.yes(mut ears, if n > 1 { "in_cash" } else { "coin" }, e.gives * n)
         }
         DK_BOARD => {
@@ -621,6 +619,29 @@ fn Desk.act(mut d: Desk, mut b: Book, mut ears: Ears, e: Thing, second: bool) ->
 // ---------------------------------------------------------------------------------------------- the bot
 
 /// What the computer does at a desk. It presses A at useful things, and it goes on through the list.
+/// True when the story waits for a frame, a room or a sale, so the computer keeps its coins and its minerals.
+fn in_saves(b: Book) -> bool { let deed = STEP[b.step.to_u64()].deed; deed == .Built || deed == .Sold }
+/// True when the story waits for a build or a sale that is not possible now.
+fn in_short(b: Book) -> bool {
+    if !in_saves(b) { return false }
+    if STEP[b.step.to_u64()].deed == .Sold { return b.in_hold() == 0 }
+    let what = STEP[b.step.to_u64()].what
+    if what >= 100 && what < 999 { in_frame_why(b) != "" } else { in_next_room(b) == R_NONE }
+}
+/// How the computer sells a mineral: 0 is not at all, 1 is one by one, 2 is all of it.
+fn in_sells(b: Book, ore: u32) -> u32 {
+    let n = b.hold[ore.to_u64()]
+    let next = std.num.min(FRAMES - 1, b.ship.frame.to_u64() + 1)
+    let sold = STEP[b.step.to_u64()].deed == .Sold
+    if FRAME[next].ore == ore && b.lit() + 3 >= FRAME[next].after {
+        // This one is for the next frame.
+        let others: u32 = 0
+        for i in 0..ORES { if i.to_u32() != ore { others += b.hold[i] } }
+        return if sold && others < 6 || n > FRAME[next].many + 12 { 1 } else { 0 }
+    }
+    let full = b.in_hold() * 10 > b.ship.hold() * 6
+    if n > 24 || sold || full && n > 8 || in_short(b) && n > 14 { 2 } else { 0 }
+}
 fn Desk.bot(d: Desk, b: Book, beat: bool) -> rk.Hand {
     let none = rk.Hand {}
     if !beat || d.age < 0.5 { return none }
@@ -635,16 +656,20 @@ fn Desk.bot(d: Desk, b: Book, beat: bool) -> rk.Hand {
     let use_ = e.why == "" && e.a != "" && turn % 2 == 0
     let press = match d.kind {
         // Sell what the workshop does not need: finds, goods, and much of a mineral.
-        DK_TRADER | DK_COUNTER => d.tab == 0 && e.pic == PIC_ITEM && (e.id >= ORES.to_u32() && e.id != 25 || b.hold[e.id.to_u64()] > 24) || d.tab == 1 && e.id == 25 && b.hold[25] == 0
-        DK_SHOP => d.did < 3
-        DK_BO => d.did < 2 && (d.tab != 1 || b.gadgets[e.id.to_u64()] < 3)
+        DK_TRADER | DK_COUNTER => d.tab == 0 && e.pic == PIC_ITEM && (e.id >= ORES.to_u32() && e.id != 25 || e.id < ORES.to_u32() && in_sells(b, e.id) > 0) || d.tab == 1 && e.id == 25 && b.hold[25] == 0
+        DK_SHOP => d.did < 3 && !in_saves(b)
+        DK_BO => d.did < 2 && !in_saves(b) && (d.tab != 1 || b.gadgets[e.id.to_u64()] < 3)
         DK_ARMS => d.tab == 0 && d.did < 2 && e.mark == 0
-        DK_BOARD => d.tab == 0 && d.did < 2
+        // With no coins for the story it goes where a contract leads.
+        DK_BOARD => d.tab == 0 && d.did < 2 || d.tab == 1 && (e.mark == 1 || b.course == 0 && in_short(b) && d.at < b.jobs.len() && b.jobs[d.at].to < 30 && (b.jobs[d.at].kind == J_HUNT || b.jobs[d.at].kind == J_RESCUE || b.jobs[d.at].kind == J_BRING))
         DK_LAB => b.have(e.ore) > 30
-        DK_COOK | DK_GRUB | DK_GROW | DK_PETS | DK_SONGS => d.did < 1
+        DK_GRUB => d.did < 1 && !in_saves(b)
+        DK_COOK | DK_GROW | DK_PETS | DK_SONGS => d.did < 1
         _ => false
     }
-    if use_ && press { return if d.kind == DK_TRADER && d.tab == 0 { rk.Hand { c_hit: true, c: true } } else { rk.Hand { a_hit: true, a: true } } }
+    if use_ && press { return if d.kind == DK_TRADER && d.tab == 0 && (e.id >= ORES.to_u32() || in_sells(b, e.id) == 2) { rk.Hand { c_hit: true, c: true } } else { rk.Hand { a_hit: true, a: true } } }
+    // The hand rests between two times of the same thing.
+    if press && e.why == "" && e.a != "" { return none }
     if d.at + 1 < list.len() { return rk.Hand { x: 1.0, step_x: 1 } }
     if d.tab.to_u32() + 1 < tabs { return rk.Hand { r_hit: true, r: true } }
     rk.Hand { b_hit: true, b: true }

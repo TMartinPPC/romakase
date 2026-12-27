@@ -64,7 +64,13 @@ fn Desk.yard_update(mut d: Desk, mut b: Book, mut ears: Ears, h: rk.Hand, dt: f3
         for k in [1.6f32, 1.9, 2.2] { if was < k && t >= k { ears.play("in_weld") } }
         if was < 2.7 && t >= 2.7 { ears.play("in_build"); d.yard.shake.add(22.0) }
         if was < 3.1 && t >= 3.1 { ears.play("in_cheer"); ears.play("win") }
-        if t > 7.0 || t > 3.4 && h.a_hit { d.yard.mode = YD_PLAN; d.yard.first = true; ears.play("page") } else if t < 2.5 && t > 0.4 && h.a_hit { d.yard.show = 2.6 }
+        if t > 7.0 || t > 3.4 && h.a_hit {
+            d.yard.mode = YD_PLAN
+            d.yard.first = true
+            ears.play("page")
+            // The story goes on after the scene, so that no talk hides it.
+            b.tell(.Built, 100 + b.ship.frame, d.station, 1)
+        } else if t < 2.5 && t > 0.4 && h.a_hit { d.yard.show = 2.6 }
         return false
     }
     let (sx, sy) = d.steps(h, dt)
@@ -128,7 +134,6 @@ fn Desk.yard_update(mut d: Desk, mut b: Book, mut ears: Ears, h: rk.Hand, dt: f3
                         let back = in_paid(own) / 2
                         b.coins = std.num.min(9999999, b.coins + back)
                         b.ship.cells[d.yard.at] = Cell {}
-                        b.say("${back} coins back", 101, 0xFFD24A)
                         d.yard.built = d.yard.at
                         d.yard.built_age = 0.0
                         d.yard.mode = YD_PLAN
@@ -146,7 +151,6 @@ fn Desk.yard_update(mut d: Desk, mut b: Book, mut ears: Ears, h: rk.Hand, dt: f3
                 if !b.pay(f.price, f.ore, f.many) { return d.no(mut ears) }
                 d.yard.old = b.ship.frame
                 b.ship.grow()
-                b.tell(.Built, 100 + b.ship.frame, d.station, 1)
                 d.yard.mode = YD_GROW
                 d.yard.show = 0.0
                 d.did += 1
@@ -175,7 +179,7 @@ fn Desk.yard_bot(d: Desk, b: Book) -> rk.Hand {
     if d.age > 45.0 && y.mode == YD_PLAN { return back }
     let s = STEP[b.step.to_u64()]
     // The story waits for a frame, so the coins stay for it.
-    let save = s.deed == .Built && s.what >= 100 && s.what < 999
+    let save = s.deed == .Sold || s.deed == .Built && s.what >= 100 && s.what < 999
     match y.mode {
         YD_GROW => if y.show > 5.0 { press } else { rk.Hand {} }
         YD_FRAME => if in_frame_why(b) == "" { press } else { back }
@@ -371,9 +375,9 @@ fn Desk.place_draw(d: Desk, mut g: b2d.Game, l: rk.Look, a: Art, b: Book, own: C
             let why = match i { 0 => in_better_why(b, own), 1 => "", _ => in_out_why(b, own) }
             rk.words(mut g, l, words[i], mx + 16.0, my + 21.0, 26.0, if why == "" { l.paper } else { hex(0xAEBBE3) }, .Left)
             if i == 2 && why == "" { rk.words(mut g, l, "+${in_paid(own) / 2}", mx + mw - 42.0, my + 21.0, 25.0, l.main, .Right); draw_coin(mut g, a, mx + mw - 24.0, my + 22.0, 0.8) }
-            if on && why != "" { rk.words(mut g, l, why, tx, y + 146.0, 24.0, hex(0xFF9A8A), .Left) }
+            if on && why != "" { rk.words(mut g, l, why, tx, y + 160.0, 24.0, hex(0xFF9A8A), .Left) }
         }
-        if d.yard.menu == 0 && own.level < ROOM_LEVELS { let (coins, many) = room_cost(own.room, own.level + 1); in_price(mut g, l, a, b, coins, ROOM[own.room.to_u64()].ore, many, 0, tx + 118.0, y + 116.0) }
+        if d.yard.menu == 0 && own.level < ROOM_LEVELS { let (coins, many) = room_cost(own.room, own.level + 1); in_price(mut g, l, a, b, coins, ROOM[own.room.to_u64()].ore, many, 0, tx + 118.0, y + 130.0) }
         return
     }
     // The paints, and the next frame.

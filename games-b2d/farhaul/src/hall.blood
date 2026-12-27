@@ -154,6 +154,9 @@ fn Dock.update(mut d: Dock, mut b: Book, mut talk: Talk, mut ears: Ears, h: rk.H
     d.talk_age += dt
     if d.first {
         d.first = false
+        // The player stopped the game while the cranes worked: the story hears of the new frame now.
+        let step = STEP[b.step.to_u64()]
+        if step.deed == .Built && step.what >= 100 && step.what < 999 && b.ship.frame + 100 >= step.what { b.tell(.Built, 100 + b.ship.frame, d.station, 1) }
         // A meal is good until the next station.
         if b.seconds > 1.0 && !b.silent { b.meal = 0 }
         if b.silent && b.seconds < 0.5 { d.stage(mut b, mut ears, rk.scene()) }
@@ -234,7 +237,7 @@ fn Dock.hello(mut d: Dock, mut talk: Talk, mut ears: Ears, who: u32) {
     d.talk_age = 0.0
     ears.play("talk")
 }
-/// The words of a scene behind its two numbers: a stall by its name, "tab N", "at N", "coins N", "list", "menu", "frame" and "grow" for the yard, and "talk".
+/// The words of a scene behind its two numbers: a stall by its name, "tab N", "at N", "coins N", "ores N", "step N", "list", "menu", "frame" and "grow" for the yard, and "talk".
 fn Dock.stage(mut d: Dock, mut b: Book, mut ears: Ears, scene: str) {
     let words = scene.split(" ")
     for k in 3..words.len() {
@@ -247,6 +250,8 @@ fn Dock.stage(mut d: Dock, mut b: Book, mut ears: Ears, scene: str) {
             "tab" => { d.desk.tab = n.to_u64() }
             "at" => { d.desk.at = n.to_u64(); d.desk.yard.cat = n.to_u64() }
             "coins" => { b.coins = n }
+            "ores" => { for i in 0..ORES { b.hold[i] = n } }
+            "step" => { b.step = n }
             "list" => { d.desk.yard.mode = YD_LIST }
             "menu" => { d.desk.yard.mode = YD_MENU; d.desk.yard.first = false; d.desk.yard.at = 1 }
             "frame" => { d.desk.yard.mode = YD_FRAME }

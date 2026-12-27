@@ -133,6 +133,9 @@ fn Ground.draw(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
     w.draw_floor(mut g, v, a, cx, cy, hw, hh)
     v.camera(mut g, cx, cy, w.zoom, 0.0)
     let (x0, x1, y0, y1) = (cx - hw, cx + hw, cy - hh, cy + hh)
+    land_live(mut g, a, w.map, t, x0, y0 / Q, x1, y1 / Q)
+    v.camera(mut g, cx, cy, w.zoom, 0.0)
+    g.color(hex(0xFFFFFF))
     w.draw_flat(mut g, a, b, x0, x1, y0, y1)
 
     // Everything that stands, from the back to the front.
@@ -141,7 +144,7 @@ fn Ground.draw(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
     w.links.clear()
     w.things.clear()
     let top = y0 - 60.0
-    for i in 0..w.map.props.len() { let p = w.map.props[i]; if p.x > x0 - 170.0 && p.x < x1 + 170.0 && p.y * Q > y0 - 20.0 && p.y * Q < y1 + 300.0 { w.list(p.y, top, GR_D_PROP, i) } }
+    for i in 0..w.map.props.len() { let p = w.map.props[i]; if p.x > x0 - 260.0 && p.x < x1 + 260.0 && p.y * Q > y0 - 20.0 && p.y * Q < y1 + 360.0 && abs(p.x - cx) < hw + prop_half(a, p) && p.y * Q < y1 + prop_high(a, p) { w.list(p.y, top, GR_D_PROP, i) } }
     for i in 0..w.map.veins.len() { let e = w.map.veins[i]; if (e.left > 0 || e.shake > 0.0) && e.x > x0 - 60.0 && e.x < x1 + 60.0 && e.y * Q > y0 - 20.0 && e.y * Q < y1 + 90.0 { w.list(e.y, top, GR_D_VEIN, i) } }
     for i in 0..w.map.places.len() { let p = w.map.places[i]; if p.x > x0 - 170.0 && p.x < x1 + 170.0 && p.y * Q > y0 - 20.0 && p.y * Q < y1 + 330.0 { w.list(p.y, top, GR_D_PLACE, i) } }
     for i in 0..w.foes.len() { let f = w.foes[i]; let more = f.r * 3.0 + 40.0; if !f.gone && f.x > x0 - more && f.x < x1 + more && f.y * Q > y0 - 30.0 && f.y * Q < y1 + more * 1.4 { w.list(f.y, top, GR_D_FOE, i) } }
@@ -166,7 +169,7 @@ fn Ground.draw(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
                 0 => {
                     let p = w.map.props[i]
                     // Who stands behind a high thing can be seen through it: a prop near the front of the hauler gets a look through.
-                    draw_prop(mut g, a, w.map, p, t)
+                    draw_prop_over(mut g, a, w.map, p, t, q.x, q.y)
                 }
                 1 => { let e = w.map.veins[i]; if e.left > 0 { let shake = if e.shake > 0.05 { sin(t * 70.0) * 2.4 * e.shake } else { 0.0 }; e.x += shake; draw_vein(mut g, a, w.map, e, t) }; let k = w.map.veins[i].shake; w.map.veins[i].shake = rk.max(0.0, k - dt * 5.0) }
                 2 => w.draw_one_place(mut g, a, i)
@@ -191,6 +194,9 @@ fn Ground.draw(mut w: Ground, mut g: b2d.Game, v: rk.View, l: rk.Look, a: Art, b
     g.blend(.Alpha)
     w.darken(mut g, v, a, b, cx, cy, hw, hh)
     v.camera(mut g, cx, cy, w.zoom, 0.0)
+    land_shine(mut g, a, w.map, t, x0, y0 / Q, x1, y1 / Q)
+    g.blend(.Alpha)
+    g.color(hex(0xFFFFFF))
     w.shine(mut g, a, x0, x1, y0, y1)
     w.draw_marks(mut g, l, a, b)
     w.draw_hud(mut g, v, l, a, b, cx, cy)

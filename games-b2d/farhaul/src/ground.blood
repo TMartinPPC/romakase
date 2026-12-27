@@ -430,6 +430,7 @@ fn Ground.update(mut w: Ground, mut b: Book, mut talk: Talk, mut ears: Ears, h: 
     if w.cards.len() > 0 { w.cards[0].t += dt; if w.cards[0].t > 3.2 { let _ = try w.cards.remove(0) } }
     w.say_left = rk.max(0.0, w.say_left - dt)
     w.noises(mut ears)
+    land_sound(w.map, mut ears, w.time, dt, w.hero.x, w.hero.y)
     if w.scene != GR_S_PLAY {
         let go = w.play_scene(mut b, mut ears, h, dt)
         w.step_bits(dt)
