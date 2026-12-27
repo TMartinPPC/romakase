@@ -96,6 +96,8 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map) -> Scenery needs { b2d.Host }
     Scenery { hill: move hill, ramps: g.make_mesh(ramps, b2d.Look {}), flocks: move flocks, sky: g.make_mesh(dome(m), b2d.Look { glow: 1.0 }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })? }
 }
 
+fn Scenery.free(s: Scenery, mut g: b2d.Game) needs { b2d.Host } {}
+
 /// A point of a ramp: `k` goes from its start to its lip, and `q` from its right side to its left side.
 fn Ramp.spot(r: Ramp, k: f32, q: f32, up: bool) -> b2d.V3 {
     let base = r.at.plus(way(r.yaw), k * r.long).plus(left_of(r.yaw), q * r.wide)

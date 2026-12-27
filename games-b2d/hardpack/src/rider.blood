@@ -45,11 +45,36 @@ struct Rider {
     trick_t: f32 = 99.0
     falls: u32 = 0
     clock: f32 = 0.0
+    /// The clothes, and what this rider is good at. 1 is the middle.
+    figure: u32 = 0
+    fast: f32 = 1.0
+    quick: f32 = 1.0
+    spring: f32 = 1.0
+    /// The computer rides a little faster or slower with this.
+    pace: f32 = 1.0
+    /// Tricks fill it, and a rush uses it, from 0 to 1.
+    flow: f32 = 0.0
+    rush: bool = false
+    /// What happened in the last step, as bits, and how hard it was.
+    said: u32 = 0
+    hard: f32 = 0.0
+    /// The words of the last trick: half turns, flips, and the hold.
+    turns: u32 = 0
+    flips: u32 = 0
+    held_kind: u32 = 0
 }
+const SAID_JUMP: u32 = 1
+const SAID_LAND: u32 = 2
+const SAID_FALL: u32 = 4
+const SAID_TREE: u32 = 8
+const SAID_GRAB: u32 = 16
+const SAID_TRICK: u32 = 32
+const SAID_RUSH: u32 = 64
+const SAID_DONE: u32 = 128
 
 /// What the hands do: from a person or from the computer.
 @derive(Copy)
-struct Steer { x: f32 = 0.0, y: f32 = 0.0, jump: bool = false, slow: bool = false, grab: u32 = 0 }
+struct Steer { x: f32 = 0.0, y: f32 = 0.0, jump: bool = false, slow: bool = false, grab: u32 = 0, rush: bool = false }
 
 const G: f32 = 12.5
 
@@ -70,7 +95,7 @@ fn Rider.step(mut r: Rider, c: Course, h: Steer, dt: f32) {
     }
     if r.air { r.fly(c, h, dt) } else { r.ride(c, h, dt) }
     r.hit(c)
-    if r.state == .Ride && r.node + 8 >= c.line.len().to_u32() { r.state = .Done; r.t = 0.0 }
+    if r.state == .Ride && r.node + 8 >= c.line.len().to_u32() { r.state = .Done; r.t = 0.0; r.said |= SAID_DONE }
     // Far off the mountain: back on the track.
     if r.at.y < c.line[r.node.to_u64()].at.y - 26.0 { r.back(c) }
 }
@@ -105,7 +130,7 @@ fn Rider.ride(mut r: Rider, c: Course, h: Steer, dt: f32) {
     // Steering: quick at low speed, wide at high speed.
     let x = if done { 0.0 } else { h.x }
     r.lean += (x - r.lean) * rk.ease(9.0, dt)
-    let quick = 2.3 / (1.0 + speed * 0.045)
+    let quick = 2.3 * r.quick / (1.0 + speed * 0.045)
     r.yaw += r.lean * quick * (if h.slow { 1.55 } else { 1.0 }) * dt
     if speed > 1.0 {
         // Without a hand, the board looks for the way that it goes.
@@ -128,7 +153,12 @@ fn Rider.ride(mut r: Rider, c: Course, h: Steer, dt: f32) {
     r.v = f.mul(ahead).plus(s, kept)
     // The air and the snow brake. A rider who bends the knees is faster.
     let tuck = h.y < -0.4 || r.held
-    let drag = if tuck { 0.0036 } else { 0.0052 }
+    let fast = r.fast * r.pace
+    let was = r.rush
+    r.rush = h.rush && r.flow > (if was { 0.0 } else { 0.15 }) && !done
+    if r.rush && !was { r.said |= SAID_RUSH }
+    if r.rush { r.flow = rk.max(0.0, r.flow - dt * 0.28); r.v = r.v.plus(f, 3.2 * dt) }
+    let drag = (if tuck { 0.0036 } else { 0.0052 }) * (if r.rush { 0.72 } else { 1.0 }) / (fast * fast)
     let brake = if done { 1.6 } else if h.slow { 0.95 } else { 0.03 }
     r.v = r.v.mul(rk.max(0.0, 1.0 - (drag * speed + brake) * dt))
     r.bend += ((if r.held { 1.0 } else if tuck { 0.75 } else { 0.25 + 0.3 * std.f32.abs(r.lean) }) - r.bend) * rk.ease(10.0, dt)
@@ -142,7 +172,7 @@ fn Rider.ride(mut r: Rider, c: Course, h: Steer, dt: f32) {
     // The jump: hold the button to bend the knees, and let it go.
     if h.jump && !done { r.held = true; r.ready = rk.min(r.ready + dt * 1.8, 1.0) }
     if r.held && !h.jump {
-        r.leave(n.mul(3.4 + 4.0 * r.ready).plus(b2d.v3(0.0, 1.0, 0.0), 0.8))
+        r.leave(n.mul((3.4 + 4.0 * r.ready) * r.spring).plus(b2d.v3(0.0, 1.0, 0.0), 0.8))
         return
     }
     if gap > 0.03 && (gap > 0.35 || r.v.y - (y - before.y) / dt > 2.4) {
@@ -162,6 +192,8 @@ fn Rider.ride(mut r: Rider, c: Course, h: Steer, dt: f32) {
 
 /// Off the snow.
 fn Rider.leave(mut r: Rider, push: b2d.V3) {
+    r.said |= SAID_JUMP
+    r.hard = push.len()
     r.v = r.v.plus(push, 1.0)
     r.at.y += 0.04
     r.air = true
@@ -200,7 +232,11 @@ fn Rider.fly(mut r: Rider, c: Course, h: Steer, dt: f32) {
     r.flip += r.flip_v * dt
     r.lean += (h.x * 0.5 - r.lean) * rk.ease(6.0, dt)
     let want: f32 = if h.grab > 0 && r.air_t > 0.1 { 1.0 } else { 0.0 }
-    if want > 0.0 { r.grab_kind = h.grab; r.grab_t += dt }
+    if want > 0.0 {
+        if r.grab_t == 0.0 { r.said |= SAID_GRAB }
+        r.grab_kind = h.grab
+        r.grab_t += dt
+    }
     r.grab += (want - r.grab) * rk.ease(11.0, dt)
     r.bend += ((if want > 0.0 { 1.0 } else { 0.5 }) - r.bend) * rk.ease(8.0, dt)
     r.up = r.up.mix(if left < 0.6 { n } else { b2d.v3(0.0, 1.0, 0.0) }, rk.ease(4.0, dt)).unit()
@@ -213,17 +249,25 @@ fn Rider.land(mut r: Rider, c: Course, y: f32, n: b2d.V3) {
     r.at.y = y
     let hard = -r.v.dot(n)
     r.air = false
+    r.said |= SAID_LAND
+    r.hard = rk.clamp(hard / 9.0, 0.1, 1.5)
     let go = std.f32.atan2(r.v.x, r.v.z)
     let off = std.f32.abs(rk.turn_to(r.yaw + r.spin, go))
     let off = if off > PI * 0.5 { PI - off } else { off }
     let over = std.f32.abs(rk.turn_to(r.flip, 0.0))
     if r.speed() > 5.0 && (off > 0.95 || over > 0.85 || hard > 17.0 || r.grab > 0.75) { r.fall(); return }
-    let turns = std.f32.round(std.f32.abs(r.spin) / PI) * 180.0
+    let turns = std.f32.round(std.f32.abs(r.spin) / PI)
     let flips = std.f32.round(std.f32.abs(r.flip) / (2.0 * PI))
-    if turns + flips + r.grab_t * 2.0 > 0.4 {
-        r.trick = turns * 2.0 + flips * 900.0 + r.grab_t * 400.0 + r.air_t * 60.0
+    if turns + flips + r.grab_t > 0.35 && r.air_t > 0.45 {
+        r.turns = turns.to_u32()
+        r.flips = flips.to_u32()
+        r.held_kind = if r.grab_t > 0.25 { r.grab_kind } else { 0 }
+        // More of one kind in one jump counts more than the same in two jumps.
+        r.trick = turns * 200.0 + turns * turns * 60.0 + flips * 800.0 + flips * flips * 300.0 + rk.min(r.grab_t, 2.0) * 450.0 + r.air_t * 80.0
         r.points += r.trick
+        r.flow = rk.min(1.0, r.flow + r.trick / 4200.0)
         r.trick_t = 0.0
+        r.said |= SAID_TRICK
     }
     r.yaw = rk.turn_to(0.0, r.yaw + r.spin)
     r.spin = 0.0
@@ -238,6 +282,9 @@ fn Rider.fall(mut r: Rider) {
     r.state = .Fall
     r.t = 0.0
     r.falls += 1
+    r.said |= SAID_FALL
+    r.flow *= 0.5
+    r.rush = false
     r.yaw += r.spin
     r.spin = 0.0
     r.grab = 0.0
@@ -291,7 +338,7 @@ fn Rider.hit(mut r: Rider, c: Course) {
         if into < 0.0 {
             r.v.x -= nx * into * 1.3
             r.v.z -= nz * into * 1.3
-            if into < -7.0 { r.fall(); return }
+            if into < -7.0 { r.fall(); r.said |= SAID_TREE; return }
         }
     }
 }
@@ -324,5 +371,5 @@ fn Rider.mind(r: Rider, c: Course) -> Steer {
         let turn: f32 = if r.air_t > 0.08 && (left > 0.62 || r.v.y > 0.0) && r.air_t + left > 1.0 { 1.0 } else { 0.0 }
         return Steer { x: turn * (if r.who % 2 == 0 { 1.0 } else { -1.0 }), grab: if left > 0.35 && r.air_t > 0.2 && r.air_t < 1.0 { 1 + r.who % 3 } else { 0 } }
     }
-    Steer { x: rk.clamp(off * 3.0, -1.0, 1.0), y: if std.f32.abs(off) < 0.12 && r.skill > 0.4 { -1.0 } else { 0.0 }, jump, slow: std.f32.abs(off) > 0.9 && speed > 14.0 }
+    Steer { rush: r.flow > 0.6 || r.rush, x: rk.clamp(off * 3.0, -1.0, 1.0), y: if std.f32.abs(off) < 0.12 && r.skill > 0.4 { -1.0 } else { 0.0 }, jump, slow: std.f32.abs(off) > 0.9 && speed > 14.0 }
 }

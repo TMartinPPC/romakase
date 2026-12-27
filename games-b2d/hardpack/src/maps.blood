@@ -1,6 +1,9 @@
 /// The mountains: their ways down, and their colours.
 namespace game
 
+/// How many mountains there are.
+const MAPS: u32 = 12
+
 struct Map {
     name: str
     place: str
@@ -25,7 +28,7 @@ struct Map {
 }
 
 fn map_of(n: u32) -> Map {
-    Map {
+    let m = Map {
         name: "Resin Run", place: "The pine forest in the morning", seed: 11
         legs: [
             Leg { long: 60.0, drop: 0.2, wide: 16.0 }
@@ -43,4 +46,6 @@ fn map_of(n: u32) -> Map {
             Leg { long: 90.0, drop: 0.08, wide: 20.0, trees: 0.8 }
         ]
     }
+    if n > 0 { m.name = "MOUNTAIN ${n + 1}"; m.seed += n }
+    m
 }
