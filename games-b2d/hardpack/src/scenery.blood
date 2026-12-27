@@ -5,19 +5,30 @@ namespace game
 @derive(Copy)
 struct Light { at: b2d.V3, color: b2d.Color, reach: f32 }
 /// `kinds` has the mesh of each model of the map, in the same order.
-struct Scenery { kinds: Vec<b2d.Mesh>, bodies: Vec<b2d.Mesh>, hill: b2d.Ground, solid: b2d.Mesh, roofs: Option<b2d.Mesh>, flocks: Vec<b2d.Copies>, meshes: Vec<b2d.Mesh>, sky: b2d.Mesh, blob: b2d.Mesh, puff: b2d.Image, lights: Vec<Light> }
+struct Scenery { kinds: Vec<b2d.Mesh>, bodies: Vec<b2d.Mesh>, hill: b2d.Ground, solid: b2d.Mesh, roofs: Option<b2d.Mesh>, flocks: Vec<b2d.Copies>, meshes: Vec<b2d.Mesh>, sky: b2d.Mesh, blob: b2d.Mesh, puff: b2d.Image, lights: Vec<Light>, skins: Skins }
+
+/// The pictures of one mountain. Each file is on the graphics card once, also when many models use it.
+struct Skins { names: Vec<str>, images: Vec<b2d.Image> }
+fn Skins.get(mut s: Skins, mut g: b2d.Game, file: str, how: b2d.Coat) -> b2d.Image needs { b2d.Host } fails { b2d.Error } {
+    for i in 0..s.names.len() { if s.names[i] == file { return s.images[i] } }
+    let image = g.load_texture(file, how)?
+    s.names.push(file.clone())
+    s.images.push(image)
+    image
+}
 
 /// Whether there is time for real shadows and for snow that sparkles: on a screen larger than the one of the handheld.
 fn rich(g: b2d.Game) -> bool { g.height() * g.pixels() > 620.0 }
 fn Scenery.new(mut g: b2d.Game, c: Course, m: Map, nth: u32) -> Scenery needs { b2d.Host } fails { b2d.Error } {
-    let snow = g.load_texture("snow.png", b2d.Coat { slant: 4.0 })?
+    let skins = Skins { names: [], images: [] }
+    let snow = skins.get(mut g, "snow.png", b2d.Coat { slant: 4.0 })?
     let hill = g.make_ground(c.ground, b2d.Look { image: .Some(snow), glitter: if rich(g) { 0.6 } else { 0.0 }, shadow: false }, b2d.Tiles { fine: 90.0, piece: 32, tile: 13.0 })
-    let heaven = g.load_texture("sky${if nth < 10 { "0" } else { "" }}${nth}.webp", b2d.Coat { repeat: true })?
+    let heaven = skins.get(mut g, "sky${if nth < 10 { "0" } else { "" }}${nth}.webp", b2d.Coat { repeat: true })?
     let (meshes, kinds): (Vec<b2d.Mesh>, Vec<b2d.Mesh>) = ([], [])
     let flocks: Vec<b2d.Copies> = []
     let lights: Vec<Light> = []
     // A soft dark spot for shadows.
-    let dot = g.load_texture("blob.png", b2d.Coat { repeat: false })?
+    let dot = skins.get(mut g, "blob.png", b2d.Coat { repeat: false })?
     let spot = b2d.Shape3 {}
     spot.quad(b2d.v3(0.5, 0.0, -0.5), b2d.v3(-0.5, 0.0, -0.5), b2d.v3(-0.5, 0.0, 0.5), b2d.v3(0.5, 0.0, 0.5), 0xFFFFFFFF)
     for i in 0..4u64 { spot.points[i].u = if i == 0 || i == 3 { 0.0 } else { 1.0 }; spot.points[i].v = if i < 2 { 1.0 } else { 0.0 } }
@@ -31,7 +42,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map, nth: u32) -> Scenery needs { 
         let o = m.models[k]
         let look = b2d.Look { glow: o.glow, both_sides: o.both_sides, shadow: o.shadow }
         // The skin is on the near form and on the simple one from a file, so that nothing changes its look on the way.
-        let coat = if o.image.len() > 0 { b2d.Look { image: .Some(g.load_texture("skin_${o.image}.webp", b2d.Coat { slant: 4.0 })?), ..look } } else { look }
+        let coat = if o.image.len() > 0 { b2d.Look { image: .Some(skins.get(mut g, "skin_${o.image}.webp", b2d.Coat { slant: 4.0 })?), ..look } } else { look }
         let near = if o.file.len() > 0 { let s = carved(o.file, m, o.image.len() > 0)?; g.make_mesh(s, coat) } else { g.make_mesh(o.near, look) }
         meshes.push(near)
         kinds.push(near)
@@ -73,7 +84,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map, nth: u32) -> Scenery needs { 
     let under_it: Vec<b2d.Mesh> = []
     for s in bodies(c, m) {
         let (skin, _, _, _) = s.body.cover()
-        let b = g.make_mesh(s.form, b2d.Look { image: .Some(g.load_texture("skin_${skin}.webp", b2d.Coat { slant: 4.0 })?), shadow: false })
+        let b = g.make_mesh(s.form, b2d.Look { image: .Some(skins.get(mut g, "skin_${skin}.webp", b2d.Coat { slant: 4.0 })?), shadow: false })
         g.far(b, b2d.Far { end: 1400.0 })
         meshes.push(b)
         under_it.push(b)
@@ -87,7 +98,7 @@ fn Scenery.new(mut g: b2d.Game, c: Course, m: Map, nth: u32) -> Scenery needs { 
     let roofs: Option<b2d.Mesh> = if cave.order.len() > 0 { .Some(g.make_mesh(cave, b2d.Look { image: .Some(snow), shadow: false, both_sides: true })) } else { .None }
     meshes.push(blob)
     meshes.push(under)
-    Scenery { kinds: move kinds, bodies: move under_it, hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(), b2d.Look { image: .Some(heaven), glow: 1.0, shadow: false, both_sides: true }), blob, puff: g.load_texture("puff.png", b2d.Coat { repeat: false })?.anchored(0.5, 0.5), lights: move lights }
+    Scenery { kinds: move kinds, bodies: move under_it, hill: move hill, solid: g.make_mesh(solid, b2d.Look {}), roofs, flocks: move flocks, meshes: move meshes, sky: g.make_mesh(dome(), b2d.Look { image: .Some(heaven), glow: 1.0, shadow: false, both_sides: true }), blob, puff: skins.get(mut g, "puff.png", b2d.Coat { repeat: false })?.anchored(0.5, 0.5), lights: move lights, skins: move skins }
 }
 /// Give the memory of a mountain back.
 fn Scenery.free(move s: Scenery, mut g: b2d.Game) needs { b2d.Host } {
@@ -95,6 +106,7 @@ fn Scenery.free(move s: Scenery, mut g: b2d.Game) needs { b2d.Host } {
     g.free_mesh(s.solid)
     if s.roofs is .Some(m) { g.free_mesh(m) }
     g.free_mesh(s.sky)
+    for i in s.skins.images { g.free_image(i) }
     g.free_ground(move s.hill)
 }
 

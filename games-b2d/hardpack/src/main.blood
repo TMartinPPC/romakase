@@ -291,9 +291,9 @@ pub fn main() needs { std.sys.Env } fails { b2d.Error } {
                 age = 0.0
                 menu = rk.Menu.new()
                 if screen == .Play || was == .Play {
-                    let old = w
+                    // The old mountain goes first. A handheld has no memory for two of them.
+                    World.free(mut g, move w)
                     w = World.new(mut g, rec.map, if screen == .Play { want } else { .Demo }, rec.who, rec.splits(rec.map))?
-                    World.free(mut g, move old)
                     told = false
                 }
             }
