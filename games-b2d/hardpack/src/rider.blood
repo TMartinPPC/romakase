@@ -416,7 +416,10 @@ fn Rider.mind(r: Rider, c: Course) -> Steer {
     let far = std.num.min(ahead + 12, c.line.len().to_u32() - 1)
     // Take the inner side of the next turn.
     let bow = rk.turn_to(n.yaw, c.line[far.to_u64()].yaw)
-    let lane = rk.clamp(r.lane * n.wide * 0.5 + bow * 9.0, -n.wide * 0.7, n.wide * 0.7)
+    // From edge to edge down the hill. Each rider has an own rhythm, and a fast one makes smaller turns.
+    let k = r.who.to_f32()
+    let swing = (3.4 - 1.6 * r.skill) * (1.0 - 0.7 * rk.min(1.0, std.f32.abs(bow) * 2.5)) * std.f32.sin(r.node.to_f32() * STEP * (0.092 + 0.013 * k) + k * 1.9)
+    let lane = rk.clamp(r.lane * n.wide * 0.5 + bow * 9.0 + swing, -n.wide * 0.7, n.wide * 0.7)
     // In a half pipe, from wall to wall.
     if n.pipe { lane = n.wide * 1.5 * std.f32.sin(r.node.to_f32() * STEP * 0.055 + r.who.to_f32()) }
     // To the middle before a ramp.

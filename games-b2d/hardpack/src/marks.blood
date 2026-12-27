@@ -15,12 +15,12 @@ fn Track.add(mut t: Track, r: Rider, c: Course) {
     t.last = r.at
     let l = left_of(r.yaw)
     // An edge cuts a thin line. A board that slides leaves a wide one.
-    let wide = if r.state == .Fall { 0.3 } else { 0.07 + 0.32 * r.scrape }
+    let wide = if r.state == .Fall { 0.3 } else { 0.05 + 0.3 * r.scrape }
     let (a, b) = (r.at.plus(l, wide), r.at.plus(l, -wide))
     a.y = c.under(a.x, a.z).0 + 0.02
     b.y = c.under(b.x, b.z).0 + 0.02
     if t.at.len() >= TRACK { let _ = try t.at.remove(0) }
-    t.at.push((a, b, if r.air { 0.0 } else { 0.6 + 0.35 * r.scrape }))
+    t.at.push((a, b, if r.air { 0.0 } else { 0.42 + 0.45 * r.scrape }))
 }
 fn Track.draw(t: Track, mut g: b2d.Game) needs { b2d.Host } {
     if t.at.len() < 2 { return }
